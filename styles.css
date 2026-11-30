@@ -1,0 +1,1554 @@
+/* ==========================================================================
+   少年法庭模擬審判工作台 — Judicial Editorial Design System
+   Warm Ivory Parchment (Default) + Dark Courtroom Projector Mode
+   ========================================================================== */
+
+:root {
+  /* Light Judicial Editorial Palette */
+  --bg: #f5f2eb;
+  --bg-subtle: #ede8dd;
+  --surface: #ffffff;
+  --surface-elevated: #fcfbf8;
+  --border: #dcd5c7;
+  --border-strong: #c4baa6;
+
+  --ink: #17202a;
+  --ink-secondary: #3f4d5b;
+  --ink-muted: #667585;
+
+  /* Semantic Judicial Accents */
+  --brass: #9a6b2f;
+  --brass-hover: #7f5622;
+  --brass-soft: #f7efe2;
+  --brass-border: #dec39b;
+
+  --navy: #1d466d;
+  --navy-soft: #eaf1f8;
+  --navy-border: #bdd2e6;
+
+  --sage: #1d6b52;
+  --sage-soft: #e6f4ef;
+  --sage-border: #b2d9cb;
+
+  --crimson: #a63437;
+  --crimson-soft: #faeaea;
+  --crimson-border: #e5b7b8;
+
+  --amber: #b4690e;
+  --amber-soft: #fcf3e3;
+  --amber-border: #ebd0a0;
+
+  --charcoal: #2c3a47;
+  --charcoal-soft: #eef1f4;
+  --charcoal-border: #c8d1da;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(23, 32, 42, 0.05);
+  --shadow-md: 0 6px 18px rgba(23, 32, 42, 0.07);
+  --shadow-lg: 0 14px 36px rgba(23, 32, 42, 0.1);
+
+  /* Typography */
+  --font-serif: "Noto Serif TC", "Songti TC", Georgia, serif;
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+/* Dark Courtroom Projector Mode (Zero purple, high contrast, warm brass) */
+[data-theme="dark"] {
+  --bg: #0f151c;
+  --bg-subtle: #151d26;
+  --surface: #1a2430;
+  --surface-elevated: #202c3a;
+  --border: #2b3a4a;
+  --border-strong: #3d5064;
+
+  --ink: #f2efe9;
+  --ink-secondary: #cfd6de;
+  --ink-muted: #93a1b0;
+
+  --brass: #d99b3c;
+  --brass-hover: #e8b056;
+  --brass-soft: rgba(217, 155, 60, 0.14);
+  --brass-border: rgba(217, 155, 60, 0.36);
+
+  --navy: #63a8e6;
+  --navy-soft: rgba(99, 168, 230, 0.13);
+  --navy-border: rgba(99, 168, 230, 0.32);
+
+  --sage: #38b88c;
+  --sage-soft: rgba(56, 184, 140, 0.13);
+  --sage-border: rgba(56, 184, 140, 0.32);
+
+  --crimson: #e3656b;
+  --crimson-soft: rgba(227, 101, 107, 0.14);
+  --crimson-border: rgba(227, 101, 107, 0.34);
+
+  --amber: #e2a03f;
+  --amber-soft: rgba(226, 160, 63, 0.14);
+  --amber-border: rgba(226, 160, 63, 0.34);
+
+  --charcoal: #b8c4d0;
+  --charcoal-soft: rgba(184, 196, 208, 0.1);
+  --charcoal-border: rgba(184, 196, 208, 0.28);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 8px 22px rgba(0, 0, 0, 0.36);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.48);
+}
+
+[data-font="large"] {
+  font-size: 18px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 18% 0%, rgba(154, 107, 47, 0.06) 0%, transparent 45%);
+  color: var(--ink);
+  line-height: 1.7;
+  min-height: 100vh;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ==========================================================================
+   Header & Classroom Toolbar
+   ========================================================================== */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.header-inner {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-seal {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: #f7efe2;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--brass-border);
+}
+
+[data-theme="dark"] .brand-seal {
+  background: var(--brass);
+  color: #0f151c;
+}
+
+.brand h1 {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.brand-sub {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.timer-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  padding: 4px 8px 4px 11px;
+  border-radius: var(--radius-sm);
+}
+
+.timer-display {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--brass);
+  min-width: 54px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-display.urgent {
+  color: var(--crimson);
+  animation: pulseSoft 1s infinite;
+}
+
+@keyframes pulseSoft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Buttons */
+button, select, input[type="search"] {
+  font-family: inherit;
+  font-size: 0.84rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  border-color: var(--brass);
+  background: var(--surface-elevated);
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-sm {
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+
+.btn-primary {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .btn-primary {
+  color: #0f151c;
+}
+
+.btn-primary:hover {
+  background: var(--brass-hover);
+  border-color: var(--brass-hover);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .btn-primary:hover {
+  color: #0f151c;
+}
+
+.btn-sage {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: #ffffff;
+}
+
+[data-theme="dark"] .btn-sage {
+  color: #0f151c;
+}
+
+.btn-sage:hover {
+  filter: brightness(1.08);
+  border-color: var(--sage);
+}
+
+.btn-danger {
+  background: var(--crimson-soft);
+  border-color: var(--crimson-border);
+  color: var(--crimson);
+}
+
+.btn-danger:hover {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  color: #ffffff;
+}
+
+.btn-icon {
+  padding: 7px 9px;
+}
+
+/* ==========================================================================
+   Main Container
+   ========================================================================== */
+.container {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 20px 24px 80px;
+}
+
+/* ==========================================================================
+   Collapsible Lesson Roadmap
+   ========================================================================== */
+.lesson-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.lesson-toggle-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 18px;
+  background: transparent;
+  border: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.lesson-toggle-bar:hover {
+  background: var(--bg-subtle);
+}
+
+.lesson-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--border);
+}
+
+.lesson-panel.collapsed .lesson-steps {
+  display: none;
+}
+
+.lesson-step {
+  padding: 14px 18px;
+  border-right: 1px solid var(--border);
+  background: var(--surface-elevated);
+}
+
+.lesson-step:last-child {
+  border-right: none;
+}
+
+.lesson-time {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--brass);
+  letter-spacing: 0.02em;
+}
+
+.lesson-step h3 {
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  margin: 3px 0 4px;
+}
+
+.lesson-step p {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Filter & Category Section
+   ========================================================================== */
+.filter-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+.filter-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filter-title {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-input {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  color: var(--ink);
+  width: 210px;
+  transition: border-color 0.16s ease, width 0.2s ease;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--brass);
+  background: var(--surface);
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.segmented button {
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.81rem;
+  transition: all 0.15s ease;
+}
+
+.segmented button.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.cat-pill {
+  position: relative;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.16s ease;
+}
+
+.cat-pill:hover {
+  border-color: var(--brass);
+  transform: translateY(-1px);
+}
+
+.cat-pill.active {
+  background: var(--brass-soft);
+  border-color: var(--brass);
+}
+
+.cat-pill-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+}
+
+.cat-name {
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+.cat-pct {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.cat-pill.active .cat-pct {
+  color: var(--brass);
+  font-weight: 700;
+}
+
+.cat-bar-track {
+  height: 3px;
+  width: 100%;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.cat-bar-fill {
+  height: 100%;
+  background: var(--brass);
+  border-radius: 99px;
+  opacity: 0.65;
+}
+
+.cat-pill.active .cat-bar-fill {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Main Courtroom Workspace (Case List + Bench)
+   ========================================================================== */
+.workspace {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 32px;
+}
+
+.case-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: sticky;
+  top: 78px;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.case-list-meta {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.case-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 15px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.case-card:hover {
+  border-color: var(--brass-border);
+  transform: translateX(2px);
+}
+
+.case-card.selected {
+  background: var(--surface-elevated);
+  border-color: var(--brass);
+  border-left: 4px solid var(--brass);
+  box-shadow: var(--shadow-md);
+}
+
+.case-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.case-id {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.age-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.age-minor {
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+.age-adult {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+}
+
+.case-card h4 {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin-bottom: 5px;
+  line-height: 1.4;
+}
+
+.case-card p {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Courtroom Bench (Right Main Panel)
+   ========================================================================== */
+.court-bench {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 26px 28px;
+  box-shadow: var(--shadow-md);
+}
+
+.court-bench.shuffling {
+  animation: caseFadeIn 0.35s ease;
+}
+
+@keyframes caseFadeIn {
+  from { opacity: 0.4; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.bench-header {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+}
+
+.bench-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.bench-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.badge {
+  font-size: 0.77rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+.badge-brass {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border: 1px solid var(--brass-border);
+}
+
+.bench-header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.48rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  margin-bottom: 10px;
+}
+
+.law-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--brass);
+  background: var(--brass-soft);
+  border-left: 3px solid var(--brass);
+  padding: 9px 14px;
+  border-radius: 0 8px 8px 0;
+}
+
+/* Objective Fact Dossier */
+.fact-dossier {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 22px;
+}
+
+.section-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fact-dossier p {
+  font-size: 0.96rem;
+  color: var(--ink);
+  line-height: 1.8;
+}
+
+/* Four Perspectives Hearing Section */
+.hearing-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hearing-header h3 {
+  font-family: var(--font-serif);
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+
+.perspectives-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.perspectives-grid.focus-mode {
+  grid-template-columns: 1fr;
+}
+
+.role-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.role-card {
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  border-top: 3px solid var(--border-strong);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.role-card:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.role-youth { border-top-color: var(--navy); background: var(--navy-soft); border-color: var(--navy-border); }
+.role-victim { border-top-color: var(--crimson); background: var(--crimson-soft); border-color: var(--crimson-border); }
+.role-officer { border-top-color: var(--sage); background: var(--sage-soft); border-color: var(--sage-border); }
+.role-prosecutor { border-top-color: var(--charcoal); background: var(--charcoal-soft); border-color: var(--charcoal-border); }
+
+.role-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.role-card h4 {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.role-youth h4 { color: var(--navy); }
+.role-victim h4 { color: var(--crimson); }
+.role-officer h4 { color: var(--sage); }
+.role-prosecutor h4 { color: var(--charcoal); }
+
+.role-pillar {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink-secondary);
+  border: 1px solid var(--border);
+}
+
+.role-card p {
+  font-size: 0.9rem;
+  color: var(--ink);
+  line-height: 1.72;
+}
+
+.focus-speaker-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+/* ==========================================================================
+   Deliberation & Verdict Simulator
+   ========================================================================== */
+.judge-panel {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+}
+
+.judge-top-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.judge-top-row h3 {
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.group-selector-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+}
+
+.group-selector-wrap select {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.verdict-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+  margin-bottom: 16px;
+}
+
+.verdict-btn {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: all 0.16s ease;
+}
+
+.verdict-btn:hover {
+  border-color: var(--brass);
+  transform: translateY(-1px);
+}
+
+.verdict-btn.chosen {
+  background: var(--brass-soft);
+  border-color: var(--brass);
+  box-shadow: inset 0 0 0 1px var(--brass);
+}
+
+.verdict-btn-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.verdict-title {
+  font-weight: 700;
+  font-size: 0.87rem;
+  line-height: 1.4;
+}
+
+.verdict-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.camp-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+
+.dot-restorative { background: var(--sage); }
+.dot-balanced { background: var(--amber); }
+.dot-punitive { background: var(--crimson); }
+
+.conditions-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.live-score-badge {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--brass);
+}
+
+.conditions-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.cond-chip {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cond-chip:hover {
+  border-color: var(--sage);
+}
+
+.cond-chip.active {
+  background: var(--sage-soft);
+  border-color: var(--sage);
+  color: var(--sage);
+}
+
+.prompt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.prompt-chip {
+  font-size: 0.74rem;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.prompt-chip:hover {
+  color: var(--ink);
+  border-color: var(--brass);
+}
+
+textarea#reasonInput {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  min-height: 82px;
+  margin-bottom: 12px;
+  resize: vertical;
+}
+
+textarea#reasonInput:focus {
+  outline: none;
+  border-color: var(--brass);
+}
+
+.judge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+
+/* Official Decree Preview */
+.decree-preview {
+  display: none;
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 22px 24px;
+  position: relative;
+  font-family: var(--font-serif);
+  box-shadow: var(--shadow-sm);
+}
+
+.decree-preview.visible {
+  display: block;
+}
+
+.decree-header {
+  text-align: center;
+  border-bottom: 2px double var(--border-strong);
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.decree-header h4 {
+  font-size: 1.15rem;
+  letter-spacing: 0.12em;
+}
+
+.decree-sub {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.decree-body {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.decree-seal {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  width: 66px;
+  height: 66px;
+  border: 2px solid var(--crimson);
+  border-radius: 6px;
+  color: var(--crimson);
+  font-family: var(--font-serif);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.25;
+  opacity: 0.72;
+  transform: rotate(-8deg);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ==========================================================================
+   Class Summary & Judicial Spectrum Section
+   ========================================================================== */
+.class-summary-section {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--brass);
+  border-radius: var(--radius-lg);
+  padding: 26px 28px;
+  box-shadow: var(--shadow-md);
+}
+
+.summary-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+}
+
+.summary-header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.32rem;
+  font-weight: 700;
+}
+
+.summary-header p {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Spectrum Card */
+.spectrum-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  margin-bottom: 22px;
+}
+
+.spectrum-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.spectrum-title-row h3 {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+}
+
+.spectrum-score-pill {
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: var(--surface);
+  color: var(--brass);
+  border: 1px solid var(--brass-border);
+}
+
+/* Spectrum Track with Individual Group Pins & Average Needle */
+.spectrum-track-wrap {
+  position: relative;
+  padding: 34px 0 18px;
+}
+
+.spectrum-track {
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1d6b52 0%, #3d8c74 28%, #d4942a 52%, #cf6a35 76%, #a63437 100%);
+  position: relative;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+.spectrum-needle {
+  position: absolute;
+  top: -7px;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 32px;
+  background: var(--ink);
+  border-radius: 3px;
+  transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 4;
+}
+
+.spectrum-needle-label {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.group-pin {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 3;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, z-index 0.1s;
+}
+
+.group-pin:hover {
+  transform: translate(-50%, -50%) scale(1.22);
+  z-index: 10;
+}
+
+.spectrum-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.79rem;
+  color: var(--ink-muted);
+  margin-top: 10px;
+  font-weight: 600;
+}
+
+/* Proportional Camp Distribution Bar */
+.camp-ratio-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--border);
+  margin-top: 16px;
+}
+
+.ratio-seg {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.ratio-restorative { background: var(--sage); }
+.ratio-balanced { background: var(--amber); }
+.ratio-punitive { background: var(--crimson); }
+
+.camp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.camp-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.camp-box-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.camp-box-desc {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.camp-count {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* Group Verdicts Grid */
+.group-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.group-result-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.group-result-card.highlighted {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow-md);
+}
+
+.group-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.group-badge {
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.stance-pill {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.stance-restorative { background: var(--sage-soft); color: var(--sage); }
+.stance-balanced { background: var(--amber-soft); color: var(--amber); }
+.stance-punitive { background: var(--crimson-soft); color: var(--crimson); }
+
+.group-case-title {
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.group-verdict-box {
+  background: var(--bg-subtle);
+  border-left: 3px solid var(--brass);
+  padding: 8px 11px;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.84rem;
+  margin-top: 8px;
+}
+
+.group-conds {
+  font-size: 0.79rem;
+  color: var(--sage);
+  margin-top: 6px;
+}
+
+.group-reason {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+  border-top: 1px dashed var(--border);
+  padding-top: 9px;
+  line-height: 1.6;
+}
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 38px 20px;
+  color: var(--ink-muted);
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+/* ==========================================================================
+   Legal Reference Modal
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 21, 28, 0.62);
+  backdrop-filter: blur(4px);
+  display: none;
+  place-items: center;
+  z-index: 200;
+  padding: 20px;
+}
+
+.modal-backdrop.open {
+  display: grid;
+}
+
+.modal-dialog {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  max-width: 780px;
+  width: 100%;
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 24px 26px;
+  box-shadow: var(--shadow-lg);
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-head h3 {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+}
+
+.law-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  margin-bottom: 14px;
+}
+
+.law-table th, .law-table td {
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.law-table th {
+  background: var(--bg-subtle);
+  font-weight: 700;
+}
+
+/* Toast Notification */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  z-index: 300;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Footer */
+.site-footer {
+  text-align: center;
+  padding: 24px;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  border-top: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .cat-grid { grid-template-columns: repeat(3, 1fr); }
+  .lesson-steps { grid-template-columns: repeat(2, 1fr); }
+  .lesson-step { border-bottom: 1px solid var(--border); }
+}
+
+@media (max-width: 960px) {
+  .workspace { grid-template-columns: 1fr; }
+  .case-list-wrap { position: static; max-height: 360px; }
+  .perspectives-grid { grid-template-columns: 1fr; }
+  .verdict-options { grid-template-columns: 1fr; }
+  .camp-stats { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .header-inner { padding: 10px 14px; }
+  .container { padding: 14px 14px 60px; }
+  .cat-grid { grid-template-columns: repeat(2, 1fr); }
+  .lesson-steps { grid-template-columns: 1fr; }
+  .court-bench, .class-summary-section { padding: 18px 16px; }
+  .search-input { width: 100%; }
+}
+
+/* ==========================================================================
+   Print Stylesheet (Clean Official Decree & Class Summary)
+   ========================================================================== */
+@media print {
+  .site-header, .lesson-panel, .filter-section, .case-list-wrap,
+  .judge-actions, .prompt-chips, .summary-actions, .site-footer, .toast {
+    display: none !important;
+  }
+  body { background: #ffffff; color: #000000; }
+  .workspace { display: block; }
+  .court-bench, .class-summary-section {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+}

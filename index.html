@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>少年法庭模擬審判工作台｜台灣前十大未成年犯罪類型 × 30個真實兩難案例</title>
+  <meta name="description" content="專為15至18歲國高中法治教育設計的模擬少年法庭互動教學工作台。涵蓋台灣前十大未成年犯罪類型與30個真實兩難案例、四方立場開庭模式、合議庭裁判模擬器與全班嚴懲派vs修復派司法光譜統計。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-seal" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v18"/>
+          <path d="M5 7h14"/>
+          <path d="M5 7l-2.5 6a3.5 3.5 0 0 0 5 0L5 7Z"/>
+          <path d="M19 7l-2.5 6a3.5 3.5 0 0 0 5 0L19 7Z"/>
+          <path d="M8 21h8"/>
+        </svg>
+      </div>
+      <div>
+        <h1>少年法庭模擬審判工作台</h1>
+        <p class="brand-sub">台灣前十大未成年犯罪類型 × 30個真實兩難案例（15–18歲法治思辨教案）</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="timer-widget" aria-label="課堂計時器">
+        <span class="timer-display" id="timerDisplay">15:00</span>
+        <button class="btn btn-sm" onclick="setTimer(15)" title="設定 15 分鐘討論">15分</button>
+        <button class="btn btn-sm" onclick="setTimer(5)" title="設定 5 分鐘評議">5分</button>
+        <button class="btn btn-sm" onclick="setTimer(2)" title="設定 2 分鐘單方陳述">2分</button>
+        <button class="btn btn-sm btn-primary" onclick="toggleTimer()" id="timerToggleBtn">開始</button>
+      </div>
+
+      <button class="btn btn-primary" onclick="pickRandomCase()" id="randomCaseBtn">隨機抽案</button>
+      <button class="btn" onclick="openLawModal()" id="lawRefBtn">少事法 vs 刑法</button>
+      <a href="#classSummarySection" style="text-decoration:none;">
+        <button class="btn btn-sage" id="jumpSummaryBtn">全班總表 (0組)</button>
+      </a>
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- 可收合兩節課教學節奏導覽 -->
+  <section class="lesson-panel" id="lessonPanel" aria-label="兩節課教學流程">
+    <button class="lesson-toggle-bar" onclick="toggleLessonGuide()" aria-expanded="true" id="lessonToggleBtn">
+      <span>兩節課教學節奏導覽（破冰數據 → 卷宗拆解 → 模擬合議庭 → 全班光譜思辨）</span>
+      <span id="lessonToggleIcon" style="font-size:0.78rem;color:var(--ink-muted);">收合 ▲</span>
+    </button>
+    <div class="lesson-steps">
+      <div class="lesson-step">
+        <div class="lesson-time">第一節 00–20 分｜破冰與數據</div>
+        <h3>15歲 vs 18歲的法律分界</h3>
+        <p>比較限制責任能力（少事法保護優先）與滿18歲完全刑事責任差異。</p>
+      </div>
+      <div class="lesson-step">
+        <div class="lesson-time">第一節 20–45 分｜卷宗拆解</div>
+        <h3>分組抽案與四方立場盤點</h3>
+        <p>從少年輔佐人、被害家屬、少年調查官、檢察官視角拆解案情衝突。</p>
+      </div>
+      <div class="lesson-step">
+        <div class="lesson-time">第二節 00–25 分｜模擬合議庭</div>
+        <h3>交叉陳述與情理法拉鋸</h3>
+        <p>可切換「開庭焦點模式」逐方陳述 2 分鐘，權衡同情理解與社會矯正。</p>
+      </div>
+      <div class="lesson-step">
+        <div class="lesson-time">第二節 25–45 分｜全班光譜比較</div>
+        <h3>登錄各組判決與光譜思辨</h3>
+        <p>將各組判決登錄至下方匯總面板，觀察全班「修復保護 vs 嚴懲防衛」分佈。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 十大犯罪類型、年齡邊界與關鍵字檢索 -->
+  <section class="filter-section" aria-label="案類與年齡篩選">
+    <div class="filter-header">
+      <h2 class="filter-title">台灣前十大未成年犯罪類型（點擊切換案類）</h2>
+      <div class="filter-controls">
+        <input
+          type="search"
+          class="search-input"
+          id="caseSearchInput"
+          placeholder="搜尋案名、關鍵字或案號..."
+          oninput="handleSearch(this.value)"
+          aria-label="搜尋案例"
+        />
+        <div class="segmented" role="group" aria-label="年齡邊界篩選">
+          <button onclick="filterAge('all')" id="age-all" class="active">全部 (30案)</button>
+          <button onclick="filterAge('minor')" id="age-minor">15–17歲 少事法 (26)</button>
+          <button onclick="filterAge('adult')" id="age-adult">18歲成年邊界 (4)</button>
+        </div>
+      </div>
+    </div>
+    <div class="cat-grid" id="categoryGrid"></div>
+  </section>
+
+  <!-- 主工作區：左側案卷列表 + 右側審判席 -->
+  <section class="workspace" aria-label="案件卷宗與模擬審判席">
+    <aside class="case-list-wrap">
+      <div class="case-list-meta">
+        <span id="caseCountLabel">顯示 3 筆案件</span>
+        <span id="filterStatusLabel">第1類：詐欺罪</span>
+      </div>
+      <div id="caseList"></div>
+    </aside>
+
+    <article class="court-bench" id="courtBench"></article>
+  </section>
+
+  <!-- 全班各組判決結果匯總與司法光譜分析面板 -->
+  <section class="class-summary-section" id="classSummarySection" aria-label="全班各組判決結果匯總">
+    <div class="summary-header">
+      <div>
+        <h2>全班各組判決結果匯總與司法光譜分析面板</h2>
+        <p>第二節課宣判階段：彙整各組合議庭裁判結果，視覺化比較「修復保護」與「嚴懲防衛」立場分佈</p>
+      </div>
+      <div class="summary-actions">
+        <button class="btn" onclick="loadDemoVerdicts()" id="loadDemoBtn">載入示範數據（4組對比）</button>
+        <button class="btn btn-primary" onclick="exportAllVerdicts()" id="exportReportBtn">複製全班比較報告</button>
+        <button class="btn" onclick="window.print()">列印 / 存為 PDF</button>
+        <button class="btn btn-danger" onclick="clearAllVerdicts()">清空紀錄</button>
+      </div>
+    </div>
+
+    <!-- 嚴懲派 vs 修復派光譜統計條（含各組獨立標記點 + 平均指針） -->
+    <div class="spectrum-card">
+      <div class="spectrum-title-row">
+        <h3>全班司法光譜：修復保護派 ◀━━━▶ 嚴懲防衛派</h3>
+        <span class="spectrum-score-pill" id="spectrumAvgLabel">尚無登錄判決（請各組於上方裁量器登錄）</span>
+      </div>
+
+      <div class="spectrum-track-wrap">
+        <div class="spectrum-track" id="spectrumTrack">
+          <div class="spectrum-needle" id="spectrumNeedle" style="left: 50%;">
+            <span class="spectrum-needle-label" id="needleScoreText">平均 50 分</span>
+          </div>
+          <div id="groupPinsLayer"></div>
+        </div>
+        <div class="spectrum-labels">
+          <span>0分｜極度修復保護（轉介輔導／訓誡）</span>
+          <span>50分｜情理法折衷（保護管束＋賠償）</span>
+          <span>100分｜嚴懲與社會防衛（感化／刑法）</span>
+        </div>
+      </div>
+
+      <div class="camp-ratio-bar" aria-label="三派比例條">
+        <div class="ratio-seg ratio-restorative" id="ratioRestorative" style="width:0%"></div>
+        <div class="ratio-seg ratio-balanced" id="ratioBalanced" style="width:0%"></div>
+        <div class="ratio-seg ratio-punitive" id="ratioPunitive" style="width:0%"></div>
+      </div>
+
+      <div class="camp-stats">
+        <div class="camp-box">
+          <div>
+            <div class="camp-box-title" style="color:var(--sage);">修復保護派（0–35分）</div>
+            <div class="camp-box-desc">重視家庭創傷、教育輔導與修復和解</div>
+          </div>
+          <span class="camp-count" id="countRestorative" style="color:var(--sage);">0 組</span>
+        </div>
+        <div class="camp-box">
+          <div>
+            <div class="camp-box-title" style="color:var(--amber);">折衷平衡派（36–69分）</div>
+            <div class="camp-box-desc">保護管束／安置搭配勞動服務與賠償</div>
+          </div>
+          <span class="camp-count" id="countBalanced" style="color:var(--amber);">0 組</span>
+        </div>
+        <div class="camp-box">
+          <div>
+            <div class="camp-box-title" style="color:var(--crimson);">嚴懲防衛派（70–100分）</div>
+            <div class="camp-box-desc">強調一般預防、被害人正義與高度隔離</div>
+          </div>
+          <span class="camp-count" id="countPunitive" style="color:var(--crimson);">0 組</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 各組判決卡片列表 -->
+    <div class="group-grid" id="groupVerdictsGrid"></div>
+  </section>
+</main>
+
+<!-- 少事法 vs 刑法 法律對照參考視窗 -->
+<div class="modal-backdrop" id="lawModal" onclick="if(event.target === this) closeLawModal()">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="lawModalTitle">
+    <div class="modal-head">
+      <h3 id="lawModalTitle">台灣少年法制速查：15–17歲《少事法》 vs 滿18歲《刑法》</h3>
+      <button class="btn btn-sm" onclick="closeLawModal()">關閉 ✕</button>
+    </div>
+    <table class="law-table">
+      <thead>
+        <tr>
+          <th style="width:20%;">比較面向</th>
+          <th style="width:40%;">14–17歲（限制責任能力）</th>
+          <th style="width:40%;">滿18歲（完全刑事責任能力）</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>主要適用法律</strong></td>
+          <td>《少年事件處理法》（以保護優先、健全自我成長為核心）</td>
+          <td>一般《刑法》與《刑事訴訟法》（由地檢署偵查、地方法院審理）</td>
+        </tr>
+        <tr>
+          <td><strong>審理機關與公開性</strong></td>
+          <td>少年法院（庭）審理，採<strong>不公開原則</strong>，保護少年隱私與避免標籤效應。</td>
+          <td>普通法院審理，原則<strong>公開審判</strong>。</td>
+        </tr>
+        <tr>
+          <td><strong>處分與刑罰結果</strong></td>
+          <td>多採<strong>保護處分</strong>（訓誡假日輔導、保護管束、安置輔導、感化教育）；僅犯最輕本刑5年以上重罪等少數情形依第27條移送檢察官，且刑法第18條規定<strong>得減輕其刑</strong>。</td>
+          <td>依法判處拘役、罰金、有期徒刑等刑罰（無刑法第18條減刑與兩小無猜條款適用），但初犯輕罪可爭取緩起訴或緩刑。</td>
+        </tr>
+        <tr>
+          <td><strong>前科紀錄塗銷</strong></td>
+          <td>保護處分執行完畢滿 3 年後，依少事法第83條之1<strong>塗銷前案紀錄</strong>，助其重返社會。</td>
+          <td>留下刑事判決前科紀錄（俗稱良民證／警察刑事紀錄證明受影響）。</td>
+        </tr>
+        <tr>
+          <td><strong>民事連帶賠償</strong></td>
+          <td>依《民法》第187條，未成年人不法侵害他人權利，<strong>法定代理人（父母）負連帶損害賠償責任</strong>。</td>
+          <td>行為人已成年，須自行承擔全部民事損害賠償責任。</td>
+        </tr>
+      </tbody>
+    </table>
+    <p style="font-size:0.8rem;color:var(--ink-muted);">
+      註：本工作台案例係為國高中法治思辨教學改編之模擬情境，實際司法裁判須依個案具體事證與最新法條認定。
+    </p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="site-footer">
+  少年法庭模擬審判工作台｜台灣法治教育思辨教案工具 · 支援離線自動儲存（localStorage）與課堂投影模式
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
