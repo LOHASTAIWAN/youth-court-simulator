@@ -276,9 +276,30 @@ function renderCaseList() {
         <span class="age-tag ${c.isAdult ? "age-adult" : "age-minor"}">${c.age}歲${c.isAdult ? " 成年" : " 少年"}</span>
       </div>
       <h4>${c.title}</h4>
-      <p>${c.fact}</p>
+      <p>${escapeHtml(formatFactSnippet(c.fact))}</p>
     </div>
   `).join("");
+}
+
+function formatFactSnippet(fact) {
+  const lines = fact.split("\n").map((l) => l.trim()).filter(Boolean);
+  const storyLine = lines.find((l) => l.startsWith("【人物與經過】")) || lines[0] || "";
+  return storyLine.replace(/^【[^】]+】/, "").trim();
+}
+
+function formatFactHtml(fact) {
+  const lines = fact.split("\n").map((l) => l.trim()).filter(Boolean);
+  return lines.map((line) => {
+    if (line.startsWith("【時間與地點】")) {
+      const content = escapeHtml(line.replace("【時間與地點】", "").trim());
+      return `<div class="fact-dateline"><span class="fact-dateline-tag">時間與地點</span><span>${content}</span></div>`;
+    }
+    if (line.startsWith("【人物與經過】")) {
+      const content = escapeHtml(line.replace("【人物與經過】", "").trim());
+      return `<p class="fact-para">${content}</p>`;
+    }
+    return `<p class="fact-para">${escapeHtml(line)}</p>`;
+  }).join("");
 }
 
 function resetDeliberationDraft() {
@@ -408,8 +429,8 @@ function renderBench() {
     </div>
 
     <div class="fact-dossier">
-      <div class="section-label">客觀案情卷宗</div>
-      <p>${c.fact}</p>
+      <div class="section-label">客觀案情卷宗（中立事實報導）</div>
+      ${formatFactHtml(c.fact)}
     </div>
 
     <div class="hearing-header">
