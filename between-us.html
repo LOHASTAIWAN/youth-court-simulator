@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我們與惡的距離｜模擬法庭與 Threads／LINE 社群輿論思辨現場</title>
+  <meta name="description" content="以台灣社會寫實劇《我們與惡的距離》（The World Between Us）為題材的獨立互動思辨網頁。學生可扮演加害者、被害人家屬、辯護律師、路人甲與正義魔人，在 Threads 與 LINE 模擬社群輿論風暴，並對照模擬法庭四方客觀立場。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-seal" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v18"/>
+          <path d="M5 7h14"/>
+          <path d="M5 7l-2.5 6a3.5 3.5 0 0 0 5 0L5 7Z"/>
+          <path d="M19 7l-2.5 6a3.5 3.5 0 0 0 5 0L19 7Z"/>
+          <path d="M8 21h8"/>
+        </svg>
+      </div>
+      <div>
+        <h1>我們與惡的距離｜輿論與法庭思辨現場</h1>
+        <p class="brand-sub">The World Between Us × 角色扮演 Threads／LINE 社群討論 × 四方客觀立場對照</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+    </div>
+  </div>
+
+  <nav class="sub-nav" aria-label="主題導覽">
+    <div class="sub-nav-inner">
+      <div class="nav-tabs">
+        <a class="nav-tab" href="index.html">⚖️ 少年法庭模擬審判（30案＋全班白板）</a>
+        <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
+        <a class="nav-tab active" href="between-us.html">🎬 我們與惡的距離（Threads／LINE 輿論法庭）</a>
+      </div>
+      <div id="studentStatusPill"></div>
+    </div>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- 劇集簡介導讀 -->
+  <section class="hero-editorial">
+    <div class="hero-kicker">THE WORLD BETWEEN US · 台灣社會寫實劇專題思辨</div>
+    <h2>《我們與惡的距離》：當一起隨機殺人案發生後，沒有人是局外人</h2>
+    <p>
+      《我們與惡的距離》（<em>The World Between Us</em>）是由導演<strong>林君陽</strong>執導、編劇<strong>呂蒔媛</strong>執筆、<strong>大慕影藝</strong>製作的台灣社會寫實劇系列。
+      全劇以 2010 年代台灣的多起社會事件為題材，描述一起<strong>隨機殺人案件</strong>發生後，加害者、加害者家屬、被害人家屬、辯護律師、精神疾病患者等各方人物的心境與糾葛；
+      它是台灣第一部以隨機殺人為主題的電視劇，更深入觸及<strong>新聞媒體困境</strong>與<strong>思覺失調症</strong>等社會議題。
+      該劇不僅創下完結篇收視率 <strong>3.40</strong>（公共電視台史上收視率第五高）的佳績，更引發法律界、醫學界、媒體界與社工界廣泛的公共對話。
+    </p>
+    <div class="drama-meta-grid">
+      <div class="drama-meta-item">
+        <span>導演 ／ 編劇 ／ 製作</span>
+        <strong>林君陽 ／ 呂蒔媛 ／ 大慕影藝</strong>
+      </div>
+      <div class="drama-meta-item">
+        <span>拍攝與首播歷程</span>
+        <strong>2018/4/20 開拍・2019/3/24 首播（共10集）</strong>
+      </div>
+      <div class="drama-meta-item">
+        <span>收視與社會影響</span>
+        <strong>完結篇 3.40（公視史上第五高）</strong>
+      </div>
+      <div class="drama-meta-item">
+        <span>核心探討議題</span>
+        <strong>隨機殺人・思覺失調症・媒體與輿論</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- 客觀案情卷宗（中立新聞報導筆調，不預設立場） -->
+  <section class="court-bench" style="margin-bottom:24px;">
+    <div class="bench-header" style="margin-bottom:16px;padding-bottom:14px;">
+      <div class="bench-badges">
+        <span class="badge badge-brass">專題模擬卷宗｜戲院無差別槍擊案兩年後</span>
+        <span class="badge age-adult">涉及：刑事審判程序・人權辯護・網路肉搜與媒體倫理</span>
+      </div>
+      <h2>「到底什麼是好人，什麼是壞人，你有標準答案嗎？」</h2>
+      <div class="law-strip">本卷宗採客觀中立事實報導，不預設立場，請先讀完事件經過，再進入下方角色扮演與社群討論現場。</div>
+    </div>
+
+    <div class="fact-dossier" style="margin-bottom:0;">
+      <div class="section-label">客觀案情卷宗（中立事實報導）</div>
+      <div class="fact-dateline">
+        <span class="fact-dateline-tag">時間與地點</span>
+        <span>兩年前某個週六下午兩點（市區大型電影院三號廳），以及兩年後的今日（高等法院門外廣場、各大新聞頻道與社群網路）。</span>
+      </div>
+      <p class="fact-para">
+        兩年前的週末下午，20多歲的男子李曉明（模擬案名）在毫無預警的情況下，持槍闖入正在放映電影的影廳內無差別開槍掃射，造成9人死亡、21人輕重傷。案發後他沒有逃跑，當場被警方逮捕，並在一、二審均被判處死刑。這兩年來，他在看守所內始終拒絕會客，也從未向法官或家屬說明自己當初行兇的真正動機。
+      </p>
+      <p class="fact-para">
+        兩年後的今天，承接這起案件的法扶人權律師王赦（模擬案名）在法院外接受採訪時，突然遭到一名情緒激動的民眾朝臉上潑灑穢物。王赦抹去臉上污漬後對鏡頭表示，他並不是要替兇手脫罪，而是希望在執行死刑前，能透過精神鑑定與深度訪談找出「為什麼一個原本普通的年輕人會變成這樣」，避免下一個悲劇重演。
+      </p>
+      <p class="fact-para">
+        這段畫面在短短一小時內被新聞台反覆重播，並迅速在 Threads 與 LINE 各大群組瘋傳。與此同時，有網友肉搜出加害者父母在市場擺攤的新住處，也有人將另一起精神疾病患者的街頭衝突與本案混為一談。螢幕另一端，失去愛子的被害人家屬痛斥律師是在傷口上撒鹽；而加害者的妹妹隱姓埋名改名換姓，卻依然活在隨時可能被認出來的恐懼之中……
+      </p>
+    </div>
+  </section>
+
+  <!-- 5大角色選擇器 + Threads / LINE 雙平台社群模擬器 -->
+  <section style="margin-bottom:28px;">
+    <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
+      <div>
+        <h2 style="font-family:var(--font-serif);font-size:1.3rem;">💬 角色扮演社群現場：切換角色，在 Threads 與 LINE 上發言</h2>
+        <p style="font-size:0.86rem;color:var(--ink-muted);">請選擇你要扮演的 5 種角色之一，體會不同立場在網路世界發聲時承受的壓力與輿論風向</p>
+      </div>
+      <div class="segmented" role="tablist" aria-label="切換社群平台">
+        <button id="tabThreads" class="active" onclick="switchPlatform('threads')">🌀 Threads 公開串文戰場</button>
+        <button id="tabLine" onclick="switchPlatform('line')">💚 LINE 社區／班級群組</button>
+      </div>
+    </div>
+
+    <!-- 5大角色選擇按鈕 -->
+    <div class="role-selector-bar" id="roleSelectorBar"></div>
+
+    <!-- 左側社群模擬視窗 + 右側輿論溫度計與角色提示 -->
+    <div class="social-sim-layout">
+      <div class="threads-shell" id="socialPlatformShell"></div>
+
+      <aside class="heat-panel">
+        <div class="section-label">社群輿論即時溫度計</div>
+        <div style="font-family:var(--font-serif);font-size:1.06rem;font-weight:700;" id="heatStatusTitle">輿論升溫中</div>
+        <div class="heat-meter-track">
+          <div class="heat-needle" id="heatNeedle" style="left:65%;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--ink-muted);margin-bottom:14px;">
+          <span>🟢 理性對話</span>
+          <span>🟡 分歧拉鋸</span>
+          <span>🔴 網路公審炎上</span>
+        </div>
+
+        <div id="roleGuideBox" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:0.83rem;line-height:1.65;"></div>
+
+        <div style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">點選下方靈感句，快速代入角色發言：</div>
+        <div id="quickLinesBox" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
+
+        <button class="btn btn-sm btn-danger" style="width:100%;" onclick="resetSocialFeed()">重置社群討論串回初始狀態</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 參考少年法庭模擬審判現場：四方客觀立場思辨（不預設立場） -->
+  <section class="court-bench" style="margin-bottom:28px;">
+    <div class="hearing-header" style="margin-bottom:14px;">
+      <div>
+        <h3 style="font-size:1.18rem;">⚖️ 回到模擬審判現場：跳脫網路情緒，看見四方客觀立場</h3>
+        <p style="font-size:0.84rem;color:var(--ink-muted);margin-top:3px;">當我們關掉手機留言區、坐進安靜的法庭，這起案件背後存在哪些彼此拉扯卻都真實的聲音？</p>
+      </div>
+      <div class="segmented">
+        <button id="buModeGrid" class="active" onclick="setBuHearingMode('grid')">四方全覽</button>
+        <button id="buModeFocus" onclick="setBuHearingMode('focus')">逐一傳喚模式</button>
+      </div>
+    </div>
+
+    <div id="buPerspectivesArea"></div>
+  </section>
+
+  <!-- 輿論思辨投票：看完社群風暴與四方立場後，全班站在哪裡？ -->
+  <section class="whiteboard-section" style="margin-bottom:0;">
+    <div class="summary-header" style="margin-bottom:16px;padding-bottom:14px;">
+      <div>
+        <h2>🧭 思辨出口：經歷社群輿論風暴後，全班同學的立場白板</h2>
+        <p>沒有標準答案。投下你目前最真實的想法，觀察「社群輿論」與「法庭思辨」如何拉扯人心</p>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="clearBuVotes()">清空本題投票</button>
+    </div>
+
+    <div class="verdict-options" id="buPollButtons"></div>
+    <div class="classroom-whiteboard" id="buPollBoard" style="margin-top:14px;"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="site-footer">
+  《我們與惡的距離》獨立思辨專頁｜結合少年法庭模擬審判四方視角與社群輿論觀察 · 支援 301–312 實名報到
+</footer>
+
+<script src="students-auth.js"></script>
+<script>
+const BU_ROLES = [
+  {
+    id: "perpetrator",
+    name: "加害者（及家屬）",
+    avatar: "加",
+    avClass: "av-perpetrator",
+    heatDelta: -4,
+    guide: "【角色心境】犯下無法挽回的大錯後，面對排山倒海的指責與沉默；或身為加害者家人，連出門買菜、找工作都要躲躲藏藏，內心充滿愧疚卻不知如何彌補。",
+    quickLines: [
+      "我知道說再多對不起都換不回那些生命，但我家人真的什麼都不知道，請不要再去騷擾他們……",
+      "這兩年我們改了名字、搬了三次家，每天都在替哥哥贖罪，我們是不是連活下去的資格都沒有？"
+    ]
+  },
+  {
+    id: "victim",
+    name: "被害人家屬",
+    avatar: "被",
+    avClass: "av-victim",
+    heatDelta: 6,
+    guide: "【角色心境】最愛的人只是去看了場電影就再也沒回家。每當看到新聞討論「加害者的人權」或「延後執行」，心裡的傷口就像一次次被撕開。",
+    quickLines: [
+      "我的孩子才11歲，他連長大的機會都沒有！你們一直說要了解兇手為什麼殺人，那誰來了解我們這兩年怎麼活的？",
+      "我不是反對法治，但當律師站出來幫兇手講話時，我們家屬真的覺得整個世界都在保護壞人。"
+    ]
+  },
+  {
+    id: "lawyer",
+    name: "辯護律師",
+    avatar: "律",
+    avClass: "av-lawyer",
+    heatDelta: -8,
+    guide: "【角色心境】明知接下這起案件會被全國唾罵、甚至被潑糞威脅，但仍相信「就算是最十惡不赦的人，也必須走完正當法律程序，找出病因才能阻止下一個悲劇」。",
+    quickLines: [
+      "我不是在替殺人犯脫罪！如果我們不弄清楚他到底發生了什麼事，直接槍決了事，能保證明天不會出現下一個李曉明嗎？",
+      "正當法律程序保護的不只是被告，而是確保國家不會在憤怒之下草率決定任何人的生死。"
+    ]
+  },
+  {
+    id: "passerby",
+    name: "路人甲",
+    avatar: "路",
+    avClass: "av-passerby",
+    heatDelta: -2,
+    guide: "【角色心境】滑手機看到新聞的普通人。一開始很生氣，但看完不同立場的留言後開始猶豫：這件事真的只有黑與白嗎？新聞標題是不是太聳動了？",
+    quickLines: [
+      "原本看新聞標題我也氣到想罵人，但冷靜想一想，加害者的妹妹明明沒犯罪，網友去肉搜她這樣真的對嗎？",
+      "覺得媒體一直把隨機殺人跟思覺失調症綁在一起報，害真正有生病但乖乖吃藥的人都被歧視，有點可怕……"
+    ]
+  },
+  {
+    id: "troll",
+    name: "正義魔人",
+    avatar: "魔",
+    avClass: "av-troll",
+    heatDelta: 12,
+    guide: "【角色心境】習慣在鍵盤後方用最激烈的字眼宣洩憤怒，認為「殺人償命天經地義」、「幫兇手辯護的就是共犯」，喜歡號召網友出征、肉搜與轉發未經查證的貼文。",
+    quickLines: [
+      "台灣司法已死！！這種人還要花納稅人的錢做什麼精神鑑定？直接拖出去槍斃就對了！#唯一死刑",
+      "那個幫他辯護的律師根本就是為了紅！大家快轉發這篇，順便把他家住址跟兇手爸媽的攤位都肉搜出來！！"
+    ]
+  }
+];
+
+const INITIAL_THREADS = [
+  {
+    id: "t1", roleId: "troll", author: "鍵盤審判長_99", time: "28 分鐘前",
+    text: "剛看到新聞氣到發抖！那個法扶律師居然還在幫戲院殺人犯講話說要做精神鑑定？被潑糞剛好而已啦！殺人償命還要拖兩年，台灣司法真的沒救了！#唯一死刑 #台灣司法已死",
+    likes: 412, reposts: 128, anger: 289
+  },
+  {
+    id: "t2", roleId: "victim", author: "思念小天（被害人家屬）", time: "21 分鐘前",
+    text: "每次滑到這則新聞我都只能把手機關掉。我兒子兩年前走進戲院就再也沒出來，現在大家在網路上吵人權、吵動機，可是沒人能把我的孩子還給我。",
+    likes: 865, reposts: 204, anger: 112
+  },
+  {
+    id: "t3", roleId: "lawyer", author: "王赦律師（模擬辯護人）", time: "15 分鐘前",
+    text: "向所有被害人家屬致上最深哀悼。但我必須說：死刑執行只需要一顆子彈，卻無法回答「為什麼會發生」。如果不花時間研究成因、修補社會安全網，悲劇只會一再重演。",
+    likes: 238, reposts: 74, anger: 341
+  },
+  {
+    id: "t4", roleId: "passerby", author: "路過的高中生小陳", time: "9 分鐘前",
+    text: "滑完一整串留言心好累……一邊覺得家屬真的太痛了，一邊又覺得網友跑去肉搜兇手爸媽跟妹妹好像變成另一種暴力，到底誰才是對的？",
+    likes: 156, reposts: 31, anger: 18
+  },
+  {
+    id: "t5", roleId: "perpetrator", author: "匿名帳號_0421（加害者家屬）", time: "4 分鐘前",
+    text: "我們全家人每天都在向被害人懺悔，爸媽賣掉房子賠償、躲在偏鄉不敢見人。我們沒有逃避責任，只求大家不要再把新聞鏡頭對準無辜的人……",
+    likes: 94, reposts: 19, anger: 175
+  }
+];
+
+const INITIAL_LINE = [
+  { id: "l1", roleId: "troll", author: "隔壁棟王大哥", time: "20:14", text: "【轉傳】大家快看剛剛新聞！那個殺人魔的律師今天在法院外被潑糞了，太解氣！聽說兇手爸媽搬來我們這區賣麵，大家千萬不要去買！" },
+  { id: "l2", roleId: "passerby", author: "三樓林媽媽", time: "20:15", text: "天啊真的假的？可是那是真的消息嗎？會不會又是網路亂傳害錯人啊？" },
+  { id: "l3", roleId: "victim", author: "阿偉（家屬親友）", time: "20:17", text: "老實說，我們親戚家孩子就是在那場意外走的。看到律師說還要再查動機不要急著判死，家裡長輩氣到血壓都飆高了……" },
+  { id: "l4", roleId: "lawyer", author: "社區法律志工陳律師", time: "20:19", text: "各位鄰居冷靜一下，辯護律師依法不能拒絕維護程序正義，而且「罪不及家人」是現代法治基本原則，隨便肉搜轉傳地址可能會觸犯個資法喔！" },
+  { id: "l5", roleId: "perpetrator", author: "新搬來的大芝（已讀不回中）", time: "20:21", text: "（看著群組裡不斷跳出的肉搜訊息，手不停發抖，不敢打字回應……）" }
+];
+
+const BU_PERSPECTIVES = [
+  { css: "role-youth", title: "加害者與加害者家屬（情｜沉默與連坐困境）", pillar: "情｜家族創傷與標籤", text: "加害者犯下重罪須負完全刑責，但他的父母與妹妹並未參與犯罪，卻承受社會連坐懲罰與網路肉搜。社會該如何區分「犯罪者本人」與「無辜家屬」？" },
+  { css: "role-victim", title: "被害人與家屬（理｜難以癒合的喪親之痛）", pillar: "理｜創傷與正義呼求", text: "無辜生命在日常看電影的午後驟逝，家屬承受一輩子的創傷與憤怒。對家屬而言，司法若遲遲未給明確交代，或是媒體過度消費悲劇，都是反覆的二次傷害。" },
+  { css: "role-officer", title: "精神醫療與社工觀點（矯｜去污名與安全網）", pillar: "矯｜疾病與預防機制", text: "醫學界與社工界指出，絕大多數思覺失調症患者若穩定就醫並不會暴力傷人；將隨機殺人直接與精神疾病畫上等號，反而讓患者害怕就醫、使社會安全網出現更大破口。" },
+  { css: "role-prosecutor", title: "法律與媒體倫理（法｜程序正義 vs 閱聽流量）", pillar: "法｜法治底線與媒體責任", text: "法治社會強調「正當法律程序」與「無罪推定／充分調查」，不能由網路公審取代法院審判；而新聞媒體在追求點閱率與即時獨家時，更應守住查證與不煽動仇恨的底線。" }
+];
+
+const BU_POLL_OPTIONS = [
+  { id: "p1", label: "A. 支持速審嚴懲，優先撫慰被害家屬", desc: "重大無差別暴力對社會衝擊過大，應以最嚴厲刑罰展現正義。" },
+  { id: "p2", label: "B. 堅持走完完整調查與精神鑑定程序", desc: "死刑與否須建立在釐清動機與修補社會安全網之上，不能被輿論牽著走。" },
+  { id: "p3", label: "C. 重視「罪不及家人」與媒體自律改革", desc: "犯罪者應受法律制裁，但網路肉搜家屬與媒體貼標籤同樣是另一種惡。" },
+  { id: "p4", label: "D. 立場仍感到兩難，需要更多對話", desc: "站在被害人與律師角度都各有道理，體會到現實世界並非非黑即白。" }
+];
+
+let currentPlatform = "threads";
+let currentRoleId = "passerby";
+let buHearingMode = "grid";
+let buSpeakerIdx = 0;
+
+let threadsPosts = JSON.parse(localStorage.getItem("bu_threads_posts_v1") || "null") || [...INITIAL_THREADS];
+let lineMessages = JSON.parse(localStorage.getItem("bu_line_msgs_v1") || "null") || [...INITIAL_LINE];
+let buPollVotes = JSON.parse(localStorage.getItem("bu_poll_votes_v1") || "[]");
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function getRole(id) {
+  return BU_ROLES.find((r) => r.id === id) || BU_ROLES[3];
+}
+
+function selectRole(id) {
+  currentRoleId = id;
+  renderRoleBar();
+  renderRoleGuide();
+  renderSocialShell();
+}
+
+function switchPlatform(plat) {
+  currentPlatform = plat;
+  document.getElementById("tabThreads").classList.toggle("active", plat === "threads");
+  document.getElementById("tabLine").classList.toggle("active", plat === "line");
+  renderSocialShell();
+}
+
+function renderRoleBar() {
+  const bar = document.getElementById("roleSelectorBar");
+  bar.innerHTML = BU_ROLES.map((r) => `
+    <button class="role-pill-btn ${currentRoleId === r.id ? "active" : ""}" onclick="selectRole('${r.id}')">
+      扮演：${r.name}
+    </button>
+  `).join("");
+}
+
+function renderRoleGuide() {
+  const r = getRole(currentRoleId);
+  document.getElementById("roleGuideBox").innerHTML = `
+    <div style="font-weight:800;margin-bottom:4px;color:var(--brass);">目前扮演角色：${r.name}</div>
+    <div>${r.guide}</div>
+  `;
+  document.getElementById("quickLinesBox").innerHTML = r.quickLines.map((line, i) => `
+    <button type="button" class="prompt-chip" style="text-align:left;padding:7px 10px;line-height:1.45;" onclick="fillQuickLine(${i})">
+      「${escapeHtml(line)}」
+    </button>
+  `).join("");
+}
+
+function fillQuickLine(idx) {
+  const r = getRole(currentRoleId);
+  const input = document.getElementById("socialComposerInput");
+  if (input && r.quickLines[idx]) {
+    input.value = r.quickLines[idx];
+    input.focus();
+  }
+}
+
+function computeHeatScore() {
+  let score = 58;
+  threadsPosts.forEach((p) => {
+    const r = getRole(p.roleId);
+    score += r.heatDelta * 0.45;
+    if (p.anger > p.likes) score += 2;
+  });
+  lineMessages.forEach((m) => {
+    score += getRole(m.roleId).heatDelta * 0.35;
+  });
+  return Math.max(10, Math.min(96, Math.round(score)));
+}
+
+function updateHeatMeter() {
+  const heat = computeHeatScore();
+  document.getElementById("heatNeedle").style.left = `${heat}%`;
+  const titleEl = document.getElementById("heatStatusTitle");
+  if (heat >= 72) titleEl.textContent = `🔥 高度炎上公審（輿論熱度 ${heat}°）`;
+  else if (heat >= 45) titleEl.textContent = `⚡ 立場激烈拉鋸（輿論熱度 ${heat}°）`;
+  else titleEl.textContent = `🌿 趨向理性對話（輿論熱度 ${heat}°）`;
+}
+
+function reactThread(idx, field) {
+  threadsPosts[idx][field]++;
+  localStorage.setItem("bu_threads_posts_v1", JSON.stringify(threadsPosts));
+  renderSocialShell();
+}
+
+function postToSocial(e) {
+  e.preventDefault();
+  const input = document.getElementById("socialComposerInput");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const student = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+  const role = getRole(currentRoleId);
+  const displayName = student
+    ? (student.isTeacher ? `指導老師（飾 ${role.name}）` : `${student.classCode} ${student.name}`)
+    : `訪客同學`;
+
+  const now = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+
+  if (currentPlatform === "threads") {
+    threadsPosts.unshift({
+      id: "t-" + Date.now(),
+      roleId: currentRoleId,
+      author: displayName,
+      time: "剛剛",
+      text,
+      likes: 1,
+      reposts: 0,
+      anger: currentRoleId === "troll" ? 3 : 0
+    });
+    localStorage.setItem("bu_threads_posts_v1", JSON.stringify(threadsPosts));
+  } else {
+    lineMessages.push({
+      id: "l-" + Date.now(),
+      roleId: currentRoleId,
+      author: displayName,
+      time: now,
+      text,
+      isMine: true
+    });
+    localStorage.setItem("bu_line_msgs_v1", JSON.stringify(lineMessages));
+  }
+
+  input.value = "";
+  renderSocialShell();
+  showToast(`已以「${role.name}」身分發佈至 ${currentPlatform === "threads" ? "Threads" : "LINE 群組"}！`);
+}
+
+function renderSocialShell() {
+  const shell = document.getElementById("socialPlatformShell");
+  const role = getRole(currentRoleId);
+  updateHeatMeter();
+
+  if (currentPlatform === "threads") {
+    shell.innerHTML = `
+      <div class="platform-topbar">
+        <strong>🌀 Threads 串文｜#戲院隨機殺人案 #我們與惡的距離</strong>
+        <span style="font-size:0.78rem;color:var(--ink-muted);">共 ${threadsPosts.length} 則公開串文</span>
+      </div>
+      <form class="composer-box" onsubmit="postToSocial(event)">
+        <div style="font-size:0.78rem;color:var(--ink-muted);">
+          目前正以 <strong>${role.name}</strong> 立場撰寫 Threads 串文：
+        </div>
+        <div class="composer-row">
+          <input type="text" id="socialComposerInput" class="composer-input" placeholder="寫下這個角色會在 Threads 上發表的看法..." required />
+          <button type="submit" class="btn btn-primary">發佈串文</button>
+        </div>
+      </form>
+      <div>
+        ${threadsPosts.map((p, idx) => {
+          const r = getRole(p.roleId);
+          return `
+            <div class="threads-post">
+              <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
+              <div>
+                <div class="thread-head">
+                  <span class="thread-author">${escapeHtml(p.author)}</span>
+                  <span class="thread-role-tag">${r.name}</span>
+                  <span class="thread-time">${p.time}</span>
+                </div>
+                <div class="thread-body">${escapeHtml(p.text)}</div>
+                <div class="thread-actions">
+                  <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'likes')">🤍 認同 ${p.likes}</button>
+                  <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'reposts')">🔁 轉發 ${p.reposts}</button>
+                  <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'anger')">🔥 炎上 ${p.anger}</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  } else {
+    shell.innerHTML = `
+      <div class="platform-topbar">
+        <strong>💚 LINE 群組｜幸福社區大小事（32）</strong>
+        <span style="font-size:0.78rem;color:var(--ink-muted);">即時群組訊息模擬</span>
+      </div>
+      <div class="line-room" id="lineRoomScroll">
+        ${lineMessages.map((m) => {
+          const r = getRole(m.roleId);
+          return `
+            <div class="line-msg-row ${m.isMine ? "mine" : ""}">
+              <div class="thread-avatar ${r.avClass}" style="width:34px;height:34px;font-size:0.78rem;flex-shrink:0;">${r.avatar}</div>
+              <div class="line-bubble-wrap">
+                <div class="line-sender">${escapeHtml(m.author)} · ${r.name}</div>
+                <div class="line-bubble">${escapeHtml(m.text)}</div>
+              </div>
+              <div class="line-meta">已讀 28<br/>${m.time}</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <form class="composer-box" onsubmit="postToSocial(event)">
+        <div style="font-size:0.78rem;color:var(--ink-muted);">
+          目前正以 <strong>${role.name}</strong> 身分在 LINE 群組傳送訊息：
+        </div>
+        <div class="composer-row">
+          <input type="text" id="socialComposerInput" class="composer-input" placeholder="輸入 LINE 群組訊息..." required />
+          <button type="submit" class="btn btn-sage">傳送</button>
+        </div>
+      </form>
+    `;
+    const room = document.getElementById("lineRoomScroll");
+    if (room) room.scrollTop = room.scrollHeight;
+  }
+}
+
+function resetSocialFeed() {
+  if (!confirm("確定要將 Threads 與 LINE 模擬討論串重置回預設訊息嗎？")) return;
+  threadsPosts = [...INITIAL_THREADS];
+  lineMessages = [...INITIAL_LINE];
+  localStorage.removeItem("bu_threads_posts_v1");
+  localStorage.removeItem("bu_line_msgs_v1");
+  renderSocialShell();
+  showToast("已重置社群討論串");
+}
+
+function setBuHearingMode(mode) {
+  buHearingMode = mode;
+  document.getElementById("buModeGrid").classList.toggle("active", mode === "grid");
+  document.getElementById("buModeFocus").classList.toggle("active", mode === "focus");
+  renderBuPerspectives();
+}
+
+function renderBuPerspectives() {
+  const area = document.getElementById("buPerspectivesArea");
+  if (buHearingMode === "focus") {
+    const r = BU_PERSPECTIVES[buSpeakerIdx];
+    area.innerHTML = `
+      <div class="role-tabs">
+        ${BU_PERSPECTIVES.map((p, i) => `
+          <button class="btn btn-sm ${buSpeakerIdx === i ? "btn-primary" : ""}" onclick="buSpeakerIdx=${i};renderBuPerspectives()">
+            ${i + 1}. ${p.title.split("（")[0]}
+          </button>
+        `).join("")}
+      </div>
+      <div class="perspectives-grid focus-mode" style="margin-bottom:0;">
+        <div class="role-card ${r.css}">
+          <div class="role-card-head">
+            <h4>${r.title}</h4>
+            <span class="role-pillar">${r.pillar}</span>
+          </div>
+          <p>${r.text}</p>
+        </div>
+      </div>
+    `;
+  } else {
+    area.innerHTML = `
+      <div class="perspectives-grid" style="margin-bottom:0;">
+        ${BU_PERSPECTIVES.map((r) => `
+          <div class="role-card ${r.css}">
+            <div class="role-card-head">
+              <h4>${r.title}</h4>
+              <span class="role-pillar">${r.pillar}</span>
+            </div>
+            <p>${r.text}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+}
+
+function castBuVote(optId) {
+  const s = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+  if (!s) {
+    openStudentGate(true);
+    return;
+  }
+  const key = `${s.classCode}-${s.seat}-${s.name}`;
+  const idx = buPollVotes.findIndex((v) => v.key === key);
+  const entry = { key, classCode: s.classCode, seat: s.seat, name: s.name, gender: s.gender, isTeacher: Boolean(s.isTeacher), optId };
+  if (idx >= 0) buPollVotes[idx] = entry;
+  else buPollVotes.push(entry);
+  localStorage.setItem("bu_poll_votes_v1", JSON.stringify(buPollVotes));
+  renderBuPoll();
+  showToast(`${s.name} 已更新《我們與惡的距離》思辨立場！`);
+}
+
+function clearBuVotes() {
+  if (!buPollVotes.length) return;
+  if (confirm("確定要清空本題立場白板嗎？")) {
+    buPollVotes = [];
+    localStorage.setItem("bu_poll_votes_v1", "[]");
+    renderBuPoll();
+  }
+}
+
+function renderBuPoll() {
+  const s = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+  const myKey = s ? `${s.classCode}-${s.seat}-${s.name}` : "";
+  const myVote = buPollVotes.find((v) => v.key === myKey);
+
+  document.getElementById("buPollButtons").innerHTML = BU_POLL_OPTIONS.map((o) => `
+    <button class="verdict-btn ${myVote && myVote.optId === o.id ? "chosen" : ""}" onclick="castBuVote('${o.id}')">
+      <div class="verdict-title">${o.label}</div>
+      <div class="verdict-meta"><span>${o.desc}</span></div>
+    </button>
+  `).join("");
+
+  document.getElementById("buPollBoard").innerHTML = `
+    <div class="wb-columns" style="margin-bottom:0;">
+      ${BU_POLL_OPTIONS.map((o, i) => {
+        const list = buPollVotes.filter((v) => v.optId === o.id);
+        const colCls = ["wb-col-heavy", "wb-col-light", "wb-col-free", "wb-col-mid"][i];
+        return `
+          <div class="wb-col ${colCls}">
+            <div class="wb-col-head">
+              <span>${o.label.slice(0, 10)}…</span>
+              <span>${list.length} 人</span>
+            </div>
+            <div class="magnet-list">
+              ${list.length ? list.map((v) => `
+                <div class="name-magnet ${v.isTeacher ? "magnet-teacher" : (v.gender === "男" ? "magnet-boy" : "magnet-girl")}">
+                  <div class="magnet-top">
+                    <span class="magnet-class">${v.isTeacher ? "師" : v.classCode + "-" + v.seat}</span>
+                    <span>${escapeHtml(v.name)}</span>
+                  </div>
+                </div>
+              `).join("") : `<span style="font-size:0.75rem;color:var(--ink-muted);">尚無人選此立場</span>`}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function initPreferences() {
+  const savedTheme = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  document.getElementById("themeToggleBtn").textContent = savedTheme === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+}
+
+function toggleFontSize() {
+  const isLarge = document.documentElement.getAttribute("data-font") === "large";
+  if (isLarge) {
+    document.documentElement.removeAttribute("data-font");
+    localStorage.setItem("youth_court_font", "normal");
+    document.getElementById("fontToggleBtn").textContent = "A+";
+  } else {
+    document.documentElement.setAttribute("data-font", "large");
+    localStorage.setItem("youth_court_font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+
+function onStudentAuthChanged() {
+  renderBuPoll();
+}
+
+initPreferences();
+initStudentAuthGate();
+renderRoleBar();
+renderRoleGuide();
+renderSocialShell();
+renderBuPerspectives();
+renderBuPoll();
+</script>
+</body>
+</html>

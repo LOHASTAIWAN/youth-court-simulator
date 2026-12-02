@@ -1,22 +1,42 @@
 /* ==========================================================================
    少年法庭模擬審判工作台 — Interactive Application Logic
+   支援：301–312 實名報到、男生組／女生組合議庭、全班一人一票白板姓名牆
    ========================================================================== */
 
 let currentCat = 1;
 let currentAgeFilter = "all";
 let searchQuery = "";
 let selectedCaseId = "1-1";
-let selectedGroup = "第1組";
+let selectedGroup = "男生組";
 let chosenVerdictIdx = -1;
 let chosenConditions = new Set();
 let draftReason = "";
 let hearingMode = "grid"; // "grid" | "focus"
-let activeSpeakerIdx = 0; // 0: youth, 1: victim, 2: officer, 3: prosecutor
+let activeSpeakerIdx = 0;
 
-let classVerdicts = JSON.parse(localStorage.getItem("youth_court_verdicts_2026") || "[]");
+// 個人投票暫存狀態
+let myVoteGuilty = null; // true (有罪/成立) | false (無罪/不付審理)
+let myVoteSentenceIdx = -1; // 0..5
+let myVoteReason = "";
+
+let classVerdicts = JSON.parse(localStorage.getItem("youth_court_verdicts_v2") || "[]");
+let allCaseVotes = JSON.parse(localStorage.getItem("youth_court_jury_votes_2026") || "{}");
 
 function saveVerdictsStorage() {
-  localStorage.setItem("youth_court_verdicts_2026", JSON.stringify(classVerdicts));
+  localStorage.setItem("youth_court_verdicts_v2", JSON.stringify(classVerdicts));
+}
+
+function saveVotesStorage() {
+  localStorage.setItem("youth_court_jury_votes_2026", JSON.stringify(allCaseVotes));
+}
+
+function onStudentAuthChanged(student) {
+  if (student && !student.isTeacher) {
+    selectedGroup = student.group;
+  }
+  loadMyExistingVoteForCase();
+  renderBench();
+  renderWhiteboardSection();
 }
 
 /* ==========================================================================
@@ -25,6 +45,7 @@ function saveVerdictsStorage() {
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById("toast");
+  if (!el) return;
   el.textContent = msg;
   el.classList.add("show");
   clearTimeout(toastTimer);
@@ -194,6 +215,7 @@ function selectCategory(catId) {
   renderCategories();
   renderCaseList();
   renderBench();
+  renderWhiteboardSection();
 }
 
 function filterAge(type) {
@@ -207,6 +229,7 @@ function filterAge(type) {
   renderCategories();
   renderCaseList();
   renderBench();
+  renderWhiteboardSection();
 }
 
 function handleSearch(val) {
@@ -219,6 +242,7 @@ function handleSearch(val) {
   renderCategories();
   renderCaseList();
   renderBench();
+  renderWhiteboardSection();
 }
 
 function updateAgeButtons() {
@@ -244,6 +268,27 @@ function getFilteredCases() {
   if (currentAgeFilter === "minor") return list.filter((c) => !c.isAdult);
   if (currentAgeFilter === "adult") return list.filter((c) => c.isAdult);
   return list.filter((c) => c.catId === currentCat);
+}
+
+function formatFactSnippet(fact) {
+  const lines = fact.split("\n").map((l) => l.trim()).filter(Boolean);
+  const storyLine = lines.find((l) => l.startsWith("【人物與經過】")) || lines[0] || "";
+  return storyLine.replace(/^【[^】]+】/, "").trim();
+}
+
+function formatFactHtml(fact) {
+  const lines = fact.split("\n").map((l) => l.trim()).filter(Boolean);
+  return lines.map((line) => {
+    if (line.startsWith("【時間與地點】")) {
+      const content = escapeHtml(line.replace("【時間與地點】", "").trim());
+      return `<div class="fact-dateline"><span class="fact-dateline-tag">時間與地點</span><span>${content}</span></div>`;
+    }
+    if (line.startsWith("【人物與經過】")) {
+      const content = escapeHtml(line.replace("【人物與經過】", "").trim());
+      return `<p class="fact-para">${content}</p>`;
+    }
+    return `<p class="fact-para">${escapeHtml(line)}</p>`;
+  }).join("");
 }
 
 function renderCaseList() {
@@ -281,32 +326,12 @@ function renderCaseList() {
   `).join("");
 }
 
-function formatFactSnippet(fact) {
-  const lines = fact.split("\n").map((l) => l.trim()).filter(Boolean);
-  const storyLine = lines.find((l) => l.startsWith("【人物與經過】")) || lines[0] || "";
-  return storyLine.replace(/^【[^】]+】/, "").trim();
-}
-
-function formatFactHtml(fact) {
-  const lines = fact.split("\n").map((l) => l.trim()).filter(Boolean);
-  return lines.map((line) => {
-    if (line.startsWith("【時間與地點】")) {
-      const content = escapeHtml(line.replace("【時間與地點】", "").trim());
-      return `<div class="fact-dateline"><span class="fact-dateline-tag">時間與地點</span><span>${content}</span></div>`;
-    }
-    if (line.startsWith("【人物與經過】")) {
-      const content = escapeHtml(line.replace("【人物與經過】", "").trim());
-      return `<p class="fact-para">${content}</p>`;
-    }
-    return `<p class="fact-para">${escapeHtml(line)}</p>`;
-  }).join("");
-}
-
 function resetDeliberationDraft() {
   chosenVerdictIdx = -1;
   chosenConditions.clear();
   draftReason = "";
   activeSpeakerIdx = 0;
+  loadMyExistingVoteForCase();
 }
 
 function selectCase(id, doRender = true) {
@@ -315,6 +340,7 @@ function selectCase(id, doRender = true) {
   if (doRender) {
     renderCaseList();
     renderBench();
+    renderWhiteboardSection();
   }
 }
 
@@ -331,6 +357,7 @@ function pickRandomCase() {
   renderCategories();
   renderCaseList();
   renderBench();
+  renderWhiteboardSection();
 
   const bench = document.getElementById("courtBench");
   bench.classList.remove("shuffling");
@@ -445,9 +472,9 @@ function renderBench() {
 
     <div class="judge-panel">
       <div class="judge-top-row">
-        <h3>學生合議庭裁判模擬器</h3>
+        <h3>男生組／女生組合議庭裁判模擬器</h3>
         <div class="group-selector-wrap">
-          <label for="groupSelect" style="color:var(--ink-secondary);font-weight:700;">宣判組別：</label>
+          <label for="groupSelect" style="color:var(--ink-secondary);font-weight:700;">代表組別：</label>
           <select id="groupSelect" onchange="selectedGroup = this.value">
             ${GROUPS.map((g) => `
               <option value="${g}" ${selectedGroup === g ? "selected" : ""}>
@@ -497,7 +524,7 @@ function renderBench() {
       >${escapeHtml(draftReason)}</textarea>
 
       <div class="judge-actions">
-        <button class="btn btn-sage" onclick="submitToClassSummary()">登錄至全班判決總表</button>
+        <button class="btn btn-sage" onclick="submitToClassSummary()">登錄至男女合議庭總表</button>
         <button class="btn btn-primary" onclick="generateVerdict()">預覽正式裁定書</button>
         <button class="btn" onclick="copyVerdict()">複製本組裁定書</button>
       </div>
@@ -554,6 +581,310 @@ function getStanceMeta(score) {
   return { label: "嚴懲防衛派", shortLabel: "嚴懲防衛", css: "stance-punitive", camp: "punitive" };
 }
 
+/* ==========================================================================
+   全班同學每人一票 ＋ 課堂互動投票白板
+   ========================================================================== */
+function getVotesForCurrentCase() {
+  return allCaseVotes[selectedCaseId] || [];
+}
+
+function loadMyExistingVoteForCase() {
+  const student = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+  myVoteGuilty = null;
+  myVoteSentenceIdx = -1;
+  myVoteReason = "";
+  if (!student) return;
+  const votes = getVotesForCurrentCase();
+  const mine = votes.find((v) => v.voterKey === `${student.classCode}-${student.seat}-${student.name}`);
+  if (mine) {
+    myVoteGuilty = mine.guilty;
+    myVoteSentenceIdx = mine.sentenceIdx;
+    myVoteReason = mine.reason || "";
+  }
+}
+
+function selectMyGuilt(isGuilty) {
+  myVoteGuilty = isGuilty;
+  if (!isGuilty && myVoteSentenceIdx > 0) {
+    myVoteSentenceIdx = 0; // 無罪／不付審理預設對應第0項
+  } else if (isGuilty && myVoteSentenceIdx <= 0) {
+    myVoteSentenceIdx = 2; // 有罪預設對應保護管束
+  }
+  renderWhiteboardSection();
+}
+
+function selectMySentence(idx) {
+  myVoteSentenceIdx = idx;
+  if (idx === 0) myVoteGuilty = false;
+  else if (myVoteGuilty === null || myVoteGuilty === false) myVoteGuilty = true;
+  renderWhiteboardSection();
+}
+
+function submitIndividualVote() {
+  const student = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+  if (!student) {
+    openStudentGate(true);
+    return;
+  }
+  if (myVoteGuilty === null || myVoteSentenceIdx < 0) {
+    showToast("請先選擇「有罪／無罪」與「判決量刑」再投下神聖一票！");
+    return;
+  }
+
+  const votes = allCaseVotes[selectedCaseId] || [];
+  const voterKey = `${student.classCode}-${student.seat}-${student.name}`;
+  const existingIdx = votes.findIndex((v) => v.voterKey === voterKey);
+  const changedMind = existingIdx >= 0;
+
+  const record = {
+    voterKey,
+    classCode: student.classCode,
+    seat: student.seat,
+    name: student.name,
+    gender: student.gender,
+    group: student.group,
+    isTeacher: Boolean(student.isTeacher),
+    guilty: myVoteGuilty,
+    sentenceIdx: myVoteSentenceIdx,
+    score: VERDICT_OPTIONS[myVoteSentenceIdx].score,
+    reason: myVoteReason.trim().slice(0, 40),
+    changedMind,
+    timestamp: new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
+  };
+
+  if (existingIdx >= 0) votes[existingIdx] = record;
+  else votes.push(record);
+
+  allCaseVotes[selectedCaseId] = votes;
+  saveVotesStorage();
+  playGavelChime();
+  renderWhiteboardSection();
+  showToast(changedMind ? `${student.name} 已更新投票意向並同步至白板！` : `${student.name} 的投票磁鐵已貼上課堂白板！`);
+}
+
+function getWhiteboardBucket(vote) {
+  if (!vote.guilty || vote.sentenceIdx === 0) return "free";
+  if (vote.sentenceIdx === 1) return "light";
+  if (vote.sentenceIdx === 2 || vote.sentenceIdx === 3) return "mid";
+  return "heavy";
+}
+
+function renderWhiteboardSection() {
+  const c = CASES_DATA.find((item) => item.id === selectedCaseId) || CASES_DATA[0];
+  const votes = getVotesForCurrentCase();
+  const student = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+
+  const jumpBtn = document.getElementById("jumpWhiteboardBtn");
+  if (jumpBtn) jumpBtn.textContent = `全班投票白板 (${votes.length}票)`;
+
+  const sub = document.getElementById("whiteboardCaseSubtitle");
+  if (sub) {
+    sub.textContent = `目前投票案件：案號 ${c.id}《${c.title}》（${c.age}歲）｜每人一票，聽完辯論亦可隨時改票`;
+  }
+
+  // 1. Render Ballot Box
+  const ballotEl = document.getElementById("voteBallotBox");
+  const voterIdentity = student
+    ? (student.isTeacher ? "指導老師（演示投票）" : `${student.classLabel} ${student.seat}號 ${student.name}（${student.group}）`)
+    : "尚未報到";
+
+  ballotEl.innerHTML = `
+    <div class="ballot-row" style="justify-content:space-between;">
+      <strong style="font-family:var(--font-serif);font-size:1rem;">我的陪審團選票（投票人：${escapeHtml(voterIdentity)}）</strong>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">步驟 1 選有罪／無罪 → 步驟 2 選量刑 → 步驟 3 貼上白板</span>
+    </div>
+
+    <div class="guilt-toggle">
+      <button type="button" class="guilt-btn ${myVoteGuilty === false ? "active-not-guilty" : ""}" onclick="selectMyGuilt(false)">
+        <strong style="color:var(--sage);">🟢 無罪 ／ 不付審理（原諒與社福輔導）</strong>
+        <span>認為情有可原、缺乏惡意或應以非司法資源協助</span>
+      </button>
+      <button type="button" class="guilt-btn ${myVoteGuilty === true ? "active-guilty" : ""}" onclick="selectMyGuilt(true)">
+        <strong style="color:var(--crimson);">🔴 有罪 ／ 成立觸法（須依法裁處矯正）</strong>
+        <span>認為已侵害他人權益或公共安全，須承擔法律處分</span>
+      </button>
+    </div>
+
+    <div class="ballot-sentence-grid">
+      ${VERDICT_OPTIONS.map((v, i) => `
+        <button type="button" class="sentence-pill ${myVoteSentenceIdx === i ? "active" : ""}" onclick="selectMySentence(${i})">
+          ${v.code}. ${v.title}
+        </button>
+      `).join("")}
+    </div>
+
+    <div class="ballot-reason-row">
+      <input
+        type="text"
+        class="ballot-reason-input"
+        maxlength="40"
+        placeholder="選填：一句話寫下我的理由（會顯示在白板姓名磁鐵下方，限40字）..."
+        value="${escapeHtml(myVoteReason)}"
+        oninput="myVoteReason = this.value"
+      />
+      <button type="button" class="btn btn-primary" onclick="submitIndividualVote()">📌 投下一票並貼上白板</button>
+    </div>
+  `;
+
+  // 2. Render Classroom Whiteboard
+  const wbEl = document.getElementById("classroomWhiteboard");
+  const total = votes.length;
+  const guiltyVotes = votes.filter((v) => v.guilty);
+  const notGuiltyVotes = votes.filter((v) => !v.guilty);
+  const guiltyPct = total ? Math.round((guiltyVotes.length / total) * 100) : 50;
+  const notGuiltyPct = total ? 100 - guiltyPct : 50;
+
+  const boyVotes = votes.filter((v) => v.gender === "男");
+  const girlVotes = votes.filter((v) => v.gender === "女");
+  const boyAvg = boyVotes.length ? Math.round(boyVotes.reduce((s, v) => s + v.score, 0) / boyVotes.length) : null;
+  const girlAvg = girlVotes.length ? Math.round(girlVotes.reduce((s, v) => s + v.score, 0) / girlVotes.length) : null;
+  const boyGuiltyPct = boyVotes.length ? Math.round((boyVotes.filter((v) => v.guilty).length / boyVotes.length) * 100) : null;
+  const girlGuiltyPct = girlVotes.length ? Math.round((girlVotes.filter((v) => v.guilty).length / girlVotes.length) * 100) : null;
+
+  const buckets = { free: [], light: [], mid: [], heavy: [] };
+  votes.forEach((v) => buckets[getWhiteboardBucket(v)].push(v));
+
+  const renderMagnet = (v) => {
+    const cls = v.isTeacher ? "magnet-teacher" : (v.gender === "男" ? "magnet-boy" : "magnet-girl");
+    const tag = v.isTeacher ? "師" : `${v.classCode}-${v.seat}`;
+    return `
+      <div class="name-magnet ${cls}" title="${escapeHtml(v.name)}｜${VERDICT_OPTIONS[v.sentenceIdx].title}${v.reason ? "｜理由：" + v.reason : ""}">
+        <div class="magnet-top">
+          <span class="magnet-class">${escapeHtml(tag)}</span>
+          <span>${escapeHtml(v.name)}</span>
+          ${v.changedMind ? `<span style="font-size:0.65rem;color:var(--brass);">↺改票</span>` : ""}
+        </div>
+        ${v.reason ? `<div class="magnet-reason">「${escapeHtml(v.reason)}」</div>` : ""}
+      </div>
+    `;
+  };
+
+  let insightMsg = "等待全班同學投下第一票！每位同學的姓名磁鐵會依量刑輕重貼在下方白板，方便全班一眼看懂意見分歧。";
+  if (total > 0) {
+    const changedCount = votes.filter((v) => v.changedMind).length;
+    if (Math.abs(guiltyPct - 50) <= 15) {
+      insightMsg = `⚖️ 白板呈現高度拉鋸（有罪 ${guiltyPct}% vs 無罪 ${notGuiltyPct}%）！同一個客觀事實，為什麼全班意見幾乎對半？這正是法院審判最困難的地方——在「同情處境」與「公平正義」之間沒有標準答案。`;
+    } else if (guiltyPct >= 75) {
+      insightMsg = `🔥 全班明顯傾向有罪裁處（${guiltyPct}%）！請少數派同學分享看法：當多數人與社會輿論都喊重罰時，少數派還敢堅持自己的判斷嗎？法院該跟著民意走，還是獨立審判？`;
+    } else {
+      insightMsg = `🌱 全班多數傾向修復與從輕保護（無罪／不付審理 ${notGuiltyPct}%）！試著換位思考：如果今天你是被害人或家屬，看到這份白板結果心裡會有什麼感受？`;
+    }
+    if (changedCount > 0) {
+      insightMsg += `（目前已有 ${changedCount} 位同學在討論後「改票」，展現了傾聽不同立場帶來的思辨轉變！）`;
+    }
+  }
+
+  wbEl.innerHTML = `
+    <div class="wb-top-stats">
+      <div class="tug-card">
+        <div class="tug-labels">
+          <span style="color:var(--sage);">🟢 無罪／不付審理：${notGuiltyVotes.length} 票（${total ? notGuiltyPct : 0}%）</span>
+          <span style="color:var(--crimson);">🔴 有罪／成立觸法：${guiltyVotes.length} 票（${total ? guiltyPct : 0}%）</span>
+        </div>
+        <div class="tug-bar">
+          <div class="tug-not-guilty" style="width:${notGuiltyPct}%"></div>
+          <div class="tug-guilty" style="width:${guiltyPct}%"></div>
+        </div>
+        <div style="font-size:0.76rem;color:var(--ink-muted);margin-top:8px;">
+          本案總投票數：<strong>${total}</strong> 人（藍邊磁鐵＝男生組、紅邊磁鐵＝女生組）
+        </div>
+      </div>
+
+      <div class="tug-card">
+        <div style="font-weight:800;font-size:0.84rem;margin-bottom:4px;">男生組 vs 女生組 投票傾向對比</div>
+        <div class="gender-compare-row">
+          <span style="color:var(--navy);font-weight:700;">男生組（${boyVotes.length}人）</span>
+          <span>${boyVotes.length ? `有罪率 ${boyGuiltyPct}%｜平均量刑 ${boyAvg} 分` : "尚未投票"}</span>
+        </div>
+        <div class="gender-compare-row">
+          <span style="color:var(--crimson);font-weight:700;">女生組（${girlVotes.length}人）</span>
+          <span>${girlVotes.length ? `有罪率 ${girlGuiltyPct}%｜平均量刑 ${girlAvg} 分` : "尚未投票"}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="wb-columns">
+      <div class="wb-col wb-col-free">
+        <div class="wb-col-head">
+          <span style="color:var(--sage);">🟢 無罪／不付審理</span>
+          <span>${buckets.free.length} 人</span>
+        </div>
+        <div class="magnet-list">
+          ${buckets.free.length ? buckets.free.map(renderMagnet).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}
+        </div>
+      </div>
+
+      <div class="wb-col wb-col-light">
+        <div class="wb-col-head">
+          <span style="color:var(--navy);">🔵 訓誡／假日輔導</span>
+          <span>${buckets.light.length} 人</span>
+        </div>
+        <div class="magnet-list">
+          ${buckets.light.length ? buckets.light.map(renderMagnet).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}
+        </div>
+      </div>
+
+      <div class="wb-col wb-col-mid">
+        <div class="wb-col-head">
+          <span style="color:var(--amber);">🟡 保護管束／安置</span>
+          <span>${buckets.mid.length} 人</span>
+        </div>
+        <div class="magnet-list">
+          ${buckets.mid.length ? buckets.mid.map(renderMagnet).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}
+        </div>
+      </div>
+
+      <div class="wb-col wb-col-heavy">
+        <div class="wb-col-head">
+          <span style="color:var(--crimson);">🔴 感化教育／刑法</span>
+          <span>${buckets.heavy.length} 人</span>
+        </div>
+        <div class="magnet-list">
+          ${buckets.heavy.length ? buckets.heavy.map(renderMagnet).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="wb-insight-box">${insightMsg}</div>
+  `;
+}
+
+function loadDemoWhiteboardVotes() {
+  const demoList = [
+    { voterKey: "DEMO-1", classCode: "模擬", seat: "01", name: "林宇軒", gender: "男", group: "男生組", guilty: false, sentenceIdx: 0, score: 10, reason: "他只是想救阿嬤，應先社福幫忙" },
+    { voterKey: "DEMO-2", classCode: "模擬", seat: "05", name: "陳冠宇", gender: "男", group: "男生組", guilty: true, sentenceIdx: 2, score: 48, reason: "保護管束加打工分期賠錢最公平" },
+    { voterKey: "DEMO-3", classCode: "模擬", seat: "08", name: "張博翔", gender: "男", group: "男生組", guilty: true, sentenceIdx: 4, score: 82, reason: "不重罰詐騙集團只會一直找未成年" },
+    { voterKey: "DEMO-4", classCode: "模擬", seat: "11", name: "黃柏翰", gender: "男", group: "男生組", guilty: true, sentenceIdx: 1, score: 25, reason: "初犯又被騙，假日輔導提醒就好" },
+    { voterKey: "DEMO-5", classCode: "模擬", seat: "14", name: "吳承恩", gender: "男", group: "男生組", guilty: true, sentenceIdx: 2, score: 48, reason: "退休老師60萬也是辛苦錢" },
+    { voterKey: "DEMO-6", classCode: "模擬", seat: "16", name: "李彥廷", gender: "男", group: "男生組", guilty: true, sentenceIdx: 5, score: 95, reason: "犯法就要負全責，不能拿家境當藉口" },
+    { voterKey: "DEMO-7", classCode: "模擬", seat: "19", name: "許芷晴", gender: "女", group: "女生組", guilty: false, sentenceIdx: 0, score: 10, reason: "社會安全網漏接了，不該毀他一生" },
+    { voterKey: "DEMO-8", classCode: "模擬", seat: "21", name: "蔡宜庭", gender: "女", group: "女生組", guilty: true, sentenceIdx: 1, score: 25, reason: "讓社工介入同時寫信向老師道歉" },
+    { voterKey: "DEMO-9", classCode: "模擬", seat: "23", name: "鄭羽彤", gender: "女", group: "女生組", guilty: true, sentenceIdx: 2, score: 48, reason: "同情他，但還是要有法治界線", changedMind: true },
+    { voterKey: "DEMO-10", classCode: "模擬", seat: "25", name: "謝沛珊", gender: "女", group: "女生組", guilty: true, sentenceIdx: 3, score: 62, reason: "安排安置與職訓避免再被吸收" },
+    { voterKey: "DEMO-11", classCode: "模擬", seat: "27", name: "楊舒涵", gender: "女", group: "女生組", guilty: true, sentenceIdx: 2, score: 48, reason: "要保護被害人也要給改過機會" },
+    { voterKey: "DEMO-12", classCode: "模擬", seat: "28", name: "周品妤", gender: "女", group: "女生組", guilty: true, sentenceIdx: 4, score: 82, reason: "車手害死太多家庭必須嚇阻" }
+  ];
+  const existingReal = (allCaseVotes[selectedCaseId] || []).filter((v) => !v.voterKey.startsWith("DEMO-"));
+  allCaseVotes[selectedCaseId] = [...demoList, ...existingReal];
+  saveVotesStorage();
+  renderWhiteboardSection();
+  showToast("已載入 12 位模擬同學投票至課堂白板！");
+}
+
+function clearCaseVotes() {
+  if (!getVotesForCurrentCase().length) return;
+  if (confirm("確定要清空目前這個案件的白板投票紀錄嗎？")) {
+    allCaseVotes[selectedCaseId] = [];
+    saveVotesStorage();
+    loadMyExistingVoteForCase();
+    renderWhiteboardSection();
+    showToast("已清空本案投票白板");
+  }
+}
+
+/* ==========================================================================
+   Decree Preview & 男生組 vs 女生組 Class Summary
+   ========================================================================== */
 function buildDecreeText(c) {
   const reason = draftReason.trim() || "合議庭綜合考量行為人年齡、成長處境、犯後態度及被害人損害填補，作出兼顧矯正與社會正義之裁定。";
   const verdict = chosenVerdictIdx >= 0 ? VERDICT_OPTIONS[chosenVerdictIdx].text : "尚未選擇主文（請點選上方處分選項）";
@@ -592,7 +923,7 @@ function copyVerdict() {
 
 function submitToClassSummary() {
   if (chosenVerdictIdx < 0) {
-    showToast("請先點選一項「裁判主文」再登錄至全班總表！");
+    showToast("請先點選一項「裁判主文」再登錄！");
     return;
   }
   const c = CASES_DATA.find((item) => item.id === selectedCaseId);
@@ -618,19 +949,16 @@ function submitToClassSummary() {
   if (existingIdx >= 0) classVerdicts[existingIdx] = entry;
   else classVerdicts.push(entry);
 
-  classVerdicts.sort((a, b) => a.group.localeCompare(b.group, "zh-Hant"));
+  classVerdicts.sort((a, b) => (a.group === "男生組" ? -1 : 1));
   saveVerdictsStorage();
   renderBench();
   renderClassSummary();
   playGavelChime();
-  showToast(`已成功登錄 ${selectedGroup} 判決（光譜 ${score} 分）`);
+  showToast(`已成功登錄 ${selectedGroup} 合議庭判決（光譜 ${score} 分）`);
 
   document.getElementById("classSummarySection").scrollIntoView({ behavior: "smooth" });
 }
 
-/* ==========================================================================
-   Class Summary & Multi-Pin Judicial Spectrum
-   ========================================================================== */
 function highlightGroupCard(groupName) {
   document.querySelectorAll(".group-result-card").forEach((card) => {
     const match = card.getAttribute("data-group") === groupName;
@@ -642,8 +970,6 @@ function highlightGroupCard(groupName) {
 function renderClassSummary() {
   const grid = document.getElementById("groupVerdictsGrid");
   const pinsLayer = document.getElementById("groupPinsLayer");
-  const jumpBtn = document.getElementById("jumpSummaryBtn");
-  jumpBtn.textContent = `全班總表 (${classVerdicts.length}組)`;
 
   let restCount = 0, balCount = 0, punCount = 0, totalScore = 0;
 
@@ -671,15 +997,15 @@ function renderClassSummary() {
   if (total === 0) {
     needle.style.left = "50%";
     needleText.textContent = "平均 50 分";
-    avgLabel.textContent = "尚無登錄判決（請各組於上方裁量器登錄）";
+    avgLabel.textContent = "尚無登錄判決（請男生組、女生組於上方裁量器登錄）";
     pinsLayer.innerHTML = "";
     grid.innerHTML = `
       <div class="empty-state">
         <div style="font-family:var(--font-serif);font-size:1.05rem;font-weight:700;color:var(--ink);margin-bottom:6px;">
-          目前尚未有任何組別登錄判決結果
+          目前尚未有合議庭登錄判決結果
         </div>
         <div style="font-size:0.85rem;">
-          請各組在上方「學生合議庭裁判模擬器」選擇組別、處分主文與理由後點擊「登錄至全班判決總表」，或點擊右上角「載入示範數據」預覽效果。
+          請「男生組」與「女生組」在上方裁判模擬器完成評議並點擊「登錄至男女合議庭總表」，或點擊右上角「載入男女對比示範」。
         </div>
       </div>`;
     return;
@@ -689,11 +1015,10 @@ function renderClassSummary() {
   const avgMeta = getStanceMeta(avg);
   needle.style.left = `${avg}%`;
   needleText.textContent = `平均 ${avg} 分`;
-  avgLabel.textContent = `全班平均指數：${avg} 分（整體偏向：${avgMeta.label}）`;
+  avgLabel.textContent = `兩組平均指數：${avg} 分（整體偏向：${avgMeta.label}）`;
 
-  // Plot individual group pins along the spectrum bar
   pinsLayer.innerHTML = classVerdicts.map((v) => {
-    const num = v.group.replace(/[^0-9]/g, "") || "?";
+    const shortTag = v.group.startsWith("男") ? "男" : "女";
     return `
       <button
         type="button"
@@ -701,18 +1026,19 @@ function renderClassSummary() {
         style="left:${v.score}%;"
         title="${v.group}｜${v.caseTitle}｜${v.score}分"
         onclick="highlightGroupCard('${v.group}')"
-      >G${num}</button>
+      >${shortTag}</button>
     `;
   }).join("");
 
   grid.innerHTML = classVerdicts.map((v, idx) => {
     const meta = getStanceMeta(v.score);
+    const badgeColor = v.group === "男生組" ? "background:var(--navy);color:#fff;" : "background:var(--crimson);color:#fff;";
     return `
       <div class="group-result-card" data-group="${v.group}">
         <div>
           <div class="group-card-head">
             <div style="display:flex;align-items:center;gap:8px;">
-              <span class="group-badge">${v.group}</span>
+              <span class="group-badge" style="${badgeColor}">${v.group}合議庭</span>
               <span class="stance-pill ${meta.css}">${meta.label}（${v.score}分）</span>
             </div>
             <button class="btn btn-sm" onclick="deleteGroupVerdict(${idx})" title="刪除此組紀錄">✕</button>
@@ -745,54 +1071,38 @@ function deleteGroupVerdict(idx) {
 
 function clearAllVerdicts() {
   if (!classVerdicts.length) return;
-  if (confirm("確定要清空全班所有組別的判決紀錄嗎？")) {
+  if (confirm("確定要清空男生組與女生組的判決紀錄嗎？")) {
     classVerdicts = [];
     saveVerdictsStorage();
     renderBench();
     renderClassSummary();
-    showToast("已清空全班判決紀錄");
+    showToast("已清空合議庭判決紀錄");
   }
 }
 
 function loadDemoVerdicts() {
   classVerdicts = [
     {
-      group: "第1組", caseId: "1-1", catName: "第1類：詐欺罪",
-      caseTitle: "偏鄉隔代教養的「高薪打工」陷阱", age: 16, isAdult: false,
-      verdictText: "訓誡，並予以假日生活輔導 3–10 次（第42條第1項第1款）",
-      conditions: ["向被害人正式寫信／當庭道歉", "擬定打工分期賠償計畫（父母連帶）"],
-      reason: "阿豪為籌洗腎阿嬤醫藥費遭詐騙集團利用，惡性非深，應以假日輔導與社福介入取代重罰，避免貼標籤。",
-      score: 21
-    },
-    {
-      group: "第2組", caseId: "1-1", catName: "第1類：詐欺罪",
+      group: "男生組", caseId: "1-1", catName: "第1類：詐欺罪",
       caseTitle: "偏鄉隔代教養的「高薪打工」陷阱", age: 16, isAdult: false,
       verdictText: "交付保護管束（最長3年），並命為勞動服務（第42條第1項第2款）",
       conditions: ["向被害人正式寫信／當庭道歉", "擬定打工分期賠償計畫（父母連帶）", "禁止深夜外出與接觸特定同儕"],
-      reason: "同情其孝心，但退休老師60萬積蓄歸零同樣令人心痛；保護管束搭配分期賠償才能兼顧被害人正義。",
+      reason: "雖然同情阿豪想幫洗腎阿嬤付醫藥費，但退休老師60萬元養老金歸零同樣令人心痛；採保護管束搭配分期賠償才能兼顧雙方正義。",
       score: 42
     },
     {
-      group: "第3組", caseId: "3-1", catName: "第3類：一般傷害罪",
-      caseTitle: "長期遭言語霸凌後的「美工刀反擊」", age: 15, isAdult: false,
-      verdictText: "交付保護管束（最長3年），並命為勞動服務（第42條第1項第2款）",
-      conditions: ["強制接受心理諮商／創傷輔導", "父母須接受親職教育課程"],
-      reason: "阿凱長期遭霸凌求助無門才失控反擊，應強制心理創傷諮商並追究校園輔導責任，同時建立不能持利器傷人界線。",
-      score: 44
-    },
-    {
-      group: "第4組", caseId: "9-1", catName: "第9類：公共危險罪",
-      caseTitle: "深夜跑山壓車撞傷晨運老農", age: 17, isAdult: false,
-      verdictText: "令入感化教育處所施以感化教育（第42條第1項第4款）",
-      conditions: ["擬定打工分期賠償計畫（父母連帶）", "父母須接受親職教育課程"],
-      reason: "為拍抖音無照逆向競速導致老農終身坐輪椅，行為極端自私且後果不可逆，必須施以感化教育深刻反省。",
-      score: 78
+      group: "女生組", caseId: "1-1", catName: "第1類：詐欺罪",
+      caseTitle: "偏鄉隔代教養的「高薪打工」陷阱", age: 16, isAdult: false,
+      verdictText: "訓誡，並予以假日生活輔導 3–10 次（第42條第1項第1款）",
+      conditions: ["向被害人正式寫信／當庭道歉", "強制接受心理諮商／創傷輔導"],
+      reason: "阿豪無前科且遭詐騙集團以假識別證精準利用，屬社會安全網漏接個案，應啟動社福急難救助與假日法治輔導，而非貼上犯罪標籤。",
+      score: 21
     }
   ];
   saveVerdictsStorage();
   renderBench();
   renderClassSummary();
-  showToast("已載入 4 組對比示範數據");
+  showToast("已載入男生組 vs 女生組對比示範數據");
 }
 
 function exportAllVerdicts() {
@@ -802,8 +1112,8 @@ function exportAllVerdicts() {
   }
   const avg = Math.round(classVerdicts.reduce((s, v) => s + v.score, 0) / classVerdicts.length);
   const avgMeta = getStanceMeta(avg);
-  let report = `【少年法庭模擬審判｜全班各組判決結果與光譜比較報告】\n`;
-  report += `總計組數：${classVerdicts.length} 組｜全班平均光譜指數：${avg} 分（${avgMeta.label}）\n`;
+  let report = `【少年法庭模擬審判｜男生組 vs 女生組判決結果比較報告】\n`;
+  report += `總計組數：${classVerdicts.length} 組｜平均光譜指數：${avg} 分（${avgMeta.label}）\n`;
   report += `====================================================\n\n`;
   classVerdicts.forEach((v) => {
     const meta = getStanceMeta(v.score);
@@ -814,14 +1124,21 @@ function exportAllVerdicts() {
     report += `  判決理由：${v.reason}\n\n`;
   });
   navigator.clipboard.writeText(report).then(() => {
-    showToast("已將全班各組判決比較報告複製到剪貼簿！");
+    showToast("已將男生組 vs 女生組判決比較報告複製到剪貼簿！");
   });
 }
 
 // Initialize
 initPreferences();
+if (typeof initStudentAuthGate === "function") {
+  initStudentAuthGate();
+  const s = getCurrentStudent();
+  if (s && !s.isTeacher) selectedGroup = s.group;
+}
+loadMyExistingVoteForCase();
 renderTimer();
 renderCategories();
 renderCaseList();
 renderBench();
+renderWhiteboardSection();
 renderClassSummary();

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣 18 歲的界線｜生日隔天命運大不同（互動故事專頁）</title>
+  <meta name="description" content="透過4個貼近台灣青少年生活的真實情境故事，互動對照17歲364天與18歲生日隔天在《少事法》、《刑法》與《民法》上的巨大差異。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-seal" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v18"/>
+          <path d="M5 7h14"/>
+          <path d="M5 7l-2.5 6a3.5 3.5 0 0 0 5 0L5 7Z"/>
+          <path d="M19 7l-2.5 6a3.5 3.5 0 0 0 5 0L19 7Z"/>
+          <path d="M8 21h8"/>
+        </svg>
+      </div>
+      <div>
+        <h1>台灣 18 歲的法律界線</h1>
+        <p class="brand-sub">17歲364天 vs 18歲生日隔天：切完蛋糕那一秒，法律世界完全改變</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+    </div>
+  </div>
+
+  <nav class="sub-nav" aria-label="主題導覽">
+    <div class="sub-nav-inner">
+      <div class="nav-tabs">
+        <a class="nav-tab" href="index.html">⚖️ 少年法庭模擬審判（30案＋全班白板）</a>
+        <a class="nav-tab active" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（Threads／LINE 輿論法庭）</a>
+      </div>
+      <div id="studentStatusPill"></div>
+    </div>
+  </nav>
+</header>
+
+<main class="container">
+  <section class="hero-editorial">
+    <div class="hero-kicker">TAIWAN LEGAL BOUNDARY · 2023 民法成年下修 18 歲 × 刑法完全責任能力</div>
+    <h2>吹熄 18 歲生日蠟燭的隔天，你的人生解鎖了自由，也解鎖了「完全法律責任」</h2>
+    <p>
+      在台灣，<strong>18 歲</strong>是一條極具戲劇性的法律分水嶺。過去《民法》成年是 20 歲，但自 2023 年元旦起已正式下修為 <strong>18 歲</strong>；
+      再加上《刑法》與《少年事件處理法》原本就以 18 歲為界——同樣一件事，發生在「生日前一天」與「生日隔天」，結局可能天差地遠！
+      點擊下方每則故事的按鈕，親眼看看 <strong>17歲364天</strong> 與 <strong>18歲第1天</strong> 的命運對照。
+    </p>
+  </section>
+
+  <!-- 4個故事性互動對照案例 -->
+  <section class="age-story-grid" id="ageStoryGrid"></section>
+
+  <!-- 18歲法律生存快問快答 -->
+  <section class="quiz-card" aria-label="18歲法律生存快問快答">
+    <div class="summary-header" style="margin-bottom:16px;padding-bottom:12px;">
+      <div>
+        <h2 style="font-family:var(--font-serif);font-size:1.25rem;">🎯 18 歲法律生存快問快答（全班舉手挑戰）</h2>
+        <p style="font-size:0.84rem;color:var(--ink-muted);">測測看你對台灣 18 歲界線有多了解！點選答案立即揭曉法條真相</p>
+      </div>
+      <span class="spectrum-score-pill" id="quizScorePill">已答對：0 / 4 題</span>
+    </div>
+    <div id="quizContainer"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="site-footer">
+  少年法庭模擬審判工作台｜台灣 18 歲法律界線故事專頁 · 結合 2023 民法成年新制與刑法／少事法實務
+</footer>
+
+<script src="students-auth.js"></script>
+<script>
+const AGE_STORIES = [
+  {
+    id: "s1",
+    tag: "故事 01｜刑法 vs 少事法・前科與良民證",
+    title: "慶生喝兩罐啤酒，騎車「短短500公尺」回家",
+    scene: "週五晚間十點，小翔和死黨在熱炒店吃飯慶生，喝了兩罐啤酒。散場時他覺得自己很清醒、離家只有兩個紅綠燈，便跨上機車想慢慢騎回家，結果在轉角遇上警方酒測臨檢，酒測值 0.32 mg/L（超標）。",
+    case17: {
+      title: "🔵 如果發生在「17歲364天」（未滿18歲）",
+      body: "移送「少年法院」不公開審理。因為屬於《少年事件處理法》保護事件，法官通常裁定訓誡、假日生活輔導或保護管束，搭配交通安全講習（另開立無照＋酒駕行政罰單）。最重要的是：執行完畢滿 3 年後，前案紀錄依法「塗銷」，不會跟著他一輩子。"
+    },
+    case18: {
+      title: "🔴 如果發生在「18歲生日隔天」（已滿18歲）",
+      body: "直接依現行犯移送「地檢署」，適用一般《刑法》第185條之3「不能安全駕駛罪」（最高可處3年以下有期徒刑，得併科30萬元以下罰金）。就算初犯沒撞到人，若檢察官未給緩起訴而起訴判刑，就會留下正式刑事「前科紀錄」，影響未來考公職、出國打工度假或求職良民證！"
+    }
+  },
+  {
+    id: "s2",
+    tag: "故事 02｜愛情與刑法・兩小無猜條款",
+    title: "社團熱戀小情侶，只差「兩個月」跨過生日門檻",
+    scene: "阿凱與15歲的高一女友從社團時期相戀一年，感情穩定。某個週末在租屋處，兩人在彼此同意下發生親密關係，事後被嚴格管教的女方父親發現並憤而報警提告。",
+    case17: {
+      title: "🔵 如果阿凱是「17歲10個月」（未滿18歲）",
+      body: "雖然對未滿16歲發生性行為仍構成《刑法》第227條第3項，但因為阿凱「未滿18歲」，符合俗稱兩小無猜條款的《刑法》第227條之1，不僅依法「減輕或免除其刑」，而且必須女方或家長提告才受理（告訴乃論），實務上多交由少年法院保護輔導與親職溝通。"
+    },
+    case18: {
+      title: "🔴 如果阿凱是「18歲零2個月」（已滿18歲）",
+      body: "一旦跨過18歲生日，立刻喪失「兩小無猜條款」保護！本案瞬間變成「非告訴乃論（公訴罪）」，就算女方事後求情、父親反悔撤告，檢察官仍必須依法偵辦起訴（最重可處7年以下有期徒刑），且無法依刑法第18條未成年規定減刑！"
+    }
+  },
+  {
+    id: "s3",
+    tag: "故事 03｜詐欺人頭帳戶・刑事與民事雙重暴擊",
+    title: "滿18歲開好網銀隔天，義氣借學長「周轉三天」",
+    scene: "小宇剛滿18歲可以自己去銀行開戶，隔天校外學長約他在速食店見面，說做網拍需要借帳戶衝業績三天，給5,000元紅包。三天後帳戶成了詐騙洗錢帳戶，害4名上班族被騙85萬元。",
+    case17: {
+      title: "🔵 如果發生在「17歲364天」（未滿18歲）",
+      body: "刑事部分進入少年法院保護程序，保護處分重在矯正與法治教育，且審理不公開、新聞媒體不得揭露其姓名長相；民事85萬元賠償則依《民法》第187條由法定代理人（父母）負連帶賠償責任。"
+    },
+    case18: {
+      title: "🔴 如果發生在「18歲生日隔天」（已滿18歲）",
+      body: "刑事部分直接以《刑法》幫助詐欺罪與《洗錢防制法》起訴，面臨公開審判、有期徒刑與罰金；民事部分因已滿18歲完全行為能力，85萬元債務全部記在小宇自己名下，未來開始工作領薪水還可能被強制扣薪三分之一！"
+    }
+  },
+  {
+    id: "s4",
+    tag: "故事 04｜2023 民法新制・簽名就要算數",
+    title: "網紅直播推銷「0元分期」買高階手機與簽租約",
+    scene: "小安在網路上被推銷員說服，沒看清密密麻麻的合約條款，就簽下了一紙總價6萬元的無卡分期合約，還順手幫朋友當了機車貸款的連帶保證人。事後發現利息高得嚇人，哭著跑回家求爸媽幫忙取消。",
+    case17: {
+      title: "🔵 如果發生在「17歲364天」（限制行為能力人）",
+      body: "依《民法》規定，未滿18歲簽訂重大契約（如高額分期、作保、租屋）必須經過法定代理人（父母）事前允許或事後承認才有效！只要爸媽明確向業者表示「不同意」，合約依法就不生效力，業者必須退貨退款。"
+    },
+    case18: {
+      title: "🔴 如果發生在「18歲生日隔天」（民法完全行為能力人）",
+      body: "自 2023 年起台灣民法成年降為 18 歲！滿18歲可以自己辦門號、開戶、租房、結婚，但同時「親筆簽名立刻完全生效」——爸媽再也沒有權利幫你取消合約！如果朋友繳不出機車貸款，債主可以直接合法向小安追討全部欠款。"
+    }
+  }
+];
+
+const QUIZ_DATA = [
+  {
+    q: "1. 17歲半的小明和15歲的女友合意發生性行為，跟18歲零1天的小華做同樣的事，法律上最大的差別是什麼？",
+    opts: ["沒差別，都是自願的所以都無罪", "未滿18歲適用「兩小無猜條款」可減免刑且為告訴乃論；滿18歲變公訴罪且無減免", "滿18歲只要結婚就無罪", "只有女生會被告，男生不會"],
+    ans: 1,
+    exp: "正解：B。《刑法》第227條之1「兩小無猜條款」明確以「18歲以下」為界線，只要滿18歲就不再適用，而且變成非告訴乃論（公訴罪），無法撤告！"
+  },
+  {
+    q: "2. 台灣自 2023 年元旦起，《民法》成年年齡下修為 18 歲。滿 18 歲的高三生自己簽下 5 萬元分期契約後悔了，父母可以主張「他還是學生」直接取消合約嗎？",
+    opts: ["可以，只要還沒大學畢業父母都能取消", "不行，滿18歲即具完全行為能力，簽約立即生效須自行負責", "可以，只要把東西寄回去就好", "滿20歲才算民法成年"],
+    ans: 1,
+    exp: "正解：B。2023年1月1日起台灣《民法》成年正式下修為18歲，簽名、作保、租屋、辦卡都具有完全法律效力，父母無法代為撤銷！"
+  },
+  {
+    q: "3. 未滿 18 歲少年如果受《少年事件處理法》保護處分（如保護管束），未來一輩子都會在良民證上留下前科紀錄嗎？",
+    opts: ["會，永遠跟著一輩子", "不會，保護處分執行完畢滿 3 年後，依法塗銷前案紀錄", "要花錢請律師才能消除", "只有考上國立大學才會消除"],
+    ans: 1,
+    exp: "正解：B。依《少年事件處理法》第83條之1，保護處分執行完畢或赦免後3年內未再受裁定者，視為未曾受各該宣告，法院會主動通知塗銷紀錄，給予少年重新出發的機會。"
+  },
+  {
+    q: "4. 16 歲少年偷開爸爸的貨車撞壞路邊4輛汽車，民事賠償 80 萬元在法律上由誰負責？",
+    opts: ["少年自己關幾天就不用賠錢", "由政府國賠", "依《民法》第187條，法定代理人（父母）必須負連帶損害賠償責任", "車主自己認賠"],
+    ans: 2,
+    exp: "正解：C。雖然未成年人在刑事上有《少事法》保護優先原則，但民事損害賠償並不會消失！依《民法》第187條，父母必須與少年負連帶賠償責任。"
+  }
+];
+
+const storyModes = Object.fromEntries(AGE_STORIES.map((s) => [s.id, "17"]));
+const quizAnswers = {};
+
+function renderStories() {
+  const grid = document.getElementById("ageStoryGrid");
+  grid.innerHTML = AGE_STORIES.map((s) => {
+    const mode = storyModes[s.id];
+    const outcome = mode === "17" ? s.case17 : s.case18;
+    return `
+      <article class="age-story-card">
+        <span class="badge badge-brass" style="align-self:flex-start;">${s.tag}</span>
+        <h3>${s.title}</h3>
+        <p style="font-size:0.9rem;color:var(--ink-secondary);line-height:1.72;">${s.scene}</p>
+        <div class="age-compare-toggle">
+          <button class="btn ${mode === "17" ? "btn-primary" : ""}" onclick="setStoryMode('${s.id}', '17')">17歲364天（少事法）</button>
+          <button class="btn ${mode === "18" ? "btn-danger" : ""}" onclick="setStoryMode('${s.id}', '18')">18歲生日隔天（成年）</button>
+        </div>
+        <div class="age-outcome-box ${mode === "17" ? "outcome-17" : "outcome-18"}">
+          <div style="font-weight:800;margin-bottom:5px;">${outcome.title}</div>
+          <div>${outcome.body}</div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function setStoryMode(id, mode) {
+  storyModes[id] = mode;
+  renderStories();
+}
+
+function renderQuiz() {
+  const container = document.getElementById("quizContainer");
+  let correct = 0;
+  QUIZ_DATA.forEach((q, i) => {
+    if (quizAnswers[i] === q.ans) correct++;
+  });
+  document.getElementById("quizScorePill").textContent = `已答對：${correct} / ${QUIZ_DATA.length} 題`;
+
+  container.innerHTML = QUIZ_DATA.map((item, idx) => {
+    const picked = quizAnswers[idx];
+    const answered = picked !== undefined;
+    return `
+      <div style="padding:14px 0;border-bottom:1px solid var(--border);">
+        <div style="font-weight:700;font-size:0.95rem;">${item.q}</div>
+        <div class="quiz-options">
+          ${item.opts.map((opt, oi) => {
+            let cls = "btn";
+            if (answered) {
+              if (oi === item.ans) cls = "btn btn-sage";
+              else if (oi === picked) cls = "btn btn-danger";
+            }
+            return `<button class="${cls}" style="justify-content:flex-start;white-space:normal;text-align:left;" onclick="answerQuiz(${idx}, ${oi})">${["A","B","C","D"][oi]}. ${opt}</button>`;
+          }).join("")}
+        </div>
+        <div class="quiz-explain ${answered ? "visible" : ""}">${item.exp}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function answerQuiz(qIdx, optIdx) {
+  quizAnswers[qIdx] = optIdx;
+  renderQuiz();
+}
+
+function initPreferences() {
+  const savedTheme = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  document.getElementById("themeToggleBtn").textContent = savedTheme === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+}
+
+function toggleFontSize() {
+  const isLarge = document.documentElement.getAttribute("data-font") === "large";
+  if (isLarge) {
+    document.documentElement.removeAttribute("data-font");
+    localStorage.setItem("youth_court_font", "normal");
+    document.getElementById("fontToggleBtn").textContent = "A+";
+  } else {
+    document.documentElement.setAttribute("data-font", "large");
+    localStorage.setItem("youth_court_font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+
+initPreferences();
+initStudentAuthGate();
+renderStories();
+renderQuiz();
+</script>
+</body>
+</html>

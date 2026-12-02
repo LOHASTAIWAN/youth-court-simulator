@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>少年法庭模擬審判工作台｜台灣前十大未成年犯罪類型 × 30個真實兩難案例</title>
-  <meta name="description" content="專為15至18歲國高中法治教育設計的模擬少年法庭互動教學工作台。涵蓋台灣前十大未成年犯罪類型與30個真實兩難案例、四方立場開庭模式、合議庭裁判模擬器與全班嚴懲派vs修復派司法光譜統計。" />
+  <meta name="description" content="專為15至18歲國高中法治教育設計的模擬少年法庭互動教學工作台。支援301–312學生實名報到、男生組與女生組合議庭、全班一人一票白板姓名牆、台灣18歲界線故事與我們與惡的距離輿論模擬。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -26,7 +26,7 @@
       </div>
       <div>
         <h1>少年法庭模擬審判工作台</h1>
-        <p class="brand-sub">台灣前十大未成年犯罪類型 × 30個真實兩難案例（15–18歲法治思辨教案）</p>
+        <p class="brand-sub">台灣前十大未成年犯罪類型 × 30個真實兩難案例（301–312 實名報到版）</p>
       </div>
     </div>
 
@@ -41,42 +41,54 @@
 
       <button class="btn btn-primary" onclick="pickRandomCase()" id="randomCaseBtn">隨機抽案</button>
       <button class="btn" onclick="openLawModal()" id="lawRefBtn">少事法 vs 刑法</button>
-      <a href="#classSummarySection" style="text-decoration:none;">
-        <button class="btn btn-sage" id="jumpSummaryBtn">全班總表 (0組)</button>
+      <a href="#whiteboardSection" style="text-decoration:none;">
+        <button class="btn btn-sage" id="jumpWhiteboardBtn">全班投票白板 (0票)</button>
       </a>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
     </div>
   </div>
+
+  <!-- 三大主題分頁導覽列 + 學生報到狀態 -->
+  <nav class="sub-nav" aria-label="主題導覽">
+    <div class="sub-nav-inner">
+      <div class="nav-tabs">
+        <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判（30案＋全班白板）</a>
+        <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（Threads／LINE 輿論法庭）</a>
+      </div>
+      <div id="studentStatusPill"></div>
+    </div>
+  </nav>
 </header>
 
 <main class="container">
   <!-- 可收合兩節課教學節奏導覽 -->
   <section class="lesson-panel" id="lessonPanel" aria-label="兩節課教學流程">
     <button class="lesson-toggle-bar" onclick="toggleLessonGuide()" aria-expanded="true" id="lessonToggleBtn">
-      <span>兩節課教學節奏導覽（破冰數據 → 卷宗拆解 → 模擬合議庭 → 全班光譜思辨）</span>
+      <span>兩節課教學節奏導覽（實名報到 → 卷宗拆解 → 男女合議庭對決 → 全班一人一票白板思辨）</span>
       <span id="lessonToggleIcon" style="font-size:0.78rem;color:var(--ink-muted);">收合 ▲</span>
     </button>
     <div class="lesson-steps">
       <div class="lesson-step">
-        <div class="lesson-time">第一節 00–20 分｜破冰與數據</div>
-        <h3>15歲 vs 18歲的法律分界</h3>
-        <p>比較限制責任能力（少事法保護優先）與滿18歲完全刑事責任差異。</p>
+        <div class="lesson-time">第一節 00–15 分｜實名報到與分組</div>
+        <h3>301–312 驗證入場</h3>
+        <p>輸入班級座號學號姓名核對身分，系統自動分派「男生組」或「女生組」。</p>
       </div>
       <div class="lesson-step">
-        <div class="lesson-time">第一節 20–45 分｜卷宗拆解</div>
-        <h3>分組抽案與四方立場盤點</h3>
+        <div class="lesson-time">第一節 15–45 分｜卷宗拆解</div>
+        <h3>中立報導與四方立場盤點</h3>
         <p>從少年輔佐人、被害家屬、少年調查官、檢察官視角拆解案情衝突。</p>
       </div>
       <div class="lesson-step">
-        <div class="lesson-time">第二節 00–25 分｜模擬合議庭</div>
-        <h3>交叉陳述與情理法拉鋸</h3>
-        <p>可切換「開庭焦點模式」逐方陳述 2 分鐘，權衡同情理解與社會矯正。</p>
+        <div class="lesson-time">第二節 00–25 分｜男女合議庭</div>
+        <h3>男生組 vs 女生組模擬評議</h3>
+        <p>兩組各自討論主文處分與修復條件，並登錄至全班司法光譜進行比較。</p>
       </div>
       <div class="lesson-step">
-        <div class="lesson-time">第二節 25–45 分｜全班光譜比較</div>
-        <h3>登錄各組判決與光譜思辨</h3>
-        <p>將各組判決登錄至下方匯總面板，觀察全班「修復保護 vs 嚴懲防衛」分佈。</p>
+        <div class="lesson-time">第二節 25–45 分｜全班一人一票</div>
+        <h3>白板姓名牆與輿論思辨</h3>
+        <p>每位同學投下有罪／無罪與量刑，即時觀察全班意向分布與人性拉鋸。</p>
       </div>
     </div>
   </section>
@@ -117,26 +129,45 @@
     <article class="court-bench" id="courtBench"></article>
   </section>
 
-  <!-- 全班各組判決結果匯總與司法光譜分析面板 -->
-  <section class="class-summary-section" id="classSummarySection" aria-label="全班各組判決結果匯總">
+  <!-- 全班同學每人一票投票站 ＋ 課堂互動白板（顯示學生姓名與投票意向） -->
+  <section class="whiteboard-section" id="whiteboardSection" aria-label="全班一人一票投票白板">
     <div class="summary-header">
       <div>
-        <h2>全班各組判決結果匯總與司法光譜分析面板</h2>
-        <p>第二節課宣判階段：彙整各組合議庭裁判結果，視覺化比較「修復保護」與「嚴懲防衛」立場分佈</p>
+        <h2>🗳️ 全班陪審團每人一票｜課堂即時投票白板</h2>
+        <p id="whiteboardCaseSubtitle">目前投票案件：載入中...（每位實名報到同學可投一票，聽完辯論後亦可隨時改票，觀察輿論如何影響判斷）</p>
       </div>
       <div class="summary-actions">
-        <button class="btn" onclick="loadDemoVerdicts()" id="loadDemoBtn">載入示範數據（4組對比）</button>
-        <button class="btn btn-primary" onclick="exportAllVerdicts()" id="exportReportBtn">複製全班比較報告</button>
+        <button class="btn" onclick="loadDemoWhiteboardVotes()">✨ 模擬全班投票（12人示範）</button>
+        <button class="btn btn-danger" onclick="clearCaseVotes()">清空本案白板</button>
+      </div>
+    </div>
+
+    <!-- 個人投票箱 -->
+    <div class="vote-ballot-box" id="voteBallotBox"></div>
+
+    <!-- 課堂互動磁性白板 -->
+    <div class="classroom-whiteboard" id="classroomWhiteboard"></div>
+  </section>
+
+  <!-- 男生組 vs 女生組 合議庭判決結果匯總與司法光譜分析面板 -->
+  <section class="class-summary-section" id="classSummarySection" aria-label="男生組與女生組判決結果匯總">
+    <div class="summary-header">
+      <div>
+        <h2>⚖️ 男生組 vs 女生組合議庭判決匯總與司法光譜</h2>
+        <p>彙整男生組、女生組兩組最終裁判主文與理由，視覺化比較「修復保護」與「嚴懲防衛」立場</p>
+      </div>
+      <div class="summary-actions">
+        <button class="btn" onclick="loadDemoVerdicts()" id="loadDemoBtn">載入男女對比示範</button>
+        <button class="btn btn-primary" onclick="exportAllVerdicts()" id="exportReportBtn">複製判決比較報告</button>
         <button class="btn" onclick="window.print()">列印 / 存為 PDF</button>
         <button class="btn btn-danger" onclick="clearAllVerdicts()">清空紀錄</button>
       </div>
     </div>
 
-    <!-- 嚴懲派 vs 修復派光譜統計條（含各組獨立標記點 + 平均指針） -->
     <div class="spectrum-card">
       <div class="spectrum-title-row">
-        <h3>全班司法光譜：修復保護派 ◀━━━▶ 嚴懲防衛派</h3>
-        <span class="spectrum-score-pill" id="spectrumAvgLabel">尚無登錄判決（請各組於上方裁量器登錄）</span>
+        <h3>合議庭司法光譜：修復保護派 ◀━━━▶ 嚴懲防衛派</h3>
+        <span class="spectrum-score-pill" id="spectrumAvgLabel">尚無登錄判決（請男生組、女生組於上方裁量器登錄）</span>
       </div>
 
       <div class="spectrum-track-wrap">
@@ -184,7 +215,6 @@
       </div>
     </div>
 
-    <!-- 各組判決卡片列表 -->
     <div class="group-grid" id="groupVerdictsGrid"></div>
   </section>
 </main>
@@ -233,7 +263,7 @@
       </tbody>
     </table>
     <p style="font-size:0.8rem;color:var(--ink-muted);">
-      註：本工作台案例係為國高中法治思辨教學改編之模擬情境，實際司法裁判須依個案具體事證與最新法條認定。
+      想看更生動的「17歲364天 vs 18歲生日隔天」故事比較？請點擊上方導覽列的「<strong>🚧 台灣 18 歲的界線</strong>」專頁！
     </p>
   </div>
 </div>
@@ -241,10 +271,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <footer class="site-footer">
-  少年法庭模擬審判工作台｜台灣法治教育思辨教案工具 · 支援離線自動儲存（localStorage）與課堂投影模式
+  少年法庭模擬審判工作台｜台灣法治教育思辨教案工具 · 支援 301–312 實名報到、全班投票白板與課堂投影模式
 </footer>
 
 <script src="data.js"></script>
+<script src="students-auth.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
