@@ -10,11 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="gate-locked">
 
 <header class="site-header">
   <div class="header-inner">
-    <div class="brand">
+    <a href="index.html" class="brand brand-home-link" onclick="goHomeRefresh(event)" title="點擊回首頁／重新整理最新課程設定與自由瀏覽開關">
       <div class="brand-seal" aria-hidden="true">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3v18"/>
@@ -28,7 +28,7 @@
         <h1 class="neon-brand-title">長億高中國中部法庭模擬審判工作台</h1>
         <p class="brand-sub-drama">我們與惡的距離</p>
       </div>
-    </div>
+    </a>
 
     <div class="toolbar">
       <div class="timer-widget" aria-label="課堂計時器">
@@ -41,11 +41,13 @@
 
       <button class="btn btn-primary" onclick="pickRandomCase()" id="randomCaseBtn">隨機抽案</button>
       <button class="btn" onclick="openLawModal()" id="lawRefBtn">少事法 vs 刑法</button>
+      <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 課程設定（三節課／自由瀏覽）</button>
       <a href="#whiteboardSection" style="text-decoration:none;">
         <button class="btn btn-sage" id="jumpWhiteboardBtn">全班投票白板 (0票)</button>
       </a>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" id="logoutClearBtn" title="登出並清除這台平板上我的登入與互動紀錄">🚪 登出清除我的紀錄</button>
     </div>
   </div>
 
@@ -63,6 +65,8 @@
 </header>
 
 <main class="container">
+  <!-- 指定三節課課程選擇列 ＋ 自由瀏覽開關（僅當老師開啟且學生回首頁／重整後顯示） -->
+  <section class="course-bar" id="courseLessonBar" aria-label="指定課程與自由瀏覽切換"></section>
   <!-- 可收合兩節課教學節奏導覽 -->
   <section class="lesson-panel" id="lessonPanel" aria-label="兩節課教學流程">
     <button class="lesson-toggle-bar" onclick="toggleLessonGuide()" aria-expanded="true" id="lessonToggleBtn">
@@ -275,6 +279,46 @@
     <p style="font-size:0.8rem;color:var(--ink-muted);">
       想看更生動的「17歲364天 vs 18歲生日隔天」故事比較？請點擊上方導覽列的「<strong>🚧 台灣 18 歲的界線</strong>」專頁！
     </p>
+  </div>
+</div>
+
+<!-- 教師專用：三節課指定案件（每節最多5案）與自由瀏覽開關設定視窗 -->
+<div class="modal-backdrop" id="courseSettingsModal" onclick="if(event.target === this) closeCourseSettingsModal()">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="courseModalTitle" style="max-width:860px;">
+    <div class="modal-head">
+      <h3 id="courseModalTitle">⚙️ 教師課程設定：三節課指定案件（每節最多 5 案）與自由瀏覽開關</h3>
+      <button class="btn btn-sm" onclick="closeCourseSettingsModal()">關閉 ✕</button>
+    </div>
+
+    <div style="background:var(--sage-soft);border:1px solid var(--sage-border);border-radius:10px;padding:12px 15px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-weight:800;color:var(--sage);font-size:0.92rem;">🌐 開放學生「自由瀏覽」選項開關</div>
+        <div style="font-size:0.79rem;color:var(--ink-secondary);">打開後，學生須點擊左上角圖示回首頁或重新整理首頁，才會看到「自由瀏覽全部 30 案」的開關。</div>
+      </div>
+      <label class="free-browse-switch">
+        <input type="checkbox" id="teacherFreeBrowseToggle" />
+        <span id="teacherFreeBrowseLabel">目前：關閉</span>
+      </label>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <div class="segmented" id="teacherLessonTabs">
+        <button type="button" class="active" onclick="switchTeacherEditLesson(1)" id="tLessonTab1">第一節課 (0/5)</button>
+        <button type="button" onclick="switchTeacherEditLesson(2)" id="tLessonTab2">第二節課 (0/5)</button>
+        <button type="button" onclick="switchTeacherEditLesson(3)" id="tLessonTab3">第三節課 (0/5)</button>
+      </div>
+      <span id="teacherLessonCountBadge" class="badge badge-brass">本節已選 0 / 5 案</span>
+    </div>
+
+    <div class="teacher-case-picker" id="teacherCasePickerGrid"></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
+      <button type="button" class="btn" onclick="copyTabletSyncLink()">🔗 複製全班平板同步連結</button>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn" onclick="resetCourseConfigDefault()">還原預設 3 節課</button>
+        <button type="button" class="btn btn-primary" onclick="saveCourseSettings()">💾 儲存課程設定</button>
+      </div>
+    </div>
   </div>
 </div>
 

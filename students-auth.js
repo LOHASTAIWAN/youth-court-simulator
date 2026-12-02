@@ -149,11 +149,53 @@ function setCurrentStudent(student) {
   localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(student));
 }
 
+const TABLET_SESSION_KEY = "youth_court_tablet_session_v1";
+
+function clearPreviousTabletData() {
+  // 清空前一位平板使用者的登入資料、個人投票、合議庭草稿與社群發言紀錄
+  // （保留老師的課程設定 youth_court_course_config_v1 與顯示主題設定）
+  const keysToClear = [
+    STUDENT_SESSION_KEY,
+    "cyhs_teacher_sso_v1",
+    "youth_court_jury_votes_2026",
+    "youth_court_verdicts_v2",
+    "age18_poll_votes_v1",
+    "bu_poll_votes_v1",
+    "bu_threads_posts_v1",
+    "bu_line_msgs_v1",
+    "social_full_payload_v1"
+  ];
+  keysToClear.forEach((k) => {
+    try { localStorage.removeItem(k); } catch (_) {}
+  });
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("youth_court_social_v1_") || k.startsWith("age18_social_v1_") || k.startsWith("bu_social_full_v1_"))) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch (_) {}
+}
+
 function logoutStudent() {
-  localStorage.removeItem(STUDENT_SESSION_KEY);
+  logoutAndClearMyRecords(false);
+}
+
+function logoutAndClearMyRecords(askConfirm = true) {
+  if (askConfirm && !confirm("確定要登出並清除這台平板上您的登入與互動紀錄嗎？")) return;
+  clearPreviousTabletData();
   if (window.CYHS_TEACHER_AUTH) window.CYHS_TEACHER_AUTH.logout();
+  try { sessionStorage.removeItem(TABLET_SESSION_KEY); } catch (_) {}
+  // 重置登入表單欄位避免殘留前人文字
+  ["authClass", "authSeat", "authStudentId", "authName", "teacherPassInput"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  renderStudentPill();
   openStudentGate(true);
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(null);
+  if (typeof showToast === "function") showToast("已登出並清除本機所有個人紀錄，可交由下一位同學使用！");
 }
 
 const TEACHER_PASS_HASH = "4cfd9d60e534cc2e69b0c245"; // Fallback hash if offline
@@ -348,6 +390,7 @@ function handleStudentAuthSubmit(e) {
     return;
   }
   errEl.style.display = "none";
+  try { sessionStorage.setItem(TABLET_SESSION_KEY, "1"); } catch (_) {}
   setCurrentStudent(res.student);
   closeStudentGate();
   renderStudentPill();
@@ -358,8 +401,18 @@ function handleStudentAuthSubmit(e) {
 }
 
 function initStudentAuthGate() {
+  // 預設為班級公用平板使用者：每次新開啟網頁（新分頁／重開瀏覽器）自動清空前一位使用者留存資料
+  let isSameSession = false;
+  try {
+    isSameSession = sessionStorage.getItem(TABLET_SESSION_KEY) === "1";
+    if (!isSameSession) {
+      clearPreviousTabletData();
+      sessionStorage.setItem(TABLET_SESSION_KEY, "1");
+    }
+  } catch (_) {}
+
   ensureStudentGateDOM();
-  if (!getCurrentStudent() && window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn()) {
+  if (isSameSession && !getCurrentStudent() && window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn()) {
     setCurrentStudent({
       classLabel: "教師演示",
       classCode: "師",
@@ -376,5 +429,7 @@ function initStudentAuthGate() {
   renderStudentPill();
   if (!s) {
     openStudentGate(true);
+  } else {
+    closeStudentGate();
   }
 }

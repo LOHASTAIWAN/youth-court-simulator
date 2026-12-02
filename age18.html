@@ -10,11 +10,11 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="gate-locked">
 
 <header class="site-header">
   <div class="header-inner">
-    <div class="brand">
+    <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
       <div class="brand-seal" aria-hidden="true">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 3v18"/>
@@ -28,11 +28,12 @@
         <h1>台灣 18 歲的法律界線</h1>
         <p class="brand-sub">17歲364天 vs 18歲生日隔天：故事對照 × Threads／LINE 輿論模擬 × 四方思辨白板</p>
       </div>
-    </div>
+    </a>
 
     <div class="toolbar">
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="登出並清除這台平板上我的登入與互動紀錄">🚪 登出清除我的紀錄</button>
     </div>
   </div>
 

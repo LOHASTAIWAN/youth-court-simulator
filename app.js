@@ -182,19 +182,168 @@ function toggleTimer() {
 }
 
 /* ==========================================================================
+   三節課指定案件（每節最多5案）× 自由瀏覽開關 × 案件編號 (#01–#30)
+   ========================================================================== */
+const COURSE_CONFIG_KEY = "youth_court_course_config_v1";
+const DEFAULT_COURSE_CONFIG = {
+  lessons: {
+    1: ["1-1", "1-2", "2-1", "3-1", "4-1"],
+    2: ["5-1", "6-1", "7-1", "8-1", "9-1"],
+    3: ["1-3", "3-3", "7-3", "9-2", "10-1"]
+  },
+  freeBrowseAllowed: false
+};
+
+function getCaseSeq(caseId) {
+  const idx = CASES_DATA.findIndex((c) => c.id === caseId);
+  return idx >= 0 ? String(idx + 1).padStart(2, "0") : "00";
+}
+
+function loadCourseConfig() {
+  // 支援老師分享的 ?cfg= 同步連結，自動匯入三節課指定案件與自由瀏覽開關
+  try {
+    const cfgParam = new URLSearchParams(window.location.search).get("cfg");
+    if (cfgParam) {
+      const decoded = JSON.parse(decodeURIComponent(atob(cfgParam)));
+      if (decoded && decoded.lessons) {
+        const clean = {
+          lessons: {
+            1: (decoded.lessons[1] || []).slice(0, 5),
+            2: (decoded.lessons[2] || []).slice(0, 5),
+            3: (decoded.lessons[3] || []).slice(0, 5)
+          },
+          freeBrowseAllowed: Boolean(decoded.freeBrowseAllowed)
+        };
+        localStorage.setItem(COURSE_CONFIG_KEY, JSON.stringify(clean));
+        return clean;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const raw = localStorage.getItem(COURSE_CONFIG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.lessons) return parsed;
+    }
+  } catch (_) {}
+  return JSON.parse(JSON.stringify(DEFAULT_COURSE_CONFIG));
+}
+
+let courseConfig = loadCourseConfig();
+// 關鍵規則：頁面載入／重整首頁當下的快照！老師打開「自由瀏覽」後，學生須點左上角回首頁或重整首頁才會看到開關
+const pageLoadedFreeBrowseAllowed = Boolean(courseConfig.freeBrowseAllowed);
+let activeLesson = 1; // 1 | 2 | 3
+let studentFreeBrowseOn = false;
+let teacherEditingLesson = 1;
+let teacherDraftConfig = null;
+
+function isFreeBrowseActive() {
+  if (typeof isTeacherUser === "function" && isTeacherUser()) return studentFreeBrowseOn;
+  return pageLoadedFreeBrowseAllowed && studentFreeBrowseOn;
+}
+
+function getAllowedCasesPool() {
+  if (isFreeBrowseActive()) return CASES_DATA;
+  const ids = (courseConfig.lessons && courseConfig.lessons[activeLesson]) || [];
+  const pool = CASES_DATA.filter((c) => ids.includes(c.id));
+  return pool.length ? pool : CASES_DATA.slice(0, 5);
+}
+
+function selectActiveLesson(lessonNum) {
+  activeLesson = lessonNum;
+  studentFreeBrowseOn = false;
+  currentAgeFilter = "all";
+  searchQuery = "";
+  const searchEl = document.getElementById("caseSearchInput");
+  if (searchEl) searchEl.value = "";
+  updateAgeButtons();
+  const pool = getAllowedCasesPool();
+  if (pool.length) {
+    currentCat = pool[0].catId;
+    selectedCaseId = pool[0].id;
+    resetDeliberationDraft();
+  }
+  renderCourseLessonBar();
+  renderCategories();
+  renderCaseList();
+  renderBench();
+  renderWhiteboardSection();
+}
+
+function toggleStudentFreeBrowse(checked) {
+  studentFreeBrowseOn = Boolean(checked);
+  currentAgeFilter = "all";
+  updateAgeButtons();
+  const pool = getAllowedCasesPool();
+  if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
+    currentCat = pool[0].catId;
+    selectedCaseId = pool[0].id;
+    resetDeliberationDraft();
+  }
+  renderCourseLessonBar();
+  renderCategories();
+  renderCaseList();
+  renderBench();
+  renderWhiteboardSection();
+  showToast(studentFreeBrowseOn ? "已開啟自由瀏覽：可瀏覽全部 30 個案件" : `已切回「第${["","一","二","三"][activeLesson]}節課」指定案件`);
+}
+
+function goHomeRefresh(e) {
+  if (e) e.preventDefault();
+  window.location.href = "index.html";
+}
+
+function renderCourseLessonBar() {
+  const bar = document.getElementById("courseLessonBar");
+  if (!bar) return;
+  const teacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const canSeeFreeSwitch = teacher || pageLoadedFreeBrowseAllowed;
+  const lessonNames = { 1: "第一節課", 2: "第二節課", 3: "第三節課" };
+
+  bar.innerHTML = `
+    <div class="course-tabs">
+      <span style="font-weight:800;font-size:0.86rem;color:var(--navy);">📚 指定課程：</span>
+      ${[1, 2, 3].map((n) => {
+        const cnt = ((courseConfig.lessons && courseConfig.lessons[n]) || []).length;
+        const active = !isFreeBrowseActive() && activeLesson === n;
+        return `<button type="button" class="course-tab-btn ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${lessonNames[n]}（${cnt} 案）</button>`;
+      }).join("")}
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+      ${canSeeFreeSwitch ? `
+        <label class="free-browse-switch" title="切換是否自由瀏覽全部 30 個案例">
+          <input type="checkbox" ${studentFreeBrowseOn ? "checked" : ""} onchange="toggleStudentFreeBrowse(this.checked)" />
+          <span>🌐 自由瀏覽全部 30 案${studentFreeBrowseOn ? "（開啟中）" : ""}</span>
+        </label>
+      ` : `
+        <span style="font-size:0.78rem;color:var(--ink-muted);">目前僅開放老師指定的 3 節課案件（老師開放自由瀏覽後，點左上角圖示重整首頁即顯示開關）</span>
+      `}
+      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 修改 3 節課／自由瀏覽</button>` : ""}
+    </div>
+  `;
+}
+
+/* ==========================================================================
    Filtering, Search & Case List
    ========================================================================== */
 function renderCategories() {
   const grid = document.getElementById("categoryGrid");
+  const pool = getAllowedCasesPool();
+  const freeMode = isFreeBrowseActive();
   const isCatActiveMode = currentAgeFilter === "all" && !searchQuery;
+
   grid.innerHTML = CATEGORIES.map((c) => {
-    const active = isCatActiveMode && currentCat === c.id;
+    const countInPool = pool.filter((item) => item.catId === c.id).length;
+    const locked = !freeMode && countInPool === 0;
+    const active = isCatActiveMode && currentCat === c.id && (!locked);
     const barWidth = Math.min(100, Math.round((c.weight / 24) * 100));
+    const rightText = freeMode ? c.pct : (countInPool > 0 ? `本節 ${countInPool} 案` : "本節未開放");
     return `
-      <button class="cat-pill ${active ? "active" : ""}" onclick="selectCategory(${c.id})">
+      <button class="cat-pill ${active ? "active" : ""} ${locked ? "cat-locked" : ""}" onclick="selectCategory(${c.id})">
         <div class="cat-pill-top">
           <span class="cat-name">${c.id}. ${c.name}</span>
-          <span class="cat-pct">${c.pct}</span>
+          <span class="cat-pct">${rightText}</span>
         </div>
         <div class="cat-bar-track">
           <div class="cat-bar-fill" style="width:${barWidth}%"></div>
@@ -205,6 +354,13 @@ function renderCategories() {
 }
 
 function selectCategory(catId) {
+  const pool = getAllowedCasesPool();
+  const freeMode = isFreeBrowseActive();
+  const inCat = pool.filter((c) => c.catId === catId);
+  if (!freeMode && inCat.length === 0) {
+    showToast(`此案類未排入「第${["","一","二","三"][activeLesson]}節課」指定案件，請切換其他節次或有標示本節案數的類別！`);
+    return;
+  }
   currentCat = catId;
   currentAgeFilter = "all";
   searchQuery = "";
@@ -252,10 +408,12 @@ function updateAgeButtons() {
 }
 
 function getFilteredCases() {
-  let list = CASES_DATA;
+  let list = getAllowedCasesPool();
+  const freeMode = isFreeBrowseActive();
   if (searchQuery) {
     list = list.filter((c) =>
       c.id.toLowerCase().includes(searchQuery) ||
+      getCaseSeq(c.id).includes(searchQuery) ||
       c.title.toLowerCase().includes(searchQuery) ||
       c.catName.toLowerCase().includes(searchQuery) ||
       c.fact.toLowerCase().includes(searchQuery) ||
@@ -267,6 +425,8 @@ function getFilteredCases() {
   }
   if (currentAgeFilter === "minor") return list.filter((c) => !c.isAdult);
   if (currentAgeFilter === "adult") return list.filter((c) => c.isAdult);
+  // 指定課程模式下，若該案類有案件就顯示全部本節指定案件（方便學生一次看到本節全部最多5案）；自由瀏覽模式依案類篩選
+  if (!freeMode) return list;
   return list.filter((c) => c.catId === currentCat);
 }
 
@@ -296,10 +456,13 @@ function renderCaseList() {
   const countEl = document.getElementById("caseCountLabel");
   const statusEl = document.getElementById("filterStatusLabel");
   const cases = getFilteredCases();
+  const freeMode = isFreeBrowseActive();
 
   countEl.textContent = `顯示 ${cases.length} 筆案件`;
   if (searchQuery) {
     statusEl.textContent = `搜尋：「${searchQuery}」`;
+  } else if (!freeMode) {
+    statusEl.textContent = `第${["","一","二","三"][activeLesson]}節課指定案件`;
   } else if (currentAgeFilter === "minor") {
     statusEl.textContent = "15–17歲《少事法》";
   } else if (currentAgeFilter === "adult") {
@@ -310,14 +473,14 @@ function renderCaseList() {
   }
 
   if (!cases.length) {
-    listEl.innerHTML = `<div class="empty-state" style="padding:24px 14px;">查無符合條件的案件，請嘗試其他關鍵字。</div>`;
+    listEl.innerHTML = `<div class="empty-state" style="padding:24px 14px;">查無符合條件的案件，請嘗試其他節次或關鍵字。</div>`;
     return;
   }
 
   listEl.innerHTML = cases.map((c) => `
     <div class="case-card ${c.id === selectedCaseId ? "selected" : ""}" onclick="selectCase('${c.id}')">
       <div class="case-card-top">
-        <span class="case-id">案號 ${c.id}｜${c.catName.split("：")[1]}</span>
+        <span class="case-id"><span class="case-num-badge">#${getCaseSeq(c.id)}</span>案號 ${c.id}｜${c.catName.split("：")[1]}</span>
         <span class="age-tag ${c.isAdult ? "age-adult" : "age-minor"}">${c.age}歲${c.isAdult ? " 成年" : " 少年"}</span>
       </div>
       <h4>${c.title}</h4>
@@ -345,8 +508,10 @@ function selectCase(id, doRender = true) {
 }
 
 function pickRandomCase() {
-  const pool = CASES_DATA.filter((c) => c.id !== selectedCaseId);
-  const rand = pool[Math.floor(Math.random() * pool.length)];
+  const allowed = getAllowedCasesPool();
+  const pool = allowed.filter((c) => c.id !== selectedCaseId);
+  const source = pool.length ? pool : allowed;
+  const rand = source[Math.floor(Math.random() * source.length)];
   currentAgeFilter = "all";
   searchQuery = "";
   document.getElementById("caseSearchInput").value = "";
@@ -364,7 +529,7 @@ function pickRandomCase() {
   void bench.offsetWidth;
   bench.classList.add("shuffling");
   playGavelChime();
-  showToast(`已隨機抽中：案號 ${rand.id}《${rand.title}》`);
+  showToast(`已隨機抽中：編號 #${getCaseSeq(rand.id)}（案號 ${rand.id}）《${rand.title}》`);
 }
 
 /* ==========================================================================
@@ -1169,18 +1334,149 @@ function openFullWhiteboard() {
   window.open(`whiteboard.html?case=${encodeURIComponent(selectedCaseId)}`, "_blank", "noopener");
 }
 
+/* ==========================================================================
+   教師課程設定視窗（三節課每節最多 5 案 ＋ 自由瀏覽開關 ＋ 平板同步連結）
+   ========================================================================== */
+function openCourseSettingsModal() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可修改三節課指定案件與自由瀏覽開關！");
+    return;
+  }
+  teacherDraftConfig = JSON.parse(JSON.stringify(courseConfig));
+  teacherEditingLesson = activeLesson || 1;
+  const toggle = document.getElementById("teacherFreeBrowseToggle");
+  const label = document.getElementById("teacherFreeBrowseLabel");
+  if (toggle) {
+    toggle.checked = Boolean(teacherDraftConfig.freeBrowseAllowed);
+    toggle.onchange = () => {
+      teacherDraftConfig.freeBrowseAllowed = toggle.checked;
+      if (label) label.textContent = toggle.checked ? "目前：已開放（學生重整首頁可見）" : "目前：關閉";
+    };
+  }
+  if (label) label.textContent = teacherDraftConfig.freeBrowseAllowed ? "目前：已開放（學生重整首頁可見）" : "目前：關閉";
+  renderTeacherCoursePicker();
+  document.getElementById("courseSettingsModal").classList.add("open");
+}
+
+function closeCourseSettingsModal() {
+  const modal = document.getElementById("courseSettingsModal");
+  if (modal) modal.classList.remove("open");
+}
+
+function switchTeacherEditLesson(num) {
+  teacherEditingLesson = num;
+  renderTeacherCoursePicker();
+}
+
+function toggleTeacherCaseSelection(caseId) {
+  const arr = teacherDraftConfig.lessons[teacherEditingLesson] || [];
+  const idx = arr.indexOf(caseId);
+  if (idx >= 0) {
+    arr.splice(idx, 1);
+  } else {
+    if (arr.length >= 5) {
+      showToast("每節課最多只能指定 5 種案件！請先取消勾選其中一案。");
+      renderTeacherCoursePicker();
+      return;
+    }
+    arr.push(caseId);
+  }
+  teacherDraftConfig.lessons[teacherEditingLesson] = arr;
+  renderTeacherCoursePicker();
+}
+
+function renderTeacherCoursePicker() {
+  if (!teacherDraftConfig) return;
+  [1, 2, 3].forEach((n) => {
+    const tab = document.getElementById(`tLessonTab${n}`);
+    const cnt = (teacherDraftConfig.lessons[n] || []).length;
+    if (tab) {
+      tab.textContent = `第${["","一","二","三"][n]}節課 (${cnt}/5)`;
+      tab.classList.toggle("active", teacherEditingLesson === n);
+    }
+  });
+
+  const currentArr = teacherDraftConfig.lessons[teacherEditingLesson] || [];
+  const badge = document.getElementById("teacherLessonCountBadge");
+  if (badge) badge.textContent = `第${["","一","二","三"][teacherEditingLesson]}節課已選 ${currentArr.length} / 5 案`;
+
+  const grid = document.getElementById("teacherCasePickerGrid");
+  if (!grid) return;
+  grid.innerHTML = CASES_DATA.map((c) => {
+    const checked = currentArr.includes(c.id);
+    return `
+      <label class="picker-item ${checked ? "checked" : ""}">
+        <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleTeacherCaseSelection('${c.id}')" />
+        <div>
+          <div style="font-weight:800;"><span class="case-num-badge">#${getCaseSeq(c.id)}</span>案號 ${c.id}（${c.age}歲）</div>
+          <div style="color:var(--ink-secondary);">${escapeHtml(c.title)}</div>
+        </div>
+      </label>
+    `;
+  }).join("");
+}
+
+function resetCourseConfigDefault() {
+  teacherDraftConfig = JSON.parse(JSON.stringify(DEFAULT_COURSE_CONFIG));
+  const toggle = document.getElementById("teacherFreeBrowseToggle");
+  const label = document.getElementById("teacherFreeBrowseLabel");
+  if (toggle) toggle.checked = false;
+  if (label) label.textContent = "目前：關閉";
+  renderTeacherCoursePicker();
+  showToast("已還原預設三節課清單（請記得按「儲存課程設定」）");
+}
+
+function saveCourseSettings() {
+  if (!teacherDraftConfig) return;
+  courseConfig = JSON.parse(JSON.stringify(teacherDraftConfig));
+  localStorage.setItem(COURSE_CONFIG_KEY, JSON.stringify(courseConfig));
+  closeCourseSettingsModal();
+
+  // 更新目前可選案件（注意：不改動 pageLoadedFreeBrowseAllowed，確保學生端仍須點左上角回首頁／重整才會看到自由瀏覽開關）
+  const pool = getAllowedCasesPool();
+  if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
+    currentCat = pool[0].catId;
+    selectedCaseId = pool[0].id;
+    resetDeliberationDraft();
+  }
+  renderCourseLessonBar();
+  renderCategories();
+  renderCaseList();
+  renderBench();
+  renderWhiteboardSection();
+  showToast(courseConfig.freeBrowseAllowed
+    ? "已儲存課程設定！已開放自由瀏覽（學生點左上角回首頁或重整首頁後可見開關）"
+    : "已儲存三節課指定案件設定！");
+}
+
+function copyTabletSyncLink() {
+  const cfgObj = teacherDraftConfig || courseConfig;
+  const encoded = btoa(encodeURIComponent(JSON.stringify(cfgObj)));
+  const base = window.location.origin + window.location.pathname;
+  const url = `${base}?cfg=${encoded}`;
+  navigator.clipboard.writeText(url).then(() => {
+    showToast("已複製全班平板同步連結！學生開啟此網址會自動套用您的 3 節課與自由瀏覽設定");
+  }).catch(() => {
+    prompt("請複製以下全班平板同步連結：", url);
+  });
+}
+
 function syncTeacherAdminButtons() {
   const teacher = typeof isTeacherUser === "function" && isTeacherUser();
-  ["clearWbBtn", "demoWbBtn"].forEach((id) => {
+  ["clearWbBtn", "demoWbBtn", "courseSettingsBtn"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.style.display = teacher ? "" : "none";
   });
+  renderCourseLessonBar();
 }
 
 const _origOnStudentAuthChanged = onStudentAuthChanged;
 onStudentAuthChanged = function (student) {
   _origOnStudentAuthChanged(student);
   syncTeacherAdminButtons();
+  renderCategories();
+  renderCaseList();
+  renderBench();
   if (window.caseSocialSim) window.caseSocialSim.render();
 };
 
@@ -1201,9 +1497,16 @@ if (typeof initStudentAuthGate === "function") {
   const s = getCurrentStudent();
   if (s && !s.isTeacher) selectedGroup = s.group;
 }
+// 確保初次進入就定位在指定課程的第一筆案件
+const initialPool = getAllowedCasesPool();
+if (initialPool.length && !initialPool.some((c) => c.id === selectedCaseId)) {
+  currentCat = initialPool[0].catId;
+  selectedCaseId = initialPool[0].id;
+}
 syncTeacherAdminButtons();
 loadMyExistingVoteForCase();
 renderTimer();
+renderCourseLessonBar();
 renderCategories();
 renderCaseList();
 renderBench();
