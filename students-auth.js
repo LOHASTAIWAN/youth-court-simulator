@@ -275,7 +275,8 @@ function verifyTeacherPasscode() {
     gender: "師",
     group: "男生組",
     isTeacher: true,
-    loginAt: new Date().toISOString()
+    loginAt: new Date().toISOString(),
+    lastActiveAt: Date.now()
   };
   setCurrentStudent(teacher);
   closeStudentGate();
@@ -390,6 +391,7 @@ function handleStudentAuthSubmit(e) {
     return;
   }
   errEl.style.display = "none";
+  res.student.lastActiveAt = Date.now();
   try { sessionStorage.setItem(TABLET_SESSION_KEY, "1"); } catch (_) {}
   setCurrentStudent(res.student);
   closeStudentGate();
@@ -400,19 +402,21 @@ function handleStudentAuthSubmit(e) {
   }
 }
 
-function initStudentAuthGate() {
-  // 預設為班級公用平板使用者：每次新開啟網頁（新分頁／重開瀏覽器）自動清空前一位使用者留存資料
-  let isSameSession = false;
-  try {
-    isSameSession = sessionStorage.getItem(TABLET_SESSION_KEY) === "1";
-    if (!isSameSession) {
-      clearPreviousTabletData();
-      sessionStorage.setItem(TABLET_SESSION_KEY, "1");
-    }
-  } catch (_) {}
+const ACTIVE_SESSION_TTL_MS = 50 * 60 * 1000; // 50 分鐘（一節課內開新分頁／切換網頁免重複登入）
 
-  ensureStudentGateDOM();
-  if (isSameSession && !getCurrentStudent() && window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn()) {
+function initStudentAuthGate() {
+  const existing = getCurrentStudent();
+  const lastTs = existing ? (existing.lastActiveAt || Date.parse(existing.loginAt || 0) || 0) : 0;
+  const isFreshActiveLogin = Boolean(existing && (Date.now() - lastTs) < ACTIVE_SESSION_TTL_MS);
+  const isTeacherSSO = Boolean(window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn());
+
+  if (isFreshActiveLogin) {
+    // 已登入學生於本節課內開啟新分頁（如白板投票、全版討論區、分頁切換）→ 延續登入狀態免再登入！
+    existing.lastActiveAt = Date.now();
+    setCurrentStudent(existing);
+    try { sessionStorage.setItem(TABLET_SESSION_KEY, "1"); } catch (_) {}
+  } else if (isTeacherSSO) {
+    // 教師跨站 SSO 已登入 → 直接延續教師身分
     setCurrentStudent({
       classLabel: "教師演示",
       classCode: "師",
@@ -422,9 +426,17 @@ function initStudentAuthGate() {
       gender: "師",
       group: "男生組",
       isTeacher: true,
-      loginAt: new Date().toISOString()
+      loginAt: new Date().toISOString(),
+      lastActiveAt: Date.now()
     });
+    try { sessionStorage.setItem(TABLET_SESSION_KEY, "1"); } catch (_) {}
+  } else {
+    // 無有效登入或已超過一節課（50分鐘）→ 視為公用平板新使用者，自動清空前人留存資料
+    clearPreviousTabletData();
+    try { sessionStorage.setItem(TABLET_SESSION_KEY, "1"); } catch (_) {}
   }
+
+  ensureStudentGateDOM();
   const s = getCurrentStudent();
   renderStudentPill();
   if (!s) {

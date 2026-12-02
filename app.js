@@ -864,7 +864,7 @@ function submitIndividualVote() {
     guilty: myVoteGuilty,
     sentenceIdx: myVoteSentenceIdx,
     score: VERDICT_OPTIONS[myVoteSentenceIdx].score,
-    reason: myVoteReason.trim().slice(0, 40),
+    reason: myVoteReason.trim().slice(0, 100),
     changedMind,
     timestamp: new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
   };
@@ -934,7 +934,7 @@ function renderWhiteboardSection() {
       <input
         type="text"
         class="ballot-reason-input"
-        maxlength="40"
+        maxlength="100"
         placeholder="選填：一句話寫下我的理由（會顯示在白板姓名磁鐵下方，限40字）..."
         value="${escapeHtml(myVoteReason)}"
         oninput="myVoteReason = this.value"
