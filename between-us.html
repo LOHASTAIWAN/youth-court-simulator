@@ -115,9 +115,12 @@
         <h2 style="font-family:var(--font-serif);font-size:1.3rem;">💬 角色扮演社群現場：切換角色，在 Threads 與 LINE 上發言</h2>
         <p style="font-size:0.86rem;color:var(--ink-muted);">請選擇你要扮演的 5 種角色之一，體會不同立場在網路世界發聲時承受的壓力與輿論風向</p>
       </div>
-      <div class="segmented" role="tablist" aria-label="切換社群平台">
-        <button id="tabThreads" class="active" onclick="switchPlatform('threads')">🌀 Threads 公開串文戰場</button>
-        <button id="tabLine" onclick="switchPlatform('line')">💚 LINE 社區／班級群組</button>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <div class="segmented" role="tablist" aria-label="切換社群平台">
+          <button id="tabThreads" class="active" onclick="switchPlatform('threads')">🌀 Threads 公開串文戰場</button>
+          <button id="tabLine" onclick="switchPlatform('line')">💚 LINE 社區／班級群組</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" onclick="openBuSocialFull()">↗ 新開全版討論區</button>
       </div>
     </div>
 
@@ -394,7 +397,23 @@ function updateHeatMeter() {
   else titleEl.textContent = `🌿 趨向理性對話（輿論熱度 ${heat}°）`;
 }
 
+function openBuSocialFull() {
+  const payload = {
+    storagePrefix: "bu_social_full_v1",
+    topicKey: "between-us",
+    topicTitle: "《我們與惡的距離》戲院無差別槍擊案兩年後",
+    hashtag: "#我們與惡的距離 #戲院隨機殺人案 #輿論思辨",
+    platform: currentPlatform,
+    roleId: currentRoleId,
+    seedThreads: threadsPosts,
+    seedLine: lineMessages
+  };
+  localStorage.setItem("social_full_payload_v1", JSON.stringify(payload));
+  window.open("social-full.html?topic=between-us", "_blank", "noopener");
+}
+
 function reactThread(idx, field) {
+  if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("按讚或互動")) return;
   threadsPosts[idx][field]++;
   localStorage.setItem("bu_threads_posts_v1", JSON.stringify(threadsPosts));
   renderSocialShell();
@@ -402,15 +421,19 @@ function reactThread(idx, field) {
 
 function postToSocial(e) {
   e.preventDefault();
+  const student = typeof requireVerifiedUser === "function"
+    ? requireVerifiedUser("在 Threads／LINE 發言討論")
+    : (typeof getCurrentStudent === "function" ? getCurrentStudent() : null);
+  if (!student) return;
+
   const input = document.getElementById("socialComposerInput");
   const text = input.value.trim();
   if (!text) return;
 
-  const student = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
   const role = getRole(currentRoleId);
-  const displayName = student
-    ? (student.isTeacher ? `指導老師（飾 ${role.name}）` : `${student.classCode} ${student.name}`)
-    : `訪客同學`;
+  const displayName = student.isTeacher
+    ? `指導老師（飾 ${role.name}）`
+    : `${student.classCode} ${student.seat}號 ${student.name}`;
 
   const now = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
 

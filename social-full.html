@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Threads／LINE 社群輿論模擬現場（全版）｜長億高中國中部法庭模擬審判工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-seal" aria-hidden="true">💬</div>
+      <div>
+        <h1 class="neon-brand-title">長億高中國中部法庭模擬審判工作台</h1>
+        <p class="brand-sub-drama">Threads／LINE 社群輿論模擬現場｜全版討論模式</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div id="studentStatusPill"></div>
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色投影">深色</button>
+      <a href="index.html" class="btn btn-sm">返回主工作台</a>
+    </div>
+  </div>
+</header>
+
+<main class="fullpage-container">
+  <section id="fullSocialSimMount"></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="students-auth.js"></script>
+<script src="social-sim.js"></script>
+<script>
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+const payload = JSON.parse(localStorage.getItem("social_full_payload_v1") || "null");
+const params = new URLSearchParams(window.location.search);
+const urlTopic = params.get("topic");
+
+let cfg;
+if (payload && (!urlTopic || payload.topicKey === urlTopic)) {
+  cfg = payload;
+} else {
+  const c = CASES_DATA.find((x) => x.id === urlTopic) || CASES_DATA[0];
+  const seeds = buildCaseSocialSeeds(c);
+  const shortCat = c.catName.includes("：") ? c.catName.split("：")[1] : c.catName;
+  cfg = {
+    storagePrefix: "youth_court_social_v1",
+    topicKey: c.id,
+    topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
+    hashtag: `#${shortCat} #案號${c.id} #少年法庭模擬審判`,
+    platform: "threads",
+    roleId: "passerby",
+    seedThreads: seeds.threads,
+    seedLine: seeds.line
+  };
+}
+
+window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount", cfg.storagePrefix);
+window.fullSocialSim.isFullPage = true;
+window.fullSocialSim.platform = cfg.platform || "threads";
+window.fullSocialSim.roleId = cfg.roleId || "passerby";
+window.fullSocialSim.loadTopic(cfg);
+
+window.addEventListener("storage", (e) => {
+  if (e.key && e.key.startsWith(cfg.storagePrefix)) {
+    window.fullSocialSim.loadTopic(cfg);
+  }
+});
+
+function onStudentAuthChanged() {
+  window.fullSocialSim.render();
+}
+
+function initPreferences() {
+  const t = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeToggleBtn").textContent = t === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+}
+function toggleFontSize() {
+  const isL = document.documentElement.getAttribute("data-font") === "large";
+  if (isL) { document.documentElement.removeAttribute("data-font"); localStorage.setItem("youth_court_font", "normal"); document.getElementById("fontToggleBtn").textContent = "A+"; }
+  else { document.documentElement.setAttribute("data-font", "large"); localStorage.setItem("youth_court_font", "large"); document.getElementById("fontToggleBtn").textContent = "A-"; }
+}
+
+initPreferences();
+initStudentAuthGate();
+</script>
+</body>
+</html>

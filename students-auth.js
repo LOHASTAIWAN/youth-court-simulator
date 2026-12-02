@@ -155,7 +155,52 @@ function logoutStudent() {
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(null);
 }
 
-function enterTeacherDemoMode() {
+const TEACHER_PASS_HASH = "4cfd9d60e534cc2e69b0c245"; // SHA-256("CYHS-TEACHER-PASS::" + passcode)
+
+function isTeacherUser() {
+  const s = getCurrentStudent();
+  return Boolean(s && s.isTeacher);
+}
+
+function requireVerifiedUser(actionName = "參與投票或討論") {
+  const s = getCurrentStudent();
+  if (!s) {
+    openStudentGate(true);
+    if (typeof showToast === "function") {
+      showToast(`請先完成學生實名報到驗證，才能${actionName}！`);
+    }
+    return null;
+  }
+  return s;
+}
+
+function toggleTeacherPassBox() {
+  const box = document.getElementById("teacherPassBox");
+  if (!box) return;
+  const show = box.style.display !== "block";
+  box.style.display = show ? "block" : "none";
+  if (show) {
+    const inp = document.getElementById("teacherPassInput");
+    if (inp) inp.focus();
+  }
+}
+
+function verifyTeacherPasscode() {
+  const inp = document.getElementById("teacherPassInput");
+  const errEl = document.getElementById("authErrorMsg");
+  const raw = String(inp ? inp.value : "").trim();
+  if (!raw) {
+    errEl.textContent = "請輸入教師模式密碼。";
+    errEl.style.display = "block";
+    return;
+  }
+  const digest = sha256Hex(`CYHS-TEACHER-PASS::${raw}`).slice(0, 24);
+  if (digest !== TEACHER_PASS_HASH) {
+    errEl.textContent = "教師密碼錯誤！學生請由上方輸入個人班級、座號、學號與姓名報到。";
+    errEl.style.display = "block";
+    return;
+  }
+  errEl.style.display = "none";
   const teacher = {
     classLabel: "教師演示",
     classCode: "師",
@@ -171,7 +216,7 @@ function enterTeacherDemoMode() {
   closeStudentGate();
   renderStudentPill();
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(teacher);
-  if (typeof showToast === "function") showToast("已進入教師投影演示模式");
+  if (typeof showToast === "function") showToast("教師密碼驗證通過！已開啟教師管理與投影模式");
 }
 
 function renderStudentPill() {
@@ -183,7 +228,7 @@ function renderStudentPill() {
     return;
   }
   const badge = s.isTeacher
-    ? `<span class="student-chip-tag tag-teacher">教師模式</span>`
+    ? `<span class="student-chip-tag tag-teacher">🔐 教師模式</span>`
     : `<span class="student-chip-tag ${s.gender === "男" ? "tag-boy" : "tag-girl"}">${s.group}</span>`;
   const info = s.isTeacher ? "指導老師" : `${s.classCode} ${s.seat}號 ${s.name}`;
   pill.innerHTML = `
@@ -203,9 +248,9 @@ function ensureStudentGateDOM() {
   div.innerHTML = `
     <div class="auth-gate-card" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
       <div class="auth-gate-head">
-        <div class="auth-gate-kicker">少年法庭模擬審判｜陪審員報到系統</div>
+        <div class="auth-gate-kicker">長億高中國中部｜法庭模擬審判報到系統</div>
         <h2 id="authGateTitle">請輸入個人學生基本資料驗證身分</h2>
-        <p>已匯入 301–312 班學生名單（319人）。核對班級、座號、學號與姓名無誤後，系統將自動配對所屬「男生組／女生組」並開啟模擬審判與投票白板。</p>
+        <p>已匯入 301–312 班學生名單（319人）。<strong>必須驗證通過才能投票及加入 Threads／LINE 討論</strong>；系統將自動配對「男生組／女生組」。</p>
       </div>
       <form id="studentAuthForm" class="auth-form" onsubmit="handleStudentAuthSubmit(event)">
         <div class="auth-grid">
@@ -232,10 +277,17 @@ function ensureStudentGateDOM() {
         <div id="authErrorMsg" class="auth-error" role="alert"></div>
         <div class="auth-actions">
           <button type="submit" class="btn btn-primary auth-submit-btn">確認報到，進入法庭</button>
-          <button type="button" class="btn" onclick="enterTeacherDemoMode()">教師投影演示入口</button>
+          <button type="button" class="btn" onclick="toggleTeacherPassBox()">🔐 教師模式</button>
+        </div>
+        <div id="teacherPassBox" style="display:none;background:var(--bg-subtle);border:1px solid var(--border-strong);border-radius:10px;padding:12px;margin-bottom:12px;">
+          <label for="teacherPassInput" style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:6px;color:var(--brass);">教師投影與管理入口（需輸入教師密碼）：</label>
+          <div style="display:flex;gap:8px;">
+            <input type="password" id="teacherPassInput" class="composer-input" placeholder="請輸入教師密碼" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyTeacherPasscode();}" />
+            <button type="button" class="btn btn-primary" onclick="verifyTeacherPasscode()">解鎖進入</button>
+          </div>
         </div>
         <div class="auth-privacy-note">
-          隱私保護機制：本名單採單向雜湊（SHA-256）比對驗證，網頁原始碼不含明文個資；投票姓名僅儲存於本機瀏覽器課堂白板使用。
+          隱私與防冒用機制：學生名單與教師密碼皆採 SHA-256 單向雜湊驗證，原始碼不含明文個資；未通過驗證者無法投票或發言。
         </div>
       </form>
     </div>

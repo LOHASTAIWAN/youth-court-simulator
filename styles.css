@@ -2452,3 +2452,59 @@ body.gate-locked {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Neon Gradient Brand Title & Collapsible Case Sidebar
+   ========================================================================== */
+.neon-brand-title {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  background: linear-gradient(90deg, #0284c7 0%, #0ea5e9 30%, #d97706 68%, #e11d48 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 8px rgba(14, 165, 233, 0.25));
+}
+
+[data-theme="dark"] .neon-brand-title {
+  background: linear-gradient(90deg, #22d3ee 0%, #38bdf8 32%, #fbbf24 68%, #fb7185 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+}
+
+.brand-sub-drama {
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--brass);
+  letter-spacing: 0.16em;
+  margin-top: 2px;
+}
+
+/* Collapsible Left Case List for Full-Width Case Bench */
+.workspace.sidebar-collapsed {
+  grid-template-columns: 1fr;
+}
+
+.workspace.sidebar-collapsed .case-list-wrap {
+  display: none;
+}
+
+.sidebar-toggle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fullpage-container {
+  max-width: 1520px;
+  margin: 0 auto;
+  padding: 20px 26px 60px;
+}

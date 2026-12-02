@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全班投票白板（全版投影）｜長億高中國中部法庭模擬審判工作台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-seal" aria-hidden="true">🗳️</div>
+      <div>
+        <h1 class="neon-brand-title">長億高中國中部法庭模擬審判工作台</h1>
+        <p class="brand-sub-drama">全班陪審團投票白板｜全版投影模式</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <select id="wbCasePicker" class="btn" onchange="switchWbCase(this.value)" aria-label="切換案件"></select>
+      <div id="studentStatusPill"></div>
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色投影">深色</button>
+      <a href="index.html" class="btn btn-sm">返回主工作台</a>
+    </div>
+  </div>
+</header>
+
+<main class="fullpage-container">
+  <section class="whiteboard-section" style="margin-bottom:0;">
+    <div class="summary-header">
+      <div>
+        <h2 id="wbTitle">🗳️ 全班陪審團每人一票｜課堂即時投票白板</h2>
+        <p id="wbSub">載入中...</p>
+      </div>
+      <div class="summary-actions" id="wbTeacherControls"></div>
+    </div>
+
+    <div class="vote-ballot-box" id="voteBallotBox"></div>
+    <div class="classroom-whiteboard" id="classroomWhiteboard"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="students-auth.js"></script>
+<script>
+const params = new URLSearchParams(window.location.search);
+let selectedCaseId = params.get("case") || "1-1";
+if (!CASES_DATA.some((c) => c.id === selectedCaseId)) selectedCaseId = "1-1";
+
+let allCaseVotes = JSON.parse(localStorage.getItem("youth_court_jury_votes_2026") || "{}");
+let myVoteGuilty = null;
+let myVoteSentenceIdx = -1;
+let myVoteReason = "";
+
+function escapeHtml(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2500);
+}
+
+function populateCasePicker() {
+  const picker = document.getElementById("wbCasePicker");
+  picker.innerHTML = CASES_DATA.map((c) =>
+    `<option value="${c.id}" ${c.id === selectedCaseId ? "selected" : ""}>案號 ${c.id}｜${c.title}（${c.age}歲）</option>`
+  ).join("");
+}
+
+function switchWbCase(id) {
+  selectedCaseId = id;
+  loadMyVote();
+  renderAll();
+}
+
+function loadMyVote() {
+  const s = getCurrentStudent();
+  myVoteGuilty = null;
+  myVoteSentenceIdx = -1;
+  myVoteReason = "";
+  if (!s) return;
+  const votes = allCaseVotes[selectedCaseId] || [];
+  const mine = votes.find((v) => v.voterKey === `${s.classCode}-${s.seat}-${s.name}`);
+  if (mine) {
+    myVoteGuilty = mine.guilty;
+    myVoteSentenceIdx = mine.sentenceIdx;
+    myVoteReason = mine.reason || "";
+  }
+}
+
+function selectMyGuilt(isGuilty) {
+  if (!requireVerifiedUser("參與投票")) return;
+  myVoteGuilty = isGuilty;
+  if (!isGuilty && myVoteSentenceIdx > 0) myVoteSentenceIdx = 0;
+  else if (isGuilty && myVoteSentenceIdx <= 0) myVoteSentenceIdx = 2;
+  renderAll();
+}
+
+function selectMySentence(idx) {
+  if (!requireVerifiedUser("參與投票")) return;
+  myVoteSentenceIdx = idx;
+  if (idx === 0) myVoteGuilty = false;
+  else if (myVoteGuilty === null || myVoteGuilty === false) myVoteGuilty = true;
+  renderAll();
+}
+
+function submitVote() {
+  const s = requireVerifiedUser("投下陪審團選票");
+  if (!s) return;
+  if (myVoteGuilty === null || myVoteSentenceIdx < 0) {
+    showToast("請先選擇「有罪／無罪」與「判決量刑」再投票！");
+    return;
+  }
+  const votes = allCaseVotes[selectedCaseId] || [];
+  const voterKey = `${s.classCode}-${s.seat}-${s.name}`;
+  const idx = votes.findIndex((v) => v.voterKey === voterKey);
+  const rec = {
+    voterKey,
+    classCode: s.classCode,
+    seat: s.seat,
+    name: s.name,
+    gender: s.gender,
+    group: s.group,
+    isTeacher: Boolean(s.isTeacher),
+    guilty: myVoteGuilty,
+    sentenceIdx: myVoteSentenceIdx,
+    score: VERDICT_OPTIONS[myVoteSentenceIdx].score,
+    reason: myVoteReason.trim().slice(0, 40),
+    changedMind: idx >= 0
+  };
+  if (idx >= 0) votes[idx] = rec;
+  else votes.push(rec);
+  allCaseVotes[selectedCaseId] = votes;
+  localStorage.setItem("youth_court_jury_votes_2026", JSON.stringify(allCaseVotes));
+  renderAll();
+  showToast(`${s.name} 的選票已貼上全版白板！`);
+}
+
+function loadDemoVotes() {
+  if (!isTeacherUser()) { showToast("僅教師模式可載入示範數據"); return; }
+  const demoList = [
+    { voterKey: "DEMO-1", classCode: "模擬", seat: "01", name: "林宇軒", gender: "男", group: "男生組", guilty: false, sentenceIdx: 0, score: 10, reason: "他只是想救阿嬤，應先社福幫忙" },
+    { voterKey: "DEMO-2", classCode: "模擬", seat: "05", name: "陳冠宇", gender: "男", group: "男生組", guilty: true, sentenceIdx: 2, score: 48, reason: "保護管束加打工分期賠錢最公平" },
+    { voterKey: "DEMO-3", classCode: "模擬", seat: "08", name: "張博翔", gender: "男", group: "男生組", guilty: true, sentenceIdx: 4, score: 82, reason: "不重罰詐騙集團只會一直找未成年" },
+    { voterKey: "DEMO-4", classCode: "模擬", seat: "11", name: "黃柏翰", gender: "男", group: "男生組", guilty: true, sentenceIdx: 1, score: 25, reason: "初犯又被騙，假日輔導提醒就好" },
+    { voterKey: "DEMO-5", classCode: "模擬", seat: "19", name: "許芷晴", gender: "女", group: "女生組", guilty: false, sentenceIdx: 0, score: 10, reason: "社會安全網漏接了，不該毀他一生" },
+    { voterKey: "DEMO-6", classCode: "模擬", seat: "23", name: "鄭羽彤", gender: "女", group: "女生組", guilty: true, sentenceIdx: 2, score: 48, reason: "同情他，但還是要有法治界線", changedMind: true },
+    { voterKey: "DEMO-7", classCode: "模擬", seat: "25", name: "謝沛珊", gender: "女", group: "女生組", guilty: true, sentenceIdx: 3, score: 62, reason: "安排安置與職訓避免再被吸收" },
+    { voterKey: "DEMO-8", classCode: "模擬", seat: "28", name: "周品妤", gender: "女", group: "女生組", guilty: true, sentenceIdx: 4, score: 82, reason: "必須嚇阻犯罪保護被害人" }
+  ];
+  const real = (allCaseVotes[selectedCaseId] || []).filter((v) => !v.voterKey.startsWith("DEMO-"));
+  allCaseVotes[selectedCaseId] = [...demoList, ...real];
+  localStorage.setItem("youth_court_jury_votes_2026", JSON.stringify(allCaseVotes));
+  renderAll();
+  showToast("已載入模擬投票至全版白板");
+}
+
+function clearVotes() {
+  if (!isTeacherUser()) { showToast("僅教師模式可清空白板"); return; }
+  if (!confirm("確定要清空本案全班投票白板嗎？")) return;
+  allCaseVotes[selectedCaseId] = [];
+  localStorage.setItem("youth_court_jury_votes_2026", JSON.stringify(allCaseVotes));
+  loadMyVote();
+  renderAll();
+}
+
+function getBucket(v) {
+  if (!v.guilty || v.sentenceIdx === 0) return "free";
+  if (v.sentenceIdx === 1) return "light";
+  if (v.sentenceIdx === 2 || v.sentenceIdx === 3) return "mid";
+  return "heavy";
+}
+
+function renderAll() {
+  const c = CASES_DATA.find((x) => x.id === selectedCaseId) || CASES_DATA[0];
+  const votes = allCaseVotes[selectedCaseId] || [];
+  const s = getCurrentStudent();
+
+  document.getElementById("wbTitle").textContent = `🗳️ 案號 ${c.id}《${c.title}》（${c.age}歲）｜全班投票白板`;
+  document.getElementById("wbSub").textContent = `${c.lawTag}｜須驗證通過才能投票，支援隨時改票並與主工作台即時同步`;
+
+  document.getElementById("wbTeacherControls").innerHTML = isTeacherUser()
+    ? `<button class="btn" onclick="loadDemoVotes()">✨ 模擬全班示範</button><button class="btn btn-danger" onclick="clearVotes()">🔐 清空本案白板</button>`
+    : ``;
+
+  const voterLabel = s ? (s.isTeacher ? "指導老師（教師模式）" : `${s.classLabel} ${s.seat}號 ${s.name}（${s.group}）`) : "尚未驗證";
+  document.getElementById("voteBallotBox").innerHTML = `
+    <div class="ballot-row" style="justify-content:space-between;">
+      <strong style="font-family:var(--font-serif);">陪審員選票：${escapeHtml(voterLabel)}</strong>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">有罪／無罪 → 量刑階梯 → 貼上全版白板</span>
+    </div>
+    <div class="guilt-toggle">
+      <button type="button" class="guilt-btn ${myVoteGuilty === false ? "active-not-guilty" : ""}" onclick="selectMyGuilt(false)">
+        <strong style="color:var(--sage);">🟢 無罪 ／ 不付審理（原諒與社福輔導）</strong>
+        <span>認為情有可原、應以非司法資源協助</span>
+      </button>
+      <button type="button" class="guilt-btn ${myVoteGuilty === true ? "active-guilty" : ""}" onclick="selectMyGuilt(true)">
+        <strong style="color:var(--crimson);">🔴 有罪 ／ 成立觸法（須依法裁處矯正）</strong>
+        <span>認為已侵害他人權益或公共安全</span>
+      </button>
+    </div>
+    <div class="ballot-sentence-grid">
+      ${VERDICT_OPTIONS.map((v, i) => `<button type="button" class="sentence-pill ${myVoteSentenceIdx === i ? "active" : ""}" onclick="selectMySentence(${i})">${v.code}. ${v.title}</button>`).join("")}
+    </div>
+    <div class="ballot-reason-row">
+      <input type="text" class="ballot-reason-input" maxlength="40" placeholder="一句話理由（限40字）..." value="${escapeHtml(myVoteReason)}" oninput="myVoteReason=this.value" />
+      <button type="button" class="btn btn-primary" onclick="submitVote()">📌 投下一票並貼上白板</button>
+    </div>
+  `;
+
+  const total = votes.length;
+  const gVotes = votes.filter((v) => v.guilty);
+  const ngVotes = votes.filter((v) => !v.guilty);
+  const gPct = total ? Math.round((gVotes.length / total) * 100) : 50;
+  const ngPct = total ? 100 - gPct : 50;
+  const boys = votes.filter((v) => v.gender === "男");
+  const girls = votes.filter((v) => v.gender === "女");
+  const buckets = { free: [], light: [], mid: [], heavy: [] };
+  votes.forEach((v) => buckets[getBucket(v)].push(v));
+
+  const mag = (v) => `
+    <div class="name-magnet ${v.isTeacher ? "magnet-teacher" : (v.gender === "男" ? "magnet-boy" : "magnet-girl")}">
+      <div class="magnet-top">
+        <span class="magnet-class">${v.isTeacher ? "師" : v.classCode + "-" + v.seat}</span>
+        <span>${escapeHtml(v.name)}</span>
+        ${v.changedMind ? `<span style="font-size:0.65rem;color:var(--brass);">↺改票</span>` : ""}
+      </div>
+      ${v.reason ? `<div class="magnet-reason">「${escapeHtml(v.reason)}」</div>` : ""}
+    </div>
+  `;
+
+  document.getElementById("classroomWhiteboard").innerHTML = `
+    <div class="wb-top-stats">
+      <div class="tug-card">
+        <div class="tug-labels">
+          <span style="color:var(--sage);">🟢 無罪／不付審理：${ngVotes.length} 票（${total ? ngPct : 0}%）</span>
+          <span style="color:var(--crimson);">🔴 有罪／成立觸法：${gVotes.length} 票（${total ? gPct : 0}%）</span>
+        </div>
+        <div class="tug-bar">
+          <div class="tug-not-guilty" style="width:${ngPct}%"></div>
+          <div class="tug-guilty" style="width:${gPct}%"></div>
+        </div>
+      </div>
+      <div class="tug-card">
+        <div style="font-weight:800;font-size:0.84rem;margin-bottom:4px;">男生組 vs 女生組 投票傾向</div>
+        <div class="gender-compare-row"><span style="color:var(--navy);font-weight:700;">男生組（${boys.length}人）</span><span>${boys.length ? `有罪率 ${Math.round((boys.filter((v) => v.guilty).length / boys.length) * 100)}%` : "尚未投票"}</span></div>
+        <div class="gender-compare-row"><span style="color:var(--crimson);font-weight:700;">女生組（${girls.length}人）</span><span>${girls.length ? `有罪率 ${Math.round((girls.filter((v) => v.guilty).length / girls.length) * 100)}%` : "尚未投票"}</span></div>
+      </div>
+    </div>
+    <div class="wb-columns" style="margin-bottom:0;">
+      <div class="wb-col wb-col-free"><div class="wb-col-head"><span style="color:var(--sage);">🟢 無罪／不付審理</span><span>${buckets.free.length} 人</span></div><div class="magnet-list">${buckets.free.length ? buckets.free.map(mag).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}</div></div>
+      <div class="wb-col wb-col-light"><div class="wb-col-head"><span style="color:var(--navy);">🔵 訓誡／假日輔導</span><span>${buckets.light.length} 人</span></div><div class="magnet-list">${buckets.light.length ? buckets.light.map(mag).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}</div></div>
+      <div class="wb-col wb-col-mid"><div class="wb-col-head"><span style="color:var(--amber);">🟡 保護管束／安置</span><span>${buckets.mid.length} 人</span></div><div class="magnet-list">${buckets.mid.length ? buckets.mid.map(mag).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}</div></div>
+      <div class="wb-col wb-col-heavy"><div class="wb-col-head"><span style="color:var(--crimson);">🔴 感化教育／刑法</span><span>${buckets.heavy.length} 人</span></div><div class="magnet-list">${buckets.heavy.length ? buckets.heavy.map(mag).join("") : `<span style="font-size:0.76rem;color:var(--ink-muted);">尚無人選此項</span>`}</div></div>
+    </div>
+  `;
+}
+
+window.addEventListener("storage", (e) => {
+  if (e.key === "youth_court_jury_votes_2026") {
+    allCaseVotes = JSON.parse(e.newValue || "{}");
+    renderAll();
+  }
+});
+
+function onStudentAuthChanged() { loadMyVote(); renderAll(); }
+function initPreferences() {
+  const t = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeToggleBtn").textContent = t === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+}
+function toggleFontSize() {
+  const isL = document.documentElement.getAttribute("data-font") === "large";
+  if (isL) { document.documentElement.removeAttribute("data-font"); localStorage.setItem("youth_court_font", "normal"); document.getElementById("fontToggleBtn").textContent = "A+"; }
+  else { document.documentElement.setAttribute("data-font", "large"); localStorage.setItem("youth_court_font", "large"); document.getElementById("fontToggleBtn").textContent = "A-"; }
+}
+
+initPreferences();
+initStudentAuthGate();
+populateCasePicker();
+loadMyVote();
+renderAll();
+</script>
+</body>
+</html>

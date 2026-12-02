@@ -604,6 +604,7 @@ function loadMyExistingVoteForCase() {
 }
 
 function selectMyGuilt(isGuilty) {
+  if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("參與陪審團投票")) return;
   myVoteGuilty = isGuilty;
   if (!isGuilty && myVoteSentenceIdx > 0) {
     myVoteSentenceIdx = 0; // 無罪／不付審理預設對應第0項
@@ -614,6 +615,7 @@ function selectMyGuilt(isGuilty) {
 }
 
 function selectMySentence(idx) {
+  if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("參與陪審團投票")) return;
   myVoteSentenceIdx = idx;
   if (idx === 0) myVoteGuilty = false;
   else if (myVoteGuilty === null || myVoteGuilty === false) myVoteGuilty = true;
@@ -621,11 +623,10 @@ function selectMySentence(idx) {
 }
 
 function submitIndividualVote() {
-  const student = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-  if (!student) {
-    openStudentGate(true);
-    return;
-  }
+  const student = typeof requireVerifiedUser === "function"
+    ? requireVerifiedUser("投下陪審團選票")
+    : (typeof getCurrentStudent === "function" ? getCurrentStudent() : null);
+  if (!student) return;
   if (myVoteGuilty === null || myVoteSentenceIdx < 0) {
     showToast("請先選擇「有罪／無罪」與「判決量刑」再投下神聖一票！");
     return;
@@ -1156,6 +1157,43 @@ renderWhiteboardSection = function () {
   syncCaseSocialSim();
 };
 
+function toggleCaseSidebar() {
+  const ws = document.getElementById("mainWorkspace");
+  const btn = document.getElementById("sidebarToggleBtn");
+  if (!ws || !btn) return;
+  const collapsed = ws.classList.toggle("sidebar-collapsed");
+  btn.textContent = collapsed ? "▶ 展開左側案件列表" : "◀ 收合左側案件列表（右方案情全版）";
+}
+
+function openFullWhiteboard() {
+  window.open(`whiteboard.html?case=${encodeURIComponent(selectedCaseId)}`, "_blank", "noopener");
+}
+
+function syncTeacherAdminButtons() {
+  const teacher = typeof isTeacherUser === "function" && isTeacherUser();
+  ["clearWbBtn", "demoWbBtn"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = teacher ? "" : "none";
+  });
+}
+
+const _origOnStudentAuthChanged = onStudentAuthChanged;
+onStudentAuthChanged = function (student) {
+  _origOnStudentAuthChanged(student);
+  syncTeacherAdminButtons();
+  if (window.caseSocialSim) window.caseSocialSim.render();
+};
+
+window.addEventListener("storage", (e) => {
+  if (e.key === "youth_court_jury_votes_2026") {
+    allCaseVotes = JSON.parse(e.newValue || "{}");
+    renderWhiteboardSection();
+  }
+  if (e.key && e.key.startsWith("youth_court_social_v1")) {
+    syncCaseSocialSim(true);
+  }
+});
+
 // Initialize
 initPreferences();
 if (typeof initStudentAuthGate === "function") {
@@ -1163,6 +1201,7 @@ if (typeof initStudentAuthGate === "function") {
   const s = getCurrentStudent();
   if (s && !s.isTeacher) selectedGroup = s.group;
 }
+syncTeacherAdminButtons();
 loadMyExistingVoteForCase();
 renderTimer();
 renderCategories();

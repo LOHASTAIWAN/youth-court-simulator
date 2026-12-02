@@ -221,6 +221,7 @@ class SocialSimController {
   }
 
   react(idx, field) {
+    if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("按讚或互動")) return;
     if (!this.threadsPosts[idx]) return;
     this.threadsPosts[idx][field]++;
     this.save();
@@ -236,23 +237,37 @@ class SocialSimController {
     }
   }
 
+  openFullPage() {
+    const payload = {
+      storagePrefix: this.storagePrefix,
+      topicKey: this.topicKey,
+      topicTitle: this.topicTitle,
+      hashtag: this.hashtag,
+      platform: this.platform,
+      roleId: this.roleId,
+      seedThreads: this.seedThreads,
+      seedLine: this.seedLine
+    };
+    localStorage.setItem("social_full_payload_v1", JSON.stringify(payload));
+    window.open(`social-full.html?topic=${encodeURIComponent(this.topicKey)}`, "_blank", "noopener");
+  }
+
   submit(e) {
     e.preventDefault();
+    const student = typeof requireVerifiedUser === "function"
+      ? requireVerifiedUser("在 Threads／LINE 發言討論")
+      : (typeof getCurrentStudent === "function" ? getCurrentStudent() : null);
+    if (!student) return;
+
     const input = document.getElementById(`${this.containerId}_input`);
     if (!input) return;
     const text = input.value.trim();
     if (!text) return;
 
-    const student = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-    if (!student && typeof openStudentGate === "function") {
-      openStudentGate(true);
-      return;
-    }
-
     const role = getSimRole(this.roleId);
-    const displayName = student
-      ? (student.isTeacher ? `指導老師（飾 ${role.name}）` : `${student.classCode} ${student.seat}號 ${student.name}`)
-      : "訪客同學";
+    const displayName = student.isTeacher
+      ? `指導老師（飾 ${role.name}）`
+      : `${student.classCode} ${student.seat}號 ${student.name}`;
     const now = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
 
     if (this.platform === "threads") {
@@ -285,6 +300,10 @@ class SocialSimController {
   }
 
   reset() {
+    if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+      if (typeof showToast === "function") showToast("僅教師模式可重置討論串！");
+      return;
+    }
     if (!confirm("確定要將這個案件的 Threads 與 LINE 模擬討論串重置回初始訊息嗎？")) return;
     localStorage.removeItem(`${this.storagePrefix}_threads_${this.topicKey}`);
     localStorage.removeItem(`${this.storagePrefix}_line_${this.topicKey}`);
@@ -387,15 +406,23 @@ class SocialSimController {
         </form>
       `;
 
+    const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+    const fullPageBtn = this.isFullPage
+      ? ""
+      : `<button type="button" class="btn btn-sm btn-primary" onclick="window.${inst}.openFullPage()" title="在新分頁開啟全版社群輿論討論區">↗ 新開全版討論區</button>`;
+
     mount.innerHTML = `
       <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
         <div>
           <h2 style="font-family:var(--font-serif);font-size:1.28rem;">💬 5 大角色扮演 × Threads／LINE 社群輿論模擬現場</h2>
-          <p style="font-size:0.85rem;color:var(--ink-muted);">目前討論主題：<strong>${escapeSimHtml(this.topicTitle)}</strong>（選擇角色實名發言、按讚／轉發／炎上，觀察輿論溫度如何牽動判決！）</p>
+          <p style="font-size:0.85rem;color:var(--ink-muted);">目前討論主題：<strong>${escapeSimHtml(this.topicTitle)}</strong>（須實名驗證通過才能發言互動，觀察輿論溫度如何牽動判決！）</p>
         </div>
-        <div class="segmented" role="tablist" aria-label="切換社群平台">
-          <button class="${this.platform === "threads" ? "active" : ""}" onclick="window.${inst}.setPlatform('threads')">🌀 Threads 公開串文戰場</button>
-          <button class="${this.platform === "line" ? "active" : ""}" onclick="window.${inst}.setPlatform('line')">💚 LINE 社區／班級群組</button>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <div class="segmented" role="tablist" aria-label="切換社群平台">
+            <button class="${this.platform === "threads" ? "active" : ""}" onclick="window.${inst}.setPlatform('threads')">🌀 Threads 公開串文</button>
+            <button class="${this.platform === "line" ? "active" : ""}" onclick="window.${inst}.setPlatform('line')">💚 LINE 群組</button>
+          </div>
+          ${fullPageBtn}
         </div>
       </div>
 
@@ -436,7 +463,7 @@ class SocialSimController {
             `).join("")}
           </div>
 
-          <button type="button" class="btn btn-sm btn-danger" style="width:100%;" onclick="window.${inst}.reset()">重置本題社群討論串</button>
+          ${isTeacher ? `<button type="button" class="btn btn-sm btn-danger" style="width:100%;" onclick="window.${inst}.reset()">🔐 教師管理：重置本題討論串</button>` : ""}
         </aside>
       </div>
     `;
