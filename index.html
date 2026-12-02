@@ -31,15 +31,7 @@
     </a>
 
     <div class="toolbar">
-      <div class="timer-widget" aria-label="課堂計時器">
-        <span class="timer-display" id="timerDisplay">15:00</span>
-        <button class="btn btn-sm" onclick="setTimer(15)" title="設定 15 分鐘討論">15分</button>
-        <button class="btn btn-sm" onclick="setTimer(5)" title="設定 5 分鐘評議">5分</button>
-        <button class="btn btn-sm" onclick="setTimer(2)" title="設定 2 分鐘單方陳述">2分</button>
-        <button class="btn btn-sm btn-primary" onclick="toggleTimer()" id="timerToggleBtn">開始</button>
-      </div>
-
-      <button class="btn btn-primary" onclick="pickRandomCase()" id="randomCaseBtn">隨機抽案</button>
+      <a href="age-law-guide.html" class="btn btn-primary" style="text-decoration:none;">📜 台灣年齡區分的適用法律與民事刑事</a>
       <button class="btn" onclick="openLawModal()" id="lawRefBtn">少事法 vs 刑法</button>
       <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 課程設定（三節課／自由瀏覽）</button>
       <a href="#whiteboardSection" style="text-decoration:none;">
@@ -51,13 +43,14 @@
     </div>
   </div>
 
-  <!-- 三大主題分頁導覽列 + 學生報到狀態 -->
+  <!-- 四大主題分頁導覽列 + 學生報到狀態 -->
   <nav class="sub-nav" aria-label="主題導覽">
     <div class="sub-nav-inner">
       <div class="nav-tabs">
-        <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判（30案＋全班白板）</a>
+        <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
-        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（Threads／LINE 輿論法庭）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
       </div>
       <div id="studentStatusPill"></div>
     </div>

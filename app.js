@@ -141,6 +141,7 @@ let timerInterval = null;
 
 function renderTimer() {
   const display = document.getElementById("timerDisplay");
+  if (!display) return;
   const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
   const s = String(secondsLeft % 60).padStart(2, "0");
   display.textContent = `${m}:${s}`;
@@ -490,6 +491,7 @@ function renderCaseList() {
 }
 
 function resetDeliberationDraft() {
+  benchAgeSimMode = null;
   chosenVerdictIdx = -1;
   chosenConditions.clear();
   draftReason = "";
@@ -535,6 +537,13 @@ function pickRandomCase() {
 /* ==========================================================================
    Courtroom Bench & Interactive Hearing Perspectives
    ========================================================================== */
+let benchAgeSimMode = null; // null = follow case's actual age, "minor" | "adult"
+
+function setBenchAgeSimMode(mode) {
+  benchAgeSimMode = mode;
+  renderBench();
+}
+
 function setHearingMode(mode) {
   hearingMode = mode;
   renderBench();
@@ -549,6 +558,9 @@ function renderBench() {
   const c = CASES_DATA.find((item) => item.id === selectedCaseId) || CASES_DATA[0];
   const bench = document.getElementById("courtBench");
   const submittedGroups = new Set(classVerdicts.map((v) => v.group));
+  const law = typeof getCaseLawDetail === "function" ? getCaseLawDetail(c.id) : null;
+  const activeAgeMode = benchAgeSimMode || (c.isAdult ? "adult" : "minor");
+  const isHypothetical = (activeAgeMode === "adult") !== Boolean(c.isAdult);
 
   const roles = [
     { key: "youth", css: "role-youth", title: "少年與辯護輔佐人", pillar: "情｜處境與動機", text: c.youth },
@@ -576,7 +588,7 @@ function renderBench() {
           </div>
           <p>${r.text}</p>
           <div class="focus-speaker-bar">
-            <button class="btn btn-sm" onclick="setTimer(2, true)">⏱ 啟動 2 分鐘陳述計時</button>
+            <span style="font-size:0.78rem;color:var(--ink-muted);">第 ${activeSpeakerIdx + 1} / 4 位立場陳述</span>
             <div style="display:flex;gap:6px;">
               <button class="btn btn-sm" onclick="setActiveSpeaker((activeSpeakerIdx + 3) % 4)">◀ 上一方</button>
               <button class="btn btn-sm btn-primary" onclick="setActiveSpeaker((activeSpeakerIdx + 1) % 4)">下一位陳述 ▶</button>
@@ -605,11 +617,50 @@ function renderBench() {
     ? `預估光譜：${computeSpectrumScore(chosenVerdictIdx, chosenConditions.size)} 分（${getStanceMeta(computeSpectrumScore(chosenVerdictIdx, chosenConditions.size)).shortLabel}）`
     : "尚未選擇裁判主文";
 
+  const lawCardHtml = law ? `
+    <div style="background:var(--bg-subtle);border:1px solid var(--border-strong);border-radius:12px;padding:14px 16px;margin-top:10px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <div style="font-weight:800;font-size:0.86rem;color:var(--brass);">
+          ⚖️ 適用法制量尺及條文依據（少事法 × 刑法 × 民法）
+        </div>
+        <div class="segmented" role="group" aria-label="切換成年與未成年量刑標準">
+          <button type="button" class="${activeAgeMode === "minor" ? "active" : ""}" onclick="setBenchAgeSimMode('minor')">🔵 未成年（14–17歲 限制責任能力）</button>
+          <button type="button" class="${activeAgeMode === "adult" ? "active" : ""}" onclick="setBenchAgeSimMode('adult')">🔴 已成年（滿18歲 完全責任能力）</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:10px;font-size:0.81rem;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
+          <div style="font-weight:800;color:var(--navy);margin-bottom:2px;">📘 少事法依據</div>
+          <div style="color:var(--ink-secondary);">${escapeHtml(law.youthLaw)}</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
+          <div style="font-weight:800;color:var(--crimson);margin-bottom:2px;">📕 刑法／特別刑法依據</div>
+          <div style="color:var(--ink-secondary);">${escapeHtml(law.criminalLaw)}</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;">
+          <div style="font-weight:800;color:var(--sage);margin-bottom:2px;">📗 民法賠償依據</div>
+          <div style="color:var(--ink-secondary);">${escapeHtml(law.civilLaw)}</div>
+        </div>
+      </div>
+
+      <div class="age-outcome-box ${activeAgeMode === "minor" ? "outcome-17" : "outcome-18"}" style="padding:11px 14px;font-size:0.84rem;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <strong>${activeAgeMode === "minor" ? "🔵 未成年（14–17歲 限制責任行為能力）量刑與賠償標準" : "🔴 已成年（滿18歲 完全刑事與民事責任能力）量刑與賠償標準"}</strong>
+          <span class="badge ${isHypothetical ? "badge-brass" : (c.isAdult ? "age-adult" : "age-minor")}" style="font-size:0.72rem;">
+            ${isHypothetical ? "假設切換情境對照" : "本案實際年齡標準"}
+          </span>
+        </div>
+        <div>${escapeHtml(activeAgeMode === "minor" ? law.minorStandard : law.adultStandard)}</div>
+      </div>
+    </div>
+  ` : `<div class="law-strip">適用法制量尺：${c.lawTag}</div>`;
+
   bench.innerHTML = `
     <div class="bench-header">
       <div class="bench-meta-row">
         <div class="bench-badges">
-          <span class="badge badge-brass">案號 ${c.id}｜${c.catName}</span>
+          <span class="badge badge-brass">編號 #${getCaseSeq(c.id)}｜案號 ${c.id}｜${c.catName}</span>
           <span class="badge ${c.isAdult ? "age-adult" : "age-minor"}">
             行為人年齡：${c.age} 歲（${c.isAdult ? "滿18歲完全刑事責任能力" : "14–17歲限制責任能力"}）
           </span>
@@ -617,7 +668,7 @@ function renderBench() {
         <span style="font-size:0.78rem;color:var(--ink-muted);font-family:var(--font-mono);">${c.rank}</span>
       </div>
       <h2>${c.title}</h2>
-      <div class="law-strip">適用法制量尺：${c.lawTag}</div>
+      ${lawCardHtml}
     </div>
 
     <div class="fact-dossier">

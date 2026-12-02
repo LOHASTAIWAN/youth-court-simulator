@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台灣年齡區分的適用法律與民事刑事｜長億高中國中部法庭模擬審判工作台</title>
+  <meta name="description" content="以美觀大膽的視覺列表與互動年齡拉桿，一次看懂台灣從未滿7歲、7–11歲、12–13歲、14–17歲（限制責任能力）到滿18歲（完全責任能力）的民事、刑事與少年事件處理法適用標準。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .age-slider-hero {
+      background: var(--surface);
+      border: 2px solid var(--border-strong);
+      border-top: 5px solid var(--brass);
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .age-slider-display {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 16px 0 12px;
+    }
+    .big-age-num {
+      font-family: var(--font-mono);
+      font-size: 3.1rem;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--brass);
+      letter-spacing: -0.02em;
+    }
+    .age-range-input {
+      width: 100%;
+      height: 10px;
+      accent-color: var(--brass);
+      cursor: pointer;
+    }
+    .age-quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .slider-result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .slider-res-box {
+      border-radius: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+    .slider-res-box h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .age-ladder {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .ladder-row {
+      display: grid;
+      grid-template-columns: 190px 1fr 1fr 1fr;
+      gap: 0;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .ladder-row:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .ladder-age-col {
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      color: #ffffff;
+    }
+    .age-band-0 { background: #475569; }
+    .age-band-7 { background: #1d6b52; }
+    .age-band-12 { background: #0f5b82; }
+    .age-band-14 { background: #b4690e; }
+    .age-band-18 { background: #a63437; }
+    .age-band-20 { background: #17202a; }
+    .ladder-age-big {
+      font-family: var(--font-mono);
+      font-size: 1.9rem;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .ladder-age-sub {
+      font-size: 0.78rem;
+      opacity: 0.92;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+    .ladder-cell {
+      padding: 16px 18px;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ladder-cell-label {
+      font-size: 0.73rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .ladder-cell strong {
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+    .ladder-cell p {
+      font-size: 0.83rem;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+    .law-cite-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--brass-soft);
+      color: var(--brass);
+      margin-top: 4px;
+      align-self: flex-start;
+    }
+    .highlight-band {
+      outline: 3px solid var(--brass);
+    }
+    @media (max-width: 1040px) {
+      .ladder-row { grid-template-columns: 1fr; }
+      .ladder-cell { border-left: none; border-top: 1px solid var(--border); }
+      .slider-result-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="gate-locked">
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
+      <div class="brand-seal" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v18"/>
+          <path d="M5 7h14"/>
+          <path d="M5 7l-2.5 6a3.5 3.5 0 0 0 5 0L5 7Z"/>
+          <path d="M19 7l-2.5 6a3.5 3.5 0 0 0 5 0L19 7Z"/>
+          <path d="M8 21h8"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="neon-brand-title">長億高中國中部法庭模擬審判工作台</h1>
+        <p class="brand-sub-drama">台灣年齡區分的適用法律與民事刑事</p>
+      </div>
+    </a>
+
+    <div class="toolbar">
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="登出並清除這台平板上我的登入與互動紀錄">🚪 登出清除我的紀錄</button>
+    </div>
+  </div>
+
+  <nav class="sub-nav" aria-label="主題導覽">
+    <div class="sub-nav-inner">
+      <div class="nav-tabs">
+        <a class="nav-tab" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab active" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
+        <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
+      </div>
+      <div id="studentStatusPill"></div>
+    </div>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- 互動式年齡法律雷達拉桿 -->
+  <section class="age-slider-hero">
+    <div class="hero-kicker">TAIWAN LEGAL AGE SPECTRUM · 民事行為能力 × 刑事責任能力 × 少年事件處理法</div>
+    <h2 style="font-family:var(--font-serif);font-size:1.55rem;margin-bottom:6px;">拖動年齡拉桿，一秒看懂台灣各年齡層的「民事」與「刑事」法律身分！</h2>
+    <p style="font-size:0.88rem;color:var(--ink-secondary);">台灣在 2023 年將《民法》成年年齡下修為 18 歲後，<strong>14 歲</strong>與<strong>18 歲</strong>成為國高中生最重要的兩道法律紅線。</p>
+
+    <div class="age-slider-display">
+      <div style="display:flex;align-items:baseline;gap:12px;">
+        <span class="big-age-num" id="sliderAgeNum">15 歲</span>
+        <span class="badge badge-brass" id="sliderStageBadge" style="font-size:0.9rem;padding:5px 12px;">14–17歲｜限制責任能力（少事法保護優先）</span>
+      </div>
+      <div class="age-quick-chips">
+        <button class="btn btn-sm" onclick="setSliderAge(6)">6歲</button>
+        <button class="btn btn-sm" onclick="setSliderAge(10)">10歲</button>
+        <button class="btn btn-sm" onclick="setSliderAge(13)">13歲</button>
+        <button class="btn btn-sm btn-primary" onclick="setSliderAge(15)">15歲（國三）</button>
+        <button class="btn btn-sm" onclick="setSliderAge(17)">17歲364天</button>
+        <button class="btn btn-sm btn-danger" onclick="setSliderAge(18)">18歲成年</button>
+        <button class="btn btn-sm" onclick="setSliderAge(20)">20歲</button>
+      </div>
+    </div>
+
+    <input type="range" min="1" max="22" value="15" class="age-range-input" id="ageRangeSlider" oninput="updateAgeSlider(this.value)" aria-label="選擇年齡" />
+
+    <div class="slider-result-grid" id="sliderResultGrid"></div>
+  </section>
+
+  <!-- 美觀大膽六大年齡階梯完整法制列表 -->
+  <section aria-label="台灣六大年齡層法律適用列表">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;margin-bottom:14px;gap:8px;">
+      <h2 style="font-family:var(--font-serif);font-size:1.35rem;">📜 台灣年齡區分適用法律與民事／刑事完整總覽表</h2>
+      <span style="font-size:0.82rem;color:var(--ink-muted);">橘色（14–17歲）與紅色（滿18歲）為國高中階段最核心的責任分界</span>
+    </div>
+
+    <div class="age-ladder" id="ageLadderList"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="site-footer">
+  長億高中國中部法庭模擬審判工作台｜台灣年齡區分適用法律與民事刑事總覽表
+</footer>
+
+<script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
+<script src="students-auth.js"></script>
+<script>
+const AGE_BANDS = [
+  {
+    id: "band-0", min: 0, max: 6, bandClass: "age-band-0",
+    rangeText: "未滿 7 歲", sub: "學齡前兒童",
+    lawTitle: "完全無責任／無行為能力",
+    criminalTitle: "刑事：無責任能力（不罰）",
+    criminalDesc: "未滿14歲人之行為不罰。此年齡層亦不移送少年法院，完全由家庭與社政教育系統照顧。",
+    criminalCite: "刑法第18條第1項",
+    civilTitle: "民事：無行為能力人",
+    civilDesc: "自己買東西、簽合約在法律上原則無效，須由法定代理人（父母）代為意思表示；若弄壞他人物品，由法定代理人負賠償責任。",
+    civilCite: "民法第13條第1項、第187條",
+    noteTitle: "生活實例與重點",
+    noteDesc: "在賣場打破昂貴商品或畫花鄰居車子，小孩不會被警察抓去關，但爸媽必須依法賠償全部損失。"
+  },
+  {
+    id: "band-7", min: 7, max: 11, bandClass: "age-band-7",
+    rangeText: "7–11 歲", sub: "國小兒童階段",
+    lawTitle: "民法限制行為能力 × 社政教育輔導",
+    criminalTitle: "刑事：無責任能力（不罰／不進少年法院）",
+    criminalDesc: "未滿14歲不罰。且自 2020 年《少事法》修法後，未滿12歲兒童觸法已不再移送少年法院，改由學校輔導與社政機關介入協助。",
+    criminalCite: "刑法第18條第1項、少事法2019修法",
+    civilTitle: "民事：限制行為能力人",
+    civilDesc: "買文具、早餐等「日常生活所必需」有效；但簽大額合約或課金儲值須經父母同意才有效。侵害他人權利時，由法定代理人負連帶賠償責任。",
+    civilCite: "民法第13條第2項、第77條、第187條",
+    noteTitle: "生活實例與重點",
+    noteDesc: "刷爸媽信用卡偷儲值手遊數萬元，父母可主張未成年人未經允許而請求退費；但若蓄意弄壞同學眼鏡，爸媽須負連帶賠償。"
+  },
+  {
+    id: "band-12", min: 12, max: 13, bandClass: "age-band-12",
+    rangeText: "12–13 歲", sub: "國小高年級～國二",
+    lawTitle: "刑法不罰，但開始適用《少事法》！",
+    criminalTitle: "刑事：刑法不罰，但適用《少事法》保護處分",
+    criminalDesc: "雖依刑法第18條第1項「未滿14歲不罰」（不判有期徒刑），但已年滿12歲，一旦觸犯刑罰法律仍會移送「少年法院」，裁定訓誡假日輔導、保護管束、安置或感化教育！",
+    criminalCite: "少事法第2條、第3條、第42條",
+    civilTitle: "民事：限制行為能力人（父母連帶賠）",
+    civilDesc: "重大契約仍須父母同意；若霸凌打傷同學、毀損公物或網路誹謗，被害人可依民法第184、187、195條向少年與父母連帶求償。",
+    civilCite: "民法第13條、第184條、第187條",
+    noteTitle: "生活實例與重點",
+    noteDesc: "很多國中生誤以為「未滿14歲做什麼都沒事」，其實12歲起就會進入少年法院受保護處分，甚至可能被送去感化教育！"
+  },
+  {
+    id: "band-14", min: 14, max: 17, bandClass: "age-band-14",
+    rangeText: "14–17 歲", sub: "國二～高三（核心紅線）",
+    lawTitle: "限制責任能力 ×《少事法》保護優先",
+    criminalTitle: "刑事：限制責任能力（得減刑＋少事法保護）",
+    criminalDesc: "由少年法院「不公開審理」，優先施以保護處分（訓誡、保護管束、安置、感化），保護處分執行完畢滿3年依法塗銷前案紀錄。但若犯最輕本刑5年以上重罪（如販毒、殺人），依少事法第27條移送檢察官起訴，刑事庭依刑法第18條第2項得減輕其刑。",
+    criminalCite: "少事法第27、42、83條之1；刑法第18條第2項",
+    civilTitle: "民事：限制行為能力（民法第187條父母連帶）",
+    civilDesc: "重大簽約、借貸、作保仍須父母承認才有效；但一旦侵權（詐騙車手、無照撞人、霸凌傷人），父母依法須負「連帶損害賠償責任」，常動輒數十萬至數百萬元！",
+    civilCite: "民法第13條、第184條、第187條、第195條",
+    noteTitle: "生活實例與重點",
+    noteDesc: "14–17歲同時享有刑法第227條之1「兩小無猜條款」保護（未滿18歲適用），但切記：刑事保護不等於免賠錢，父母會一起背債！"
+  },
+  {
+    id: "band-18", min: 18, max: 19, bandClass: "age-band-18",
+    rangeText: "滿 18 歲", sub: "成年分水嶺（民刑同步）",
+    lawTitle: "完全刑事責任能力 × 民法完全行為能力",
+    criminalTitle: "刑事：完全責任能力（普通法院公開審判）",
+    criminalDesc: "不再適用《少事法》與刑法第18條未成年減刑，亦正式喪失「兩小無猜條款」保護！案件由地檢署偵辦、普通法院公開審理，判刑確定會留下正式刑事良民證前科紀錄。",
+    criminalCite: "刑法第18條、第227條之1（不適用）",
+    civilTitle: "民事：2023年起正式成年（完全行為能力）",
+    civilDesc: "可自行開戶、辦門號、租屋、買車、結婚、辦信用卡；但所有簽名與作保立刻完全生效，父母再也無權取消！侵權賠償由自己獨自扛全責，未來薪資可被強制扣款。",
+    civilCite: "民法第12條（滿18歲為成年）、第184條",
+    noteTitle: "生活實例與重點",
+    noteDesc: "生日隔天借人頭帳戶、酒駕騎500公尺、或與15歲伴侶發生關係，法律後果與前一天（17歲364天）天差地遠！"
+  },
+  {
+    id: "band-20", min: 20, max: 99, bandClass: "age-band-20",
+    rangeText: "滿 20 歲", sub: "完全公民權階段",
+    lawTitle: "憲法選舉權 ＋ 民刑完全責任",
+    criminalTitle: "刑事：完全刑事責任能力",
+    criminalDesc: "與滿18歲相同，適用一般《刑法》與《刑事訴訟法》全部規定，無任何年齡減免條款。",
+    criminalCite: "刑法總則全體適用",
+    civilTitle: "民事與公法：具公職選舉投票權",
+    civilDesc: "民法已於18歲成年；在現行中華民國憲法第130條下，年滿20歲正式取得總統、立委、縣市長等公職人員選舉投票權（公投投票權則為18歲）。",
+    civilCite: "憲法第130條、公民投票法第7條",
+    noteTitle: "生活實例與重點",
+    noteDesc: "滿18歲可投「公民投票（公投）」，滿20歲可投「大選選票」，是台灣目前公法上少數仍區分18與20歲的地方。"
+  }
+];
+
+function getBandForAge(age) {
+  const n = Number(age);
+  return AGE_BANDS.find((b) => n >= b.min && n <= b.max) || AGE_BANDS[3];
+}
+
+function setSliderAge(age) {
+  const slider = document.getElementById("ageRangeSlider");
+  if (slider) slider.value = age;
+  updateAgeSlider(age);
+}
+
+function updateAgeSlider(age) {
+  const b = getBandForAge(age);
+  document.getElementById("sliderAgeNum").textContent = `${age} 歲`;
+  document.getElementById("sliderStageBadge").textContent = `${b.rangeText}｜${b.lawTitle}`;
+
+  document.getElementById("sliderResultGrid").innerHTML = `
+    <div class="slider-res-box" style="border-top:3px solid var(--crimson);">
+      <h4 style="color:var(--crimson);">刑事責任與審理機關</h4>
+      <div style="font-weight:800;font-size:0.9rem;margin-bottom:4px;">${b.criminalTitle}</div>
+      <p style="font-size:0.82rem;color:var(--ink-secondary);line-height:1.6;">${b.criminalDesc}</p>
+      <span class="law-cite-pill">${b.criminalCite}</span>
+    </div>
+    <div class="slider-res-box" style="border-top:3px solid var(--navy);">
+      <h4 style="color:var(--navy);">民事行為能力與賠償</h4>
+      <div style="font-weight:800;font-size:0.9rem;margin-bottom:4px;">${b.civilTitle}</div>
+      <p style="font-size:0.82rem;color:var(--ink-secondary);line-height:1.6;">${b.civilDesc}</p>
+      <span class="law-cite-pill">${b.civilCite}</span>
+    </div>
+    <div class="slider-res-box" style="border-top:3px solid var(--sage);">
+      <h4 style="color:var(--sage);">生活關鍵提醒</h4>
+      <div style="font-weight:800;font-size:0.9rem;margin-bottom:4px;">${b.noteTitle}</div>
+      <p style="font-size:0.82rem;color:var(--ink-secondary);line-height:1.6;">${b.noteDesc}</p>
+    </div>
+  `;
+
+  document.querySelectorAll(".ladder-row").forEach((row) => {
+    row.classList.toggle("highlight-band", row.id === b.id);
+  });
+}
+
+function renderLadder() {
+  document.getElementById("ageLadderList").innerHTML = AGE_BANDS.map((b) => `
+    <article class="ladder-row" id="${b.id}">
+      <div class="ladder-age-col ${b.bandClass}">
+        <div class="ladder-age-big">${b.rangeText}</div>
+        <div class="ladder-age-sub">${b.sub}</div>
+      </div>
+      <div class="ladder-cell">
+        <div class="ladder-cell-label">刑事與少年法適用</div>
+        <strong>${b.criminalTitle}</strong>
+        <p>${b.criminalDesc}</p>
+        <span class="law-cite-pill">${b.criminalCite}</span>
+      </div>
+      <div class="ladder-cell">
+        <div class="ladder-cell-label">民事行為能力與賠償</div>
+        <strong>${b.civilTitle}</strong>
+        <p>${b.civilDesc}</p>
+        <span class="law-cite-pill">${b.civilCite}</span>
+      </div>
+      <div class="ladder-cell">
+        <div class="ladder-cell-label">國高中必知情境重點</div>
+        <strong>${b.noteTitle}</strong>
+        <p>${b.noteDesc}</p>
+      </div>
+    </article>
+  `).join("");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function initPreferences() {
+  const t = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeToggleBtn").textContent = t === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+}
+function toggleFontSize() {
+  const isL = document.documentElement.getAttribute("data-font") === "large";
+  if (isL) { document.documentElement.removeAttribute("data-font"); localStorage.setItem("youth_court_font", "normal"); document.getElementById("fontToggleBtn").textContent = "A+"; }
+  else { document.documentElement.setAttribute("data-font", "large"); localStorage.setItem("youth_court_font", "large"); document.getElementById("fontToggleBtn").textContent = "A-"; }
+}
+
+initPreferences();
+initStudentAuthGate();
+renderLadder();
+updateAgeSlider(15);
+</script>
+</body>
+</html>
