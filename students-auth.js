@@ -151,19 +151,39 @@ function setCurrentStudent(student) {
 
 function logoutStudent() {
   localStorage.removeItem(STUDENT_SESSION_KEY);
+  if (window.CYHS_TEACHER_AUTH) window.CYHS_TEACHER_AUTH.logout();
   openStudentGate(true);
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(null);
 }
 
-const TEACHER_PASS_HASH = "4cfd9d60e534cc2e69b0c245"; // SHA-256("CYHS-TEACHER-PASS::" + passcode)
+const TEACHER_PASS_HASH = "4cfd9d60e534cc2e69b0c245"; // Fallback hash if offline
 
 function isTeacherUser() {
+  if (window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn()) return true;
   const s = getCurrentStudent();
   return Boolean(s && s.isTeacher);
 }
 
-function requireVerifiedUser(actionName = "參與投票或討論") {
+function getEffectiveUser() {
   const s = getCurrentStudent();
+  if (s) return s;
+  if (window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn()) {
+    return {
+      classLabel: "教師演示",
+      classCode: "師",
+      seat: "0",
+      studentId: "TEACHER",
+      name: "指導老師",
+      gender: "師",
+      group: "男生組",
+      isTeacher: true
+    };
+  }
+  return null;
+}
+
+function requireVerifiedUser(actionName = "參與投票或討論") {
+  const s = getEffectiveUser();
   if (!s) {
     openStudentGate(true);
     if (typeof showToast === "function") {
@@ -194,8 +214,11 @@ function verifyTeacherPasscode() {
     errEl.style.display = "block";
     return;
   }
-  const digest = sha256Hex(`CYHS-TEACHER-PASS::${raw}`).slice(0, 24);
-  if (digest !== TEACHER_PASS_HASH) {
+  const ok = window.CYHS_TEACHER_AUTH
+    ? window.CYHS_TEACHER_AUTH.login(raw)
+    : (sha256Hex(`CYHS-TEACHER-PASS::${raw}`).slice(0, 24) === TEACHER_PASS_HASH);
+
+  if (!ok) {
     errEl.textContent = "教師密碼錯誤！學生請由上方輸入個人班級、座號、學號與姓名報到。";
     errEl.style.display = "block";
     return;
@@ -216,7 +239,7 @@ function verifyTeacherPasscode() {
   closeStudentGate();
   renderStudentPill();
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(teacher);
-  if (typeof showToast === "function") showToast("教師密碼驗證通過！已開啟教師管理與投影模式");
+  if (typeof showToast === "function") showToast("教師密碼驗證通過！已開啟全站教師管理與投影模式（SSO）");
 }
 
 function renderStudentPill() {
@@ -336,6 +359,19 @@ function handleStudentAuthSubmit(e) {
 
 function initStudentAuthGate() {
   ensureStudentGateDOM();
+  if (!getCurrentStudent() && window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn()) {
+    setCurrentStudent({
+      classLabel: "教師演示",
+      classCode: "師",
+      seat: "0",
+      studentId: "TEACHER",
+      name: "指導老師",
+      gender: "師",
+      group: "男生組",
+      isTeacher: true,
+      loginAt: new Date().toISOString()
+    });
+  }
   const s = getCurrentStudent();
   renderStudentPill();
   if (!s) {
