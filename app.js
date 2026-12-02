@@ -1128,6 +1128,34 @@ function exportAllVerdicts() {
   });
 }
 
+// 5 大角色扮演 × Threads／LINE 社群輿論模擬器（動態跟隨目前審理案件）
+let lastSocialCaseId = "";
+window.caseSocialSim = typeof SocialSimController === "function"
+  ? new SocialSimController("caseSocialSim", "caseSocialSimMount", "youth_court_social_v1")
+  : null;
+
+function syncCaseSocialSim(force = false) {
+  if (!window.caseSocialSim) return;
+  if (!force && lastSocialCaseId === selectedCaseId) return;
+  const c = CASES_DATA.find((item) => item.id === selectedCaseId) || CASES_DATA[0];
+  lastSocialCaseId = c.id;
+  const seeds = buildCaseSocialSeeds(c);
+  const shortCat = c.catName.includes("：") ? c.catName.split("：")[1] : c.catName;
+  window.caseSocialSim.loadTopic({
+    topicKey: c.id,
+    topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
+    hashtag: `#${shortCat} #案號${c.id} #少年法庭模擬審判`,
+    seedThreads: seeds.threads,
+    seedLine: seeds.line
+  });
+}
+
+const _origRenderWhiteboardSection = renderWhiteboardSection;
+renderWhiteboardSection = function () {
+  _origRenderWhiteboardSection();
+  syncCaseSocialSim();
+};
+
 // Initialize
 initPreferences();
 if (typeof initStudentAuthGate === "function") {
@@ -1142,3 +1170,4 @@ renderCaseList();
 renderBench();
 renderWhiteboardSection();
 renderClassSummary();
+syncCaseSocialSim(true);

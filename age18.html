@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台灣 18 歲的界線｜生日隔天命運大不同（互動故事專頁）</title>
-  <meta name="description" content="透過4個貼近台灣青少年生活的真實情境故事，互動對照17歲364天與18歲生日隔天在《少事法》、《刑法》與《民法》上的巨大差異。" />
+  <title>台灣 18 歲的界線｜生日隔天命運大不同（故事對照 × 社群輿論模擬）</title>
+  <meta name="description" content="透過4個貼近台灣青少年生活的真實情境故事，互動對照17歲364天與18歲生日隔天在《少事法》、《刑法》與《民法》上的巨大差異，並結合5大角色扮演 Threads／LINE 社群輿論模擬器、四方客觀立場與全班立場白板。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -26,7 +26,7 @@
       </div>
       <div>
         <h1>台灣 18 歲的法律界線</h1>
-        <p class="brand-sub">17歲364天 vs 18歲生日隔天：切完蛋糕那一秒，法律世界完全改變</p>
+        <p class="brand-sub">17歲364天 vs 18歲生日隔天：故事對照 × Threads／LINE 輿論模擬 × 四方思辨白板</p>
       </div>
     </div>
 
@@ -53,14 +53,53 @@
     <div class="hero-kicker">TAIWAN LEGAL BOUNDARY · 2023 民法成年下修 18 歲 × 刑法完全責任能力</div>
     <h2>吹熄 18 歲生日蠟燭的隔天，你的人生解鎖了自由，也解鎖了「完全法律責任」</h2>
     <p>
-      在台灣，<strong>18 歲</strong>是一條極具戲劇性的法律分水嶺。過去《民法》成年是 20 歲，但自 2023 年元旦起已正式下修為 <strong>18 歲</strong>；
-      再加上《刑法》與《少年事件處理法》原本就以 18 歲為界——同樣一件事，發生在「生日前一天」與「生日隔天」，結局可能天差地遠！
-      點擊下方每則故事的按鈕，親眼看看 <strong>17歲364天</strong> 與 <strong>18歲第1天</strong> 的命運對照。
+      在台灣，<strong>18 歲</strong>是一條極具戲劇性的法律分水嶺。自 2023 年元旦起《民法》成年正式下修為 <strong>18 歲</strong>，
+      加上《刑法》與《少年事件處理法》原本就以 18 歲為界——同樣一件事，發生在「生日前一天」與「生日隔天」，結局可能天差地遠！
+      點擊下方故事卡切換 <strong>17歲364天</strong> 與 <strong>18歲生日隔天</strong>，並進入下方的 <strong>Threads／LINE 角色扮演輿論模擬現場</strong> 展開全班思辨。
     </p>
   </section>
 
   <!-- 4個故事性互動對照案例 -->
   <section class="age-story-grid" id="ageStoryGrid"></section>
+
+  <!-- 選擇要帶入社群輿論模擬與四方審判的 18 歲故事 -->
+  <section style="margin-bottom:14px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 16px;">
+      <span style="font-weight:800;font-size:0.86rem;color:var(--brass);">切換下方輿論與法庭討論故事：</span>
+      <div id="storyTopicTabs" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    </div>
+  </section>
+
+  <!-- 5 大角色扮演 × Threads／LINE 社群輿論模擬現場 -->
+  <section id="age18SocialSimMount" style="margin-bottom:28px;" aria-label="18歲界線社群輿論模擬現場"></section>
+
+  <!-- 模擬審判現場四方客觀立場（情／理／矯／法） -->
+  <section class="court-bench" style="margin-bottom:28px;">
+    <div class="hearing-header" style="margin-bottom:14px;">
+      <div>
+        <h3 style="font-size:1.18rem;" id="age18BenchTitle">⚖️ 回到模擬審判現場：跳脫網路情緒，看見四方客觀立場</h3>
+        <p style="font-size:0.84rem;color:var(--ink-muted);margin-top:3px;">把手機滑完的憤怒與同情先放一邊，從「情、理、矯、法」四個面向重新檢視 18 歲界線的兩難</p>
+      </div>
+      <div class="segmented">
+        <button id="a18ModeGrid" class="active" onclick="setA18HearingMode('grid')">四方全覽</button>
+        <button id="a18ModeFocus" onclick="setA18HearingMode('focus')">逐一傳喚模式</button>
+      </div>
+    </div>
+    <div id="age18PerspectivesArea"></div>
+  </section>
+
+  <!-- 全班立場白板（18歲界線思辨投票） -->
+  <section class="whiteboard-section" style="margin-bottom:28px;">
+    <div class="summary-header" style="margin-bottom:16px;padding-bottom:14px;">
+      <div>
+        <h2>🧭 思辨白板：看完社群輿論與四方立場後，你對「18歲界線」的看法？</h2>
+        <p id="age18PollSub">每位實名報到同學可投一票，觀察全班對本則 18 歲案例的立場分布</p>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="clearA18Votes()">清空本題白板</button>
+    </div>
+    <div class="verdict-options" id="age18PollButtons"></div>
+    <div class="classroom-whiteboard" id="age18PollBoard" style="margin-top:14px;"></div>
+  </section>
 
   <!-- 18歲法律生存快問快答 -->
   <section class="quiz-card" aria-label="18歲法律生存快問快答">
@@ -78,14 +117,16 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <footer class="site-footer">
-  少年法庭模擬審判工作台｜台灣 18 歲法律界線故事專頁 · 結合 2023 民法成年新制與刑法／少事法實務
+  少年法庭模擬審判工作台｜台灣 18 歲法律界線故事專頁 · 結合 2023 民法成年新制、Threads／LINE 輿論模擬與四方思辨白板
 </footer>
 
 <script src="students-auth.js"></script>
+<script src="social-sim.js"></script>
 <script>
 const AGE_STORIES = [
   {
     id: "s1",
+    short: "故事01：慶生酒駕500公尺",
     tag: "故事 01｜刑法 vs 少事法・前科與良民證",
     title: "慶生喝兩罐啤酒，騎車「短短500公尺」回家",
     scene: "週五晚間十點，小翔和死黨在熱炒店吃飯慶生，喝了兩罐啤酒。散場時他覺得自己很清醒、離家只有兩個紅綠燈，便跨上機車想慢慢騎回家，結果在轉角遇上警方酒測臨檢，酒測值 0.32 mg/L（超標）。",
@@ -96,10 +137,28 @@ const AGE_STORIES = [
     case18: {
       title: "🔴 如果發生在「18歲生日隔天」（已滿18歲）",
       body: "直接依現行犯移送「地檢署」，適用一般《刑法》第185條之3「不能安全駕駛罪」（最高可處3年以下有期徒刑，得併科30萬元以下罰金）。就算初犯沒撞到人，若檢察官未給緩起訴而起訴判刑，就會留下正式刑事「前科紀錄」，影響未來考公職、出國打工度假或求職良民證！"
-    }
+    },
+    perspectives: [
+      { css: "role-youth", title: "當事人與家屬（情｜初犯與升學前途）", pillar: "情｜剛錄取大學的懊悔", text: "小翔剛滿18歲拿到駕照、未肇事且態度配合，若因此留下刑事酒駕前科，未來出國交換與求職良民證都會受影響，盼檢察官給予緩起訴自新機會。" },
+      { css: "role-victim", title: "用路人與酒駕受害家屬（理｜公共生命威脅）", pillar: "理｜酒駕零容忍", text: "每一起酒駕悲劇的肇事者，出門前也都覺得自己「很清醒、只騎500公尺」。幸運沒撞到人只是機率問題，絕不能拿「剛滿18歲」當作從輕發落的理由。" },
+      { css: "role-officer", title: "觀護與道安教育觀點（矯｜行為矯正機制）", pillar: "矯｜建立鐵律習慣", text: "初犯無肇事案件，實務上常透過「緩起訴處分」命繳納公庫處分金、參加酒駕防制講習與義務勞務，在保住其未來的同時給予深刻震撼教育。" },
+      { css: "role-prosecutor", title: "檢察官與法治立場（法｜18歲完全責任）", pillar: "法｜明確年齡分界", text: "刑法以18歲作為完全責任能力界線，滿18歲考取駕照就代表必須獨立承擔道路安全義務，酒測值達0.32 mg/L已明確觸犯公共危險罪。" }
+    ],
+    seedThreads: [
+      { id: "s1-t1", roleId: "troll", author: "馬路正義哥", time: "22 分鐘前", text: "才剛拿到駕照三天就酒駕？還敢說只騎500公尺沒撞到人？台灣酒駕就是太常給緩起訴才會一堆累犯，直接關進去就對了！#酒駕零容忍", likes: 356, reposts: 88, anger: 174 },
+      { id: "s1-t2", roleId: "perpetrator", author: "小翔親友（匿名）", time: "16 分鐘前", text: "他真的嚇壞了也很後悔，沒有撞到任何人，剛錄取國立大學如果背前科一輩子就毀了，難道連一次緩起訴機會都不能給嗎？", likes: 89, reposts: 14, anger: 245 },
+      { id: "s1-t3", roleId: "lawyer", author: "交通法務觀察員", time: "10 分鐘前", text: "滿18歲與17歲364天差一天就差一個世界。依法酒測超過0.25就是公共危險罪，但初犯無肇事檢察官可依法審酌緩起訴加處分金與道安講習。", likes: 210, reposts: 52, anger: 41 },
+      { id: "s1-t4", roleId: "passerby", author: "剛考到駕照的高三生", time: "4 分鐘前", text: "天啊原來滿18歲騎500公尺被抓到就會留前科！以後慶生喝一口啤酒真的直接叫計程車或走路回家……", likes: 312, reposts: 67, anger: 5 }
+    ],
+    seedLine: [
+      { id: "s1-l1", roleId: "troll", author: "熱炒店常客老陳", time: "22:30", text: "聽說隔壁班那個剛滿18歲的小翔慶生酒駕被抓了！年輕人真不知天高地厚，應該吊銷駕照重罰！" },
+      { id: "s1-l2", roleId: "passerby", author: "班群同學阿傑", time: "22:32", text: "蛤？！他不是才喝兩罐啤酒騎兩個路口嗎？這樣也要移送地檢署喔？" },
+      { id: "s1-l3", roleId: "lawyer", author: "公民老師", time: "22:34", text: "沒錯！滿18歲就不再適用少事法，酒測0.32已經超過刑法0.25標準，這就是為什麼18歲生日隔天一定要特別小心法律界線。" }
+    ]
   },
   {
     id: "s2",
+    short: "故事02：兩小無猜失效瞬間",
     tag: "故事 02｜愛情與刑法・兩小無猜條款",
     title: "社團熱戀小情侶，只差「兩個月」跨過生日門檻",
     scene: "阿凱與15歲的高一女友從社團時期相戀一年，感情穩定。某個週末在租屋處，兩人在彼此同意下發生親密關係，事後被嚴格管教的女方父親發現並憤而報警提告。",
@@ -110,10 +169,28 @@ const AGE_STORIES = [
     case18: {
       title: "🔴 如果阿凱是「18歲零2個月」（已滿18歲）",
       body: "一旦跨過18歲生日，立刻喪失「兩小無猜條款」保護！本案瞬間變成「非告訴乃論（公訴罪）」，就算女方事後求情、父親反悔撤告，檢察官仍必須依法偵辦起訴（最重可處7年以下有期徒刑），且無法依刑法第18條未成年規定減刑！"
-    }
+    },
+    perspectives: [
+      { css: "role-youth", title: "男方與女方（情｜兩情相悅不知法界）", pillar: "情｜真誠交往無強迫", text: "兩人從社團交往近一年，完全是合意交往，根本不知道滿18歲那一天起就不再適用「兩小無猜條款」，甚至連撤告都沒辦法。" },
+      { css: "role-victim", title: "女方家長（理｜保護未滿16歲女兒）", pillar: "理｜身心尚未成熟", text: "女兒才15歲剛上高一，面對懷孕風險與情感衝擊還沒有足夠承擔力；男方已經是成年大學生，本就該更懂得克制與保護對方。" },
+      { css: "role-officer", title: "社工與情感教育觀點（矯｜親職與調解）", pillar: "矯｜溝通取代重刑", text: "此類案件並非惡意性侵，若讓18歲男大生直接入監反而撕裂兩個家庭；建議透過修復調解取得家長諒解，向法院爭取緩刑與情感教育。" },
+      { css: "role-prosecutor", title: "立法與檢察立場（法｜16歲性自主防線）", pillar: "法｜劃定明確紅線", text: "法律必須劃出一條客觀界線（18歲）來防止成年人利用年齡差距誘騙未滿16歲兒少，因此滿18歲後依法改採公訴罪嚴格把關。" }
+    ],
+    seedThreads: [
+      { id: "s2-t1", roleId: "passerby", author: "大學新鮮人小琳", time: "30 分鐘前", text: "震驚！17歲11個月跟18歲零1天只差兩天，一個可以撤告減免刑，一個直接變公訴罪不能撤告？這條法律線也太硬了吧！", likes: 520, reposts: 198, anger: 32 },
+      { id: "s2-t2", roleId: "victim", author: "高中生家長代表", time: "21 分鐘前", text: "15歲還在讀國中剛升高中，如果懷孕了誰負責？法律設18歲紅線本來就是要提醒已經成年的人學會克制！", likes: 388, reposts: 76, anger: 94 },
+      { id: "s2-t3", roleId: "troll", author: "網路道德糾察隊", time: "14 分鐘前", text: "大學生拐15歲妹妹還敢說真愛？關進去反省剛好啦！", likes: 145, reposts: 23, anger: 210 },
+      { id: "s2-t4", roleId: "lawyer", author: "家事法律師", time: "6 分鐘前", text: "提醒所有高中與大學情侶：刑法第227條之1「兩小無猜條款」只保護18歲以下，滿18歲與未滿16歲發生性行為就是公訴罪，一定要知道這條紅線！", likes: 612, reposts: 340, anger: 12 }
+    ],
+    seedLine: [
+      { id: "s2-l1", roleId: "passerby", author: "社團學姊", time: "21:10", text: "大家知道嗎？阿凱滿18歲跟15歲女友交往被告，居然連女方爸爸想撤告都不能撤了！" },
+      { id: "s2-l2", roleId: "victim", author: "家長群組張媽", time: "21:13", text: "說真的，女兒才15歲，當父母的看到一定會嚇到報警，這也是為了保護孩子。" },
+      { id: "s2-l3", roleId: "lawyer", author: "輔導老師", time: "21:15", text: "這正是情感教育最重要的一課：相愛更要懂法律界線與身體自主權，才不會一時衝動毀了兩個人的未來。" }
+    ]
   },
   {
     id: "s3",
+    short: "故事03：義氣借學長帳戶",
     tag: "故事 03｜詐欺人頭帳戶・刑事與民事雙重暴擊",
     title: "滿18歲開好網銀隔天，義氣借學長「周轉三天」",
     scene: "小宇剛滿18歲可以自己去銀行開戶，隔天校外學長約他在速食店見面，說做網拍需要借帳戶衝業績三天，給5,000元紅包。三天後帳戶成了詐騙洗錢帳戶，害4名上班族被騙85萬元。",
@@ -124,10 +201,26 @@ const AGE_STORIES = [
     case18: {
       title: "🔴 如果發生在「18歲生日隔天」（已滿18歲）",
       body: "刑事部分直接以《刑法》幫助詐欺罪與《洗錢防制法》起訴，面臨公開審判、有期徒刑與罰金；民事部分因已滿18歲完全行為能力，85萬元債務全部記在小宇自己名下，未來開始工作領薪水還可能被強制扣薪三分之一！"
-    }
+    },
+    perspectives: [
+      { css: "role-youth", title: "當事人與家屬（情｜渴望友誼遭利用）", pillar: "情｜邊緣智能與義氣陷阱", text: "小宇長期被排擠，只因學長對他好就傻傻交出網銀密碼，根本不知道是在幫詐騙集團洗錢，清潔工父母也完全付不出85萬元。" },
+      { css: "role-victim", title: "4名被害上班族（理｜血汗積蓄歸零）", pillar: "理｜帳戶是詐騙關鍵", text: "沒有人頭帳戶，詐騙集團根本領不走我們的買房頭期款！滿18歲就是成年人，簽名交出提款卡密碼就要負起全部責任。" },
+      { css: "role-officer", title: "司法社工評估（矯｜避免入監更惡化）", pillar: "矯｜爭取緩刑與輔導", text: "小宇判斷力薄弱，若直接送進監獄恐被獄中幫派徹底吸收，建議審酌其受利用情節爭取緩刑、法治教育與穩定就業分期賠償。" },
+      { css: "role-prosecutor", title: "檢察官立場（法｜洗錢防制嚴格化）", pillar: "法｜阻斷人頭帳戶源頭", text: "洗錢防制法修法後已明文處罰無正當理由交付帳戶行為，滿18歲具完全刑事責任，必須依法起訴以遏止人頭帳戶氾濫。" }
+    ],
+    seedThreads: [
+      { id: "s3-t1", roleId: "troll", author: "反詐戰神", time: "19 分鐘前", text: "都2026年了還有人相信「借帳戶做業績給五千」？根本就是貪錢當詐騙幫兇，85萬給我賠到脫褲！#人頭帳戶 #洗錢", likes: 478, reposts: 132, anger: 185 },
+      { id: "s3-t2", roleId: "perpetrator", author: "小宇媽媽（泣訴）", time: "13 分鐘前", text: "我兒子從小就比較單純沒朋友，我們做清潔工一個月才賺三萬，85萬真的把我們全家壓垮了……", likes: 215, reposts: 41, anger: 120 },
+      { id: "s3-t3", roleId: "lawyer", author: "反詐宣導律師", time: "5 分鐘前", text: "滿18歲可以自己開戶，也是詐騙集團最愛鎖定的「新鮮人頭」！記住鐵律：任何人借存摺、提款卡、網銀密碼，100%都是詐騙！", likes: 730, reposts: 410, anger: 8 }
+    ],
+    seedLine: [
+      { id: "s3-l1", roleId: "passerby", author: "同學大明", time: "18:20", text: "剛滿18歲開戶真的超多人來問要不要借帳戶賺五千，還好我沒借，不然85萬要自己扛到30歲……" },
+      { id: "s3-l2", roleId: "victim", author: "表姊上班族", time: "18:22", text: "我同事之前就被騙過50萬，抓到的也是一個18歲剛開戶的學生，錢根本追不回來，真的很無奈。" }
+    ]
   },
   {
     id: "s4",
+    short: "故事04：民法18歲簽約風暴",
     tag: "故事 04｜2023 民法新制・簽名就要算數",
     title: "網紅直播推銷「0元分期」買高階手機與簽租約",
     scene: "小安在網路上被推銷員說服，沒看清密密麻麻的合約條款，就簽下了一紙總價6萬元的無卡分期合約，還順手幫朋友當了機車貸款的連帶保證人。事後發現利息高得嚇人，哭著跑回家求爸媽幫忙取消。",
@@ -138,8 +231,30 @@ const AGE_STORIES = [
     case18: {
       title: "🔴 如果發生在「18歲生日隔天」（民法完全行為能力人）",
       body: "自 2023 年起台灣民法成年降為 18 歲！滿18歲可以自己辦門號、開戶、租房、結婚，但同時「親筆簽名立刻完全生效」——爸媽再也沒有權利幫你取消合約！如果朋友繳不出機車貸款，債主可以直接合法向小安追討全部欠款。"
-    }
+    },
+    perspectives: [
+      { css: "role-youth", title: "18歲學生與家長（情｜缺乏金融常識）", pillar: "情｜剛成年就被話術套牢", text: "小安雖然滿18歲，但還在念書沒有穩定收入，業者專挑剛滿18歲的大一生推銷高利無卡分期，等於是合法坑殺社會新鮮人。" },
+      { css: "role-victim", title: "業者與債權方（理｜白紙黑字契約精神）", pillar: "理｜成年人須為簽名負責", text: "合約上金額與期數都寫得清清楚楚，買家已滿18歲具完全行為能力，如果簽完名後悔就能賴帳，整個商業交易秩序都會崩盤。" },
+      { css: "role-officer", title: "消保官觀點（矯｜檢視定型化契約）", pillar: "矯｜防範不當推銷與暴利", text: "若推銷過程涉及詐欺、脅迫或違反《消費者保護法》訪問交易七天猶豫期，仍可向消保官申訴解約，但「作保」風險極高務必三思。" },
+      { css: "role-prosecutor", title: "民法修法精神（法｜權責相符的新時代）", pillar: "法｜18歲享有自由與責任", text: "2023年下修民法成年至18歲，讓青年提早享有自主權，但也意味著學校與家庭必須在18歲前補齊理財與契約法治教育。" }
+    ],
+    seedThreads: [
+      { id: "s4-t1", roleId: "passerby", author: "大一生阿哲", time: "25 分鐘前", text: "天啊！我一直以為滿20歲才能自己簽分期跟當保人，原來2023年起18歲簽下去爸媽就救不了了？！太恐怖了吧！", likes: 689, reposts: 312, anger: 15 },
+      { id: "s4-t2", roleId: "troll", author: "理財毒舌王", time: "17 分鐘前", text: "都滿18歲還幫朋友當連帶保證人？「保」字拆開就是「人呆」啦！自己簽的名自己吞下去！", likes: 244, reposts: 45, anger: 96 },
+      { id: "s4-t3", roleId: "lawyer", author: "消保法小百科", time: "8 分鐘前", text: "滿18歲簽約前一定要看清三件事：總金額與利率、違約金條款、是否為連帶保證人！如果是路上被拉去推銷的「訪問交易」，記得7天內可書面解約。", likes: 810, reposts: 520, anger: 4 }
+    ],
+    seedLine: [
+      { id: "s4-l1", roleId: "perpetrator", author: "小安（焦急求救）", time: "16:05", text: "救命！我昨天剛滿18歲幫朋友簽機車保人，剛剛發現他根本沒在打工，我叫我爸去取消有用嗎？" },
+      { id: "s4-l2", roleId: "lawyer", author: "法律系表哥", time: "16:07", text: "沒用了！民法現在18歲就成年，你簽下去完全有效，爸媽不能幫你撤銷。趕快把合約拍照給我看有沒有解約條款！" }
+    ]
   }
+];
+
+const A18_POLL_OPTIONS = [
+  { id: "a1", label: "A. 支持 18 歲明確畫線，滿18歲就該承擔完全責任", desc: "法律需要清楚可預測的界線，滿18歲享有自由就該負責。" },
+  { id: "a2", label: "B. 應增加「18–20歲緩衝過渡機制」", desc: "剛滿18歲多數人還在學、社會經驗不足，宜搭配更多減刑或輔導彈性。" },
+  { id: "a3", label: "C. 重點不在降不降年齡，而在國高中先落實法治教育", desc: "很多18歲觸法是根本不知道紅線在哪，事前預防比事後懲罰更重要。" },
+  { id: "a4", label: "D. 視個案惡意程度決定，不能只看生日差一天", desc: "差一天命運大不同顯得僵化，法官應有更大個案裁量空間。" }
 ];
 
 const QUIZ_DATA = [
@@ -170,7 +285,21 @@ const QUIZ_DATA = [
 ];
 
 const storyModes = Object.fromEntries(AGE_STORIES.map((s) => [s.id, "17"]));
+let activeStoryId = "s1";
+let a18HearingMode = "grid";
+let a18SpeakerIdx = 0;
 const quizAnswers = {};
+let a18VotesByStory = JSON.parse(localStorage.getItem("age18_poll_votes_v1") || "{}");
+
+window.age18SocialSim = new SocialSimController("age18SocialSim", "age18SocialSimMount", "age18_social_v1");
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2400);
+}
 
 function renderStories() {
   const grid = document.getElementById("ageStoryGrid");
@@ -179,7 +308,10 @@ function renderStories() {
     const outcome = mode === "17" ? s.case17 : s.case18;
     return `
       <article class="age-story-card">
-        <span class="badge badge-brass" style="align-self:flex-start;">${s.tag}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-brass">${s.tag}</span>
+          <button class="btn btn-sm" onclick="selectActiveStory('${s.id}', true)">💬 帶入下方輿論討論</button>
+        </div>
         <h3>${s.title}</h3>
         <p style="font-size:0.9rem;color:var(--ink-secondary);line-height:1.72;">${s.scene}</p>
         <div class="age-compare-toggle">
@@ -198,6 +330,151 @@ function renderStories() {
 function setStoryMode(id, mode) {
   storyModes[id] = mode;
   renderStories();
+}
+
+function selectActiveStory(id, scroll = false) {
+  activeStoryId = id;
+  a18SpeakerIdx = 0;
+  renderStoryTopicTabs();
+  const s = AGE_STORIES.find((x) => x.id === id) || AGE_STORIES[0];
+  window.age18SocialSim.loadTopic({
+    topicKey: s.id,
+    topicTitle: `${s.short}｜${s.title}`,
+    hashtag: `#台灣18歲界線 #${s.short.split("：")[1]}`,
+    seedThreads: s.seedThreads,
+    seedLine: s.seedLine
+  });
+  renderA18Perspectives();
+  renderA18Poll();
+  if (scroll) {
+    document.getElementById("age18SocialSimMount").scrollIntoView({ behavior: "smooth" });
+  }
+}
+
+function renderStoryTopicTabs() {
+  document.getElementById("storyTopicTabs").innerHTML = AGE_STORIES.map((s) => `
+    <button class="btn btn-sm ${activeStoryId === s.id ? "btn-primary" : ""}" onclick="selectActiveStory('${s.id}')">${s.short}</button>
+  `).join("");
+}
+
+function setA18HearingMode(mode) {
+  a18HearingMode = mode;
+  document.getElementById("a18ModeGrid").classList.toggle("active", mode === "grid");
+  document.getElementById("a18ModeFocus").classList.toggle("active", mode === "focus");
+  renderA18Perspectives();
+}
+
+function renderA18Perspectives() {
+  const s = AGE_STORIES.find((x) => x.id === activeStoryId) || AGE_STORIES[0];
+  document.getElementById("age18BenchTitle").textContent = `⚖️ 模擬審判現場四方客觀立場：${s.title}`;
+  const area = document.getElementById("age18PerspectivesArea");
+
+  if (a18HearingMode === "focus") {
+    const r = s.perspectives[a18SpeakerIdx];
+    area.innerHTML = `
+      <div class="role-tabs">
+        ${s.perspectives.map((p, i) => `
+          <button class="btn btn-sm ${a18SpeakerIdx === i ? "btn-primary" : ""}" onclick="a18SpeakerIdx=${i};renderA18Perspectives()">
+            ${i + 1}. ${p.title.split("（")[0]}
+          </button>
+        `).join("")}
+      </div>
+      <div class="perspectives-grid focus-mode" style="margin-bottom:0;">
+        <div class="role-card ${r.css}">
+          <div class="role-card-head">
+            <h4>${r.title}</h4>
+            <span class="role-pillar">${r.pillar}</span>
+          </div>
+          <p>${r.text}</p>
+        </div>
+      </div>
+    `;
+  } else {
+    area.innerHTML = `
+      <div class="perspectives-grid" style="margin-bottom:0;">
+        ${s.perspectives.map((r) => `
+          <div class="role-card ${r.css}">
+            <div class="role-card-head">
+              <h4>${r.title}</h4>
+              <span class="role-pillar">${r.pillar}</span>
+            </div>
+            <p>${r.text}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+}
+
+function castA18Vote(optId) {
+  const st = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+  if (!st) {
+    openStudentGate(true);
+    return;
+  }
+  const list = a18VotesByStory[activeStoryId] || [];
+  const key = `${st.classCode}-${st.seat}-${st.name}`;
+  const idx = list.findIndex((v) => v.key === key);
+  const entry = { key, classCode: st.classCode, seat: st.seat, name: st.name, gender: st.gender, isTeacher: Boolean(st.isTeacher), optId };
+  if (idx >= 0) list[idx] = entry;
+  else list.push(entry);
+  a18VotesByStory[activeStoryId] = list;
+  localStorage.setItem("age18_poll_votes_v1", JSON.stringify(a18VotesByStory));
+  renderA18Poll();
+  showToast(`${st.name} 的立場磁鐵已貼上 18 歲思辨白板！`);
+}
+
+function clearA18Votes() {
+  const list = a18VotesByStory[activeStoryId] || [];
+  if (!list.length) return;
+  if (confirm("確定要清空本則故事的立場白板嗎？")) {
+    a18VotesByStory[activeStoryId] = [];
+    localStorage.setItem("age18_poll_votes_v1", JSON.stringify(a18VotesByStory));
+    renderA18Poll();
+  }
+}
+
+function renderA18Poll() {
+  const s = AGE_STORIES.find((x) => x.id === activeStoryId) || AGE_STORIES[0];
+  document.getElementById("age18PollSub").textContent = `目前白板故事：${s.short}｜${s.title}（實名投票，隨時可改票）`;
+  const list = a18VotesByStory[activeStoryId] || [];
+  const st = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
+  const myKey = st ? `${st.classCode}-${st.seat}-${st.name}` : "";
+  const myVote = list.find((v) => v.key === myKey);
+
+  document.getElementById("age18PollButtons").innerHTML = A18_POLL_OPTIONS.map((o) => `
+    <button class="verdict-btn ${myVote && myVote.optId === o.id ? "chosen" : ""}" onclick="castA18Vote('${o.id}')">
+      <div class="verdict-title">${o.label}</div>
+      <div class="verdict-meta"><span>${o.desc}</span></div>
+    </button>
+  `).join("");
+
+  document.getElementById("age18PollBoard").innerHTML = `
+    <div class="wb-columns" style="margin-bottom:0;">
+      ${A18_POLL_OPTIONS.map((o, i) => {
+        const voters = list.filter((v) => v.optId === o.id);
+        const colCls = ["wb-col-heavy", "wb-col-mid", "wb-col-free", "wb-col-light"][i];
+        return `
+          <div class="wb-col ${colCls}">
+            <div class="wb-col-head">
+              <span>${o.label.slice(0, 11)}…</span>
+              <span>${voters.length} 人</span>
+            </div>
+            <div class="magnet-list">
+              ${voters.length ? voters.map((v) => `
+                <div class="name-magnet ${v.isTeacher ? "magnet-teacher" : (v.gender === "男" ? "magnet-boy" : "magnet-girl")}">
+                  <div class="magnet-top">
+                    <span class="magnet-class">${v.isTeacher ? "師" : v.classCode + "-" + v.seat}</span>
+                    <span>${escapeSimHtml(v.name)}</span>
+                  </div>
+                </div>
+              `).join("") : `<span style="font-size:0.75rem;color:var(--ink-muted);">尚無人選此立場</span>`}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
 }
 
 function renderQuiz() {
@@ -265,9 +542,14 @@ function toggleFontSize() {
   }
 }
 
+function onStudentAuthChanged() {
+  renderA18Poll();
+}
+
 initPreferences();
 initStudentAuthGate();
 renderStories();
+selectActiveStory("s1");
 renderQuiz();
 </script>
 </body>
