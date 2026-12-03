@@ -2668,3 +2668,214 @@ body.gate-locked .site-footer {
   height: 16px;
   accent-color: var(--brass);
 }
+
+/* ==========================================================================
+   微型犯罪專區（日常輕微觸法）樣式
+   ========================================================================== */
+.cat-pill.cat-pill-micro {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, var(--amber-soft), var(--surface-elevated));
+  border-color: var(--amber-border);
+  border-left: 5px solid var(--amber);
+}
+
+.cat-pill.cat-pill-micro.active {
+  background: linear-gradient(135deg, var(--brass-soft), var(--amber-soft));
+  border-color: var(--brass);
+  border-left-color: var(--brass);
+}
+
+.cat-pill.cat-pill-micro .cat-bar-fill {
+  background: var(--amber);
+}
+
+.micro-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.micro-compare-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.micro-compare-card.card-sage { border-top: 4px solid var(--sage); }
+.micro-compare-card.card-amber { border-top: 4px solid var(--amber); }
+.micro-compare-card.card-crimson { border-top: 4px solid var(--crimson); }
+
+.micro-compare-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  line-height: 1.4;
+}
+
+.micro-compare-card p {
+  font-size: 0.85rem;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+
+.myth-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.myth-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.myth-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass);
+  box-shadow: var(--shadow-md);
+}
+
+.myth-card.revealed {
+  border-color: var(--crimson-border);
+  background: var(--surface-elevated);
+}
+
+.myth-quote {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 8px 0;
+  line-height: 1.5;
+}
+
+.myth-truth {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+  display: none;
+}
+
+.myth-card.revealed .myth-truth {
+  display: block;
+}
+
+.micro-quiz-box {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--navy);
+  border-radius: var(--radius-lg);
+  padding: 24px 26px;
+  margin-bottom: 28px;
+  box-shadow: var(--shadow-md);
+}
+
+.quiz-progress-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.quiz-scenario-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+
+.quiz-options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.quiz-opt-btn {
+  text-align: left;
+  padding: 13px 15px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quiz-opt-btn:hover:not(:disabled) {
+  border-color: var(--brass);
+  transform: translateY(-1px);
+}
+
+.quiz-opt-btn.opt-correct {
+  border-color: var(--sage);
+  background: var(--sage-soft);
+}
+
+.quiz-opt-btn.opt-wrong {
+  border-color: var(--crimson);
+  background: var(--crimson-soft);
+}
+
+.quiz-feedback {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-left: 5px solid var(--brass);
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 0.87rem;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.micro-case-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.micro-case-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.micro-case-card.active-topic {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass-soft), var(--shadow-md);
+}
+
+@media (max-width: 900px) {
+  .micro-compare-grid,
+  .quiz-options-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

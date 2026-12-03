@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>微型犯罪專區（日常輕微觸法）｜長億高中國中部法庭模擬審判工作台</title>
+  <meta name="description" content="專門探討國高中生最容易踩到的微型犯罪紅線：撿到東西不還、超商39元竊盜、群組開玩笑誹謗、無照偷騎車與滿18歲代收包裹，一次看懂少事法第29條、微罪不舉與民法第187條連帶賠償。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="gate-locked">
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
+      <div class="brand-seal" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="m20 20-3.5-3.5"/>
+          <path d="M11 8v4"/>
+          <circle cx="11" cy="14.5" r="0.5" fill="currentColor"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="neon-brand-title">長億高中國中部法庭模擬審判工作台</h1>
+        <p class="brand-sub-drama">微型犯罪專區｜日常輕微觸法與「微罪不舉」紅線實驗室</p>
+      </div>
+    </a>
+
+    <div class="toolbar">
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="登出並清除這台平板上我的登入與互動紀錄">🚪 登出清除我的紀錄</button>
+    </div>
+  </div>
+
+  <nav class="sub-nav" aria-label="主題導覽">
+    <div class="sub-nav-inner">
+      <div class="nav-tabs">
+        <a class="nav-tab" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab active" href="micro-crime.html">🔍 微型犯罪專區（日常輕微觸法）</a>
+        <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
+        <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（Threads／LINE 輿論法庭）</a>
+      </div>
+      <div id="studentStatusPill"></div>
+    </div>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- Hero 導讀 -->
+  <section class="hero-editorial">
+    <div class="hero-kicker">MICRO-CRIME &amp; DAILY LEGAL BOUNDARIES · 國中生最常誤踩的「以為沒什麼」紅線</div>
+    <h2>才 39 塊、撿到而已、開個玩笑、馬上刪掉——為什麼還是走進了警察局與少年法庭？</h2>
+    <p>
+      大多數青少年接觸司法的第一步，往往不是重大刑案，而是日常生活中「以為沒關係」的<strong>微型犯罪</strong>：
+      超商順手拿一條口香糖、走廊撿到藍牙耳機沒交出去、在班群貼同學醜照、偷騎家裡機車買宵夜，或幫網友代收一個小包裹。
+      在台灣法律中，<strong>「微罪」不代表「無罪」</strong>——許多看似微小的行為不僅已構成《刑法》罪責，更是<strong>非告訴乃論（公訴罪，賠錢也無法撤告）</strong>！
+    </p>
+  </section>
+
+  <!-- 台灣法制三層次機制比較 -->
+  <section aria-label="台灣微罪處理機制比較">
+    <div class="section-label" style="margin-bottom:10px;">一、台灣法律怎麼處理「微型犯罪」？（少年 vs 成年 vs 偽微罪地雷）</div>
+    <div class="micro-compare-grid">
+      <article class="micro-compare-card card-sage">
+        <span class="badge age-minor" style="align-self:flex-start;">12–17 歲｜少年事件處理法</span>
+        <h3>《少事法》第 29 條：不付審理／轉介輔導</h3>
+        <p>
+          少年調查官調查後，若認為情節輕微、犯後有悔意，少年法院得裁定<strong>「不付審理」</strong>，改為告誡、交付法定代理人嚴加管教或轉介社福輔導。
+          就算進入審理裁定訓誡或保護管束，執行完畢滿 3 年依第 83 條之 1 <strong>塗銷紀錄</strong>；但父母仍須依《民法》第 187 條負連帶賠償。
+        </p>
+      </article>
+
+      <article class="micro-compare-card card-amber">
+        <span class="badge badge-brass" style="align-self:flex-start;">滿 18 歲｜刑事訴訟法 &amp; 刑法</span>
+        <h3>《刑訴法》第 253 條「微罪不舉」／免刑</h3>
+        <p>
+          滿 18 歲適用一般《刑法》。對於最重本刑 3 年以下輕罪，或普通竊盜（第 320 條）、侵占（第 335 條）等《刑法》第 61 條列舉之罪，檢察官得考量情節輕微、態度良好而為<strong>職權不起訴（微罪不舉）</strong>或緩起訴；但仍須經過做筆錄、開偵查庭與被害人和解！
+        </p>
+      </article>
+
+      <article class="micro-compare-card card-crimson">
+        <span class="badge age-adult" style="align-self:flex-start;">⚠️ 高風險誤區｜公訴罪與偽微罪</span>
+        <h3>「金額很少」≠ 微罪不舉！</h3>
+        <p>
+          ① <strong>竊盜、侵占遺失物、違法刷卡</strong>皆屬非告訴乃論（公訴罪），店家就算收下賠償也無法撤告。<br/>
+          ② <strong>幫網友代收包裹（取簿手）、結夥三人偷東西、轉傳兒少私密照</strong>，法定刑高且危害重大，<strong>完全不適用微罪不舉或免刑</strong>！
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 5 大迷思破解（點擊翻牌） -->
+  <section aria-label="國中生五大微型犯罪迷思">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+      <div>
+        <div class="section-label">二、國中生最常說的 5 句危險藉口（點擊卡片翻開法律真相）</div>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="toggleAllMyths()">👁️ 全部展開／收合</button>
+    </div>
+    <div class="myth-grid" id="mythGrid"></div>
+  </section>
+
+  <!-- 8 題日常紅線快篩測驗 -->
+  <section class="micro-quiz-box" aria-label="日常紅線快篩測驗">
+    <div class="quiz-progress-row">
+      <div>
+        <h2 style="font-family:var(--font-serif);font-size:1.28rem;">🧪 日常生活紅線快篩測驗（共 8 題）</h2>
+        <p style="font-size:0.84rem;color:var(--ink-muted);">判斷以下國高中日常情境：只是校規道德問題？可爭取微罪輔導？還是明確觸犯公訴／重罪紅線？</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="badge badge-brass" id="quizScoreBadge">目前得分：0 / 8</span>
+        <button type="button" class="btn btn-sm" onclick="resetMicroQuiz()">↺ 重新測驗</button>
+      </div>
+    </div>
+
+    <div id="quizMount"></div>
+  </section>
+
+  <!-- 5 大微型犯罪仿真卷宗 -->
+  <section aria-label="第11類微型犯罪仿真卷宗">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+      <div>
+        <div class="section-label">三、第 11 類《微型犯罪》仿真案件卷宗（案號 11-1 ～ 11-5）</div>
+        <h2 style="font-family:var(--font-serif);font-size:1.3rem;">點擊任一案件切換下方輿論現場，或帶入主工作台進行男女合議庭審判</h2>
+      </div>
+      <a href="index.html?case=11-1" class="btn btn-primary" style="text-decoration:none;">⚖️ 前往主工作台審理 11-1</a>
+    </div>
+
+    <div class="micro-case-grid" id="microCaseGrid"></div>
+  </section>
+
+  <!-- 5 大角色扮演 × Threads／LINE 社群輿論模擬現場 -->
+  <section id="microSocialSimMount" style="margin-bottom:28px;" aria-label="微型犯罪社群輿論模擬現場"></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="site-footer">
+  長億高中國中部法治教育互動工作台｜微型犯罪專區 · 支援 301–312 實名報到與課堂投影模式
+</footer>
+
+<script src="data.js"></script>
+<script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
+<script src="students-auth.js"></script>
+<script src="social-sim.js"></script>
+<script>
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function initPreferences() {
+  const t = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeToggleBtn").textContent = t === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+  showToast(next === "dark" ? "已切換為深色投影模式" : "已切換為明亮法典模式");
+}
+
+function toggleFontSize() {
+  const isL = document.documentElement.getAttribute("data-font") === "large";
+  if (isL) {
+    document.documentElement.removeAttribute("data-font");
+    localStorage.setItem("youth_court_font", "normal");
+    document.getElementById("fontToggleBtn").textContent = "A+";
+  } else {
+    document.documentElement.setAttribute("data-font", "large");
+    localStorage.setItem("youth_court_font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+
+/* ==========================================================================
+   1. 五大微型犯罪迷思翻牌卡
+   ========================================================================== */
+const MYTHS_DATA = [
+  {
+    id: "m1",
+    tag: "迷思 1｜金額迷思",
+    quote: "「才偷 39 元口香糖而已，賠 1,000 元給店長撤告不就好了？」",
+    law: "《刑法》第320條（普通竊盜罪）＋《少事法》第29條",
+    truth: "錯誤！《刑法》竊盜罪沒有金額下限，偷 39 元也是竊盜，且屬於「非告訴乃論（公訴罪）」，店家收錢和解也無權撤告。未成年人雖有機會依《少事法》第29條不付審理，但仍須做筆錄、通知父母並進入少年法院審查。",
+    caseId: "11-2"
+  },
+  {
+    id: "m2",
+    tag: "迷思 2｜拾得物迷思",
+    quote: "「這耳機是我自己在地上一眼看到的，又不是我去翻書包偷的！」",
+    law: "《刑法》第337條（侵占遺失物罪）＋《民法》第803條",
+    truth: "錯誤！撿到別人遺失的東西卻不送交師長、失物招領處或警察局，反而帶回家配對使用，就構成《刑法》第337條「侵占遺失物罪」（同樣是公訴罪！）。現在耳機、手機都有定位功能，一配對就立刻曝光。",
+    caseId: "11-1"
+  },
+  {
+    id: "m3",
+    tag: "迷思 3｜刪文迷思",
+    quote: "「我在班群跟摯友限動開玩笑罵他是小偷，20分鐘後我就收回刪掉了啊！」",
+    law: "《刑法》第310條第2項（加重誹謗）＋第309條（公然侮辱）",
+    truth: "錯誤！訊息一旦發送到多人群組或限時動態，犯罪就已經「既遂」；20 分鐘內早已被人截圖轉傳。事後刪文只能作為犯後態度的量刑考量，無法消滅毀損名譽的刑事責任與父母依《民法》第187條的連帶慰撫金賠償。",
+    caseId: "11-3"
+  },
+  {
+    id: "m4",
+    tag: "迷思 4｜借騎迷思",
+    quote: "「偷拿爸爸備用鑰匙騎車出去 15 分鐘買宵夜，天亮前停回來不算偷吧？」",
+    law: "《道交條例》第21條（無照駕駛）＋《刑法》第284條（過失傷害）",
+    truth: "危險！暫時借騎家人機車雖可能不成立普通竊盜（使用竊盜），但無照駕駛直接重罰並吊扣牌照、父母連帶受罰；一旦半夜視線不良擦撞路人，馬上背負《刑法》過失傷害與十幾萬甚至上百萬元的民事賠償！",
+    caseId: "11-4"
+  },
+  {
+    id: "m5",
+    tag: "迷思 5｜微罪不舉迷思",
+    quote: "「滿 18 歲幫網友代收一個超商包裹只賺 500 元，算微罪不舉吧？」",
+    law: "《刑法》第339條（幫助詐欺）＋《洗錢防制法》第22條",
+    truth: "大錯特錯！許多剛滿 18 歲的年輕人以為報酬少就是「微罪」，其實幫人領包裹轉寄金融卡／存摺（取簿手）涉犯幫助詐欺與洗錢防制法，完全不在《刑訴法》第253條或《刑法》第61條微罪免刑範圍內，極可能判刑並賠數十萬元！",
+    caseId: "11-5"
+  }
+];
+
+let revealedMyths = new Set();
+
+function renderMyths() {
+  const grid = document.getElementById("mythGrid");
+  grid.innerHTML = MYTHS_DATA.map((m) => {
+    const open = revealedMyths.has(m.id);
+    return `
+      <article class="myth-card ${open ? "revealed" : ""}" onclick="toggleMyth('${m.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span class="badge badge-brass">${m.tag}</span>
+          <span style="font-size:0.75rem;color:var(--ink-muted);font-weight:700;">${open ? "▲ 收合真相" : "▼ 點擊破除迷思"}</span>
+        </div>
+        <div class="myth-quote">${m.quote}</div>
+        <div class="myth-truth">
+          <div style="font-weight:800;color:var(--crimson);margin-bottom:4px;">⚖️ ${m.law}</div>
+          <p>${m.truth}</p>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;" onclick="event.stopPropagation()">
+            <button type="button" class="btn btn-sm btn-primary" onclick="focusMicroCase('${m.caseId}')">看對應案號 ${m.caseId}</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function toggleMyth(id) {
+  if (revealedMyths.has(id)) revealedMyths.delete(id);
+  else revealedMyths.add(id);
+  renderMyths();
+}
+
+function toggleAllMyths() {
+  if (revealedMyths.size === MYTHS_DATA.length) {
+    revealedMyths.clear();
+  } else {
+    MYTHS_DATA.forEach((m) => revealedMyths.add(m.id));
+  }
+  renderMyths();
+}
+
+/* ==========================================================================
+   2. 日常紅線快篩測驗（8 題）
+   ========================================================================== */
+const QUIZ_QUESTIONS = [
+  {
+    q: "下課在走廊撿到同學掉的 AirPods 充電盒（約 4,500 元），帶回家配對自己的手機聽音樂 3 天沒交給學務處。",
+    answer: "micro",
+    explain: "構成《刑法》第 337 條「侵占遺失物罪」（非告訴乃論公訴罪！）。雖屬初犯微罪，少年法院常依《少事法》第 29 條裁定不付審理、告誡或轉介輔導，但仍會通知家長並留下調查程序經歷。",
+    relatedCase: "11-1"
+  },
+  {
+    q: "和同學去超商，在起哄下順手塞一條 39 元口香糖進口袋沒結帳；店長報警後，家長立刻掏 1,000 元希望撤告。",
+    answer: "micro",
+    explain: "構成《刑法》第 320 條普通竊盜罪！竊盜沒有金額下限，且是公訴罪「無法撤告」。幸好未成年初犯且金額微小，極有機會適用《少事法》第 29 條不付審理與轉介輔導。",
+    relatedCase: "11-2"
+  },
+  {
+    q: "同學去上廁所沒鎖手機螢幕，你好奇拿起來滑了兩下他的 IG 私訊就放回桌上（沒拍照、沒外流、沒改密碼）。",
+    answer: "moral",
+    explain: "通常尚未構成《刑法》第 358 條妨害電腦使用罪（未輸入他人帳號密碼或破解保護措施），但嚴重違反校園規定與侵害《民法》第 195 條隱私權，仍可能面臨校規處分與人際信任破裂！",
+    relatedCase: null
+  },
+  {
+    q: "在 30 多人的班級 LINE 群組張貼同學睡覺醜照，寫「班上小偷就是他」，20 分鐘後自行收回訊息，但已被截圖。",
+    answer: "micro",
+    explain: "發出瞬間即構成《刑法》第 310 條第 2 項加重誹謗與第 309 條公然侮辱罪！事後收回無法消滅已發生的侵權事實，少年法院常命修復式公開澄清道歉，父母須依《民法》第 187 條連帶賠償慰撫金。",
+    relatedCase: "11-3"
+  },
+  {
+    q: "未經同意偷偷拿同學的悠遊卡／學生證，到學校福利社或超商感應買了一瓶 35 元麥香紅茶。",
+    answer: "crime",
+    explain: "⚠️ 明確公訴重罪紅線！拿別人卡片去機器感應消費，不僅觸犯竊盜，更觸犯《刑法》第 339 條之 2「違法由自動付款設備取得他人之物罪」（3 年以下有期徒刑，公訴罪），不適用《刑法》第 61 條微罪免刑！",
+    relatedCase: null
+  },
+  {
+    q: "滿 18 歲打工族幫 IG 網友到超商「代收包裹再轉寄」賺 500 元跑腿費，裡面竟是被害人被騙寄出的金融卡。",
+    answer: "crime",
+    explain: "⚠️ 踩中「偽微罪」地雷！剛滿 18 歲已具完全刑事責任能力；擔任取簿手涉及幫助詐欺（5 年以下）與《洗錢防制法》收集帳戶罪（3 年以下），完全不能「微罪不舉」，還可能背上數十萬連帶賠償！",
+    relatedCase: "11-5"
+  },
+  {
+    q: "在教學大樓走廊覺得無聊，伸手打破消防警鈴玻璃並按下緊急警報，害全校緊急疏散。",
+    answer: "micro",
+    explain: "除了《刑法》第 354 條毀損器物罪（需賠償修繕費），無故撥打或啟動火警警鈴還違反《社會秩序維護法》第 68 條／《消防法》罰鍰規定；若造成師生推擠受傷，更會涉及過失傷害責任！",
+    relatedCase: null
+  },
+  {
+    q: "16 歲半夜趁父母睡覺偷拿備用鑰匙，無照騎爸爸機車載同學買鹽酥雞，返程擦撞清潔阿姨造成鎖骨骨折。",
+    answer: "crime",
+    explain: "⚠️ 無照駕駛重罰＋《刑法》第 284 條過失傷害！就算「天亮前停回來」不算普通竊盜，但撞傷人造成醫療與停工損失逾 15 萬元，少年須接受保護管束，父母則須依《民法》第 187 條與道交條例連帶扛責。",
+    relatedCase: "11-4"
+  }
+];
+
+const QUIZ_OPTIONS = [
+  { key: "moral", title: "🟢 道德／校規層次", desc: "不當行為但通常尚未構成刑事犯罪" },
+  { key: "micro", title: "🟡 微型觸法（可爭取輔導／微罪）", desc: "已觸法，可評估少事法第29條或微罪不舉" },
+  { key: "crime", title: "🔴 刑事公訴／重罪紅線", desc: "無法撤告或根本不適用微罪免刑" }
+];
+
+let quizIdx = 0;
+let quizAnswers = {}; // idx -> chosen key
+
+function renderQuiz() {
+  const mount = document.getElementById("quizMount");
+  const scoreBadge = document.getElementById("quizScoreBadge");
+  const correctCount = QUIZ_QUESTIONS.filter((item, i) => quizAnswers[i] === item.answer).length;
+  const answeredCount = Object.keys(quizAnswers).length;
+  scoreBadge.textContent = `目前得分：${correctCount} / ${QUIZ_QUESTIONS.length}（已作答 ${answeredCount} 題）`;
+
+  const q = QUIZ_QUESTIONS[quizIdx];
+  const chosen = quizAnswers[quizIdx];
+  const isAnswered = Boolean(chosen);
+  const isCorrect = chosen === q.answer;
+
+  mount.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <span style="font-family:var(--font-mono);font-size:0.82rem;font-weight:800;color:var(--navy);">第 ${quizIdx + 1} / ${QUIZ_QUESTIONS.length} 題</span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        ${QUIZ_QUESTIONS.map((_, i) => {
+          const a = quizAnswers[i];
+          let bg = "var(--bg-subtle)", col = "var(--ink-secondary)", bdr = "var(--border)";
+          if (i === quizIdx) { bdr = "var(--brass)"; }
+          if (a) {
+            const ok = a === QUIZ_QUESTIONS[i].answer;
+            bg = ok ? "var(--sage-soft)" : "var(--crimson-soft)";
+            col = ok ? "var(--sage)" : "var(--crimson)";
+          }
+          return `<button type="button" onclick="jumpQuiz(${i})" style="width:28px;height:28px;border-radius:7px;border:2px solid ${bdr};background:${bg};color:${col};font-weight:800;cursor:pointer;">${i + 1}</button>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <div class="quiz-scenario-card">
+      <div style="font-size:0.76rem;font-weight:800;color:var(--brass);margin-bottom:4px;">情境模擬</div>
+      <div style="font-size:1.05rem;font-weight:700;line-height:1.6;">${escapeHtml(q.q)}</div>
+    </div>
+
+    <div class="quiz-options-grid">
+      ${QUIZ_OPTIONS.map((opt) => {
+        let cls = "";
+        if (isAnswered) {
+          if (opt.key === q.answer) cls = "opt-correct";
+          else if (opt.key === chosen) cls = "opt-wrong";
+        }
+        return `
+          <button type="button" class="quiz-opt-btn ${cls}" ${isAnswered ? "disabled" : ""} onclick="answerQuiz('${opt.key}')">
+            <strong style="font-size:0.9rem;">${opt.title}</strong>
+            <span style="font-size:0.78rem;color:var(--ink-muted);">${opt.desc}</span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+
+    ${isAnswered ? `
+      <div class="quiz-feedback">
+        <div style="font-weight:800;margin-bottom:4px;color:${isCorrect ? "var(--sage)" : "var(--crimson)"};">
+          ${isCorrect ? "✅ 判斷正確！" : "❌ 再想一下！正確判斷為：「" + QUIZ_OPTIONS.find((o) => o.key === q.answer).title + "」"}
+        </div>
+        <div>${escapeHtml(q.explain)}</div>
+        ${q.relatedCase ? `
+          <div style="margin-top:8px;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="focusMicroCase('${q.relatedCase}')">查看對應案號 ${q.relatedCase} 卷宗 ↓</button>
+          </div>
+        ` : ""}
+      </div>
+    ` : ""}
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;">
+      <button type="button" class="btn btn-sm" ${quizIdx === 0 ? "disabled" : ""} onclick="jumpQuiz(${quizIdx - 1})">◀ 上一題</button>
+      ${quizIdx < QUIZ_QUESTIONS.length - 1
+        ? `<button type="button" class="btn btn-sm btn-primary" onclick="jumpQuiz(${quizIdx + 1})">下一題 ▶</button>`
+        : `<span style="font-size:0.84rem;font-weight:700;color:var(--brass);">完成全部 ${QUIZ_QUESTIONS.length} 題！總答對 ${correctCount} 題</span>`
+      }
+    </div>
+  `;
+}
+
+function answerQuiz(key) {
+  if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("參與紅線快篩測驗")) return;
+  quizAnswers[quizIdx] = key;
+  renderQuiz();
+}
+
+function jumpQuiz(idx) {
+  quizIdx = Math.max(0, Math.min(QUIZ_QUESTIONS.length - 1, idx));
+  renderQuiz();
+}
+
+function resetMicroQuiz() {
+  quizAnswers = {};
+  quizIdx = 0;
+  renderQuiz();
+  showToast("已重置 8 題紅線快篩測驗");
+}
+
+/* ==========================================================================
+   3. 第 11 類微型犯罪 5 大案例 + Threads／LINE 社群模擬器連動
+   ========================================================================== */
+const MICRO_CASES = (typeof CASES_DATA !== "undefined")
+  ? CASES_DATA.filter((c) => c.catId === 11)
+  : [];
+
+let activeMicroCaseId = MICRO_CASES.length ? MICRO_CASES[0].id : "11-1";
+
+window.microSocialSim = typeof SocialSimController === "function"
+  ? new SocialSimController("microSocialSim", "microSocialSimMount", "youth_court_social_v1")
+  : null;
+
+function renderMicroCases() {
+  const grid = document.getElementById("microCaseGrid");
+  grid.innerHTML = MICRO_CASES.map((c) => {
+    const law = typeof getCaseLawDetail === "function" ? getCaseLawDetail(c.id) : null;
+    const isActive = c.id === activeMicroCaseId;
+    const snippet = c.fact.replace(/【[^】]+】/g, "").trim().slice(0, 130) + "……";
+    return `
+      <article class="micro-case-card ${isActive ? "active-topic" : ""}" id="micro-card-${c.id}">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <span class="badge badge-brass">案號 ${c.id}｜${c.rank}</span>
+            <span class="badge ${c.isAdult ? "age-adult" : "age-minor"}">${c.age}歲（${c.isAdult ? "滿18歲成年" : "少事法保護"}）</span>
+          </div>
+          <h3 style="font-family:var(--font-serif);font-size:1.08rem;line-height:1.45;margin-bottom:8px;">${escapeHtml(c.title)}</h3>
+          <div style="font-size:0.79rem;font-weight:700;color:var(--navy);margin-bottom:8px;">${escapeHtml(c.lawTag)}</div>
+          <p style="font-size:0.84rem;color:var(--ink-secondary);line-height:1.65;margin-bottom:10px;">${escapeHtml(snippet)}</p>
+          ${law ? `
+            <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:0.79rem;line-height:1.6;">
+              <div><strong style="color:var(--navy);">📘 少事法／刑法：</strong>${escapeHtml(c.isAdult ? law.adultStandard : law.minorStandard)}</div>
+            </div>
+          ` : ""}
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-sm ${isActive ? "btn-sage" : ""}" onclick="selectMicroSocialCase('${c.id}')">
+            ${isActive ? "💬 正在下方討論此案" : "💬 帶入下方 Threads／LINE 討論"}
+          </button>
+          <a href="index.html?case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-primary" style="text-decoration:none;">
+            ⚖️ 進入主工作台開庭審理
+          </a>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function selectMicroSocialCase(caseId) {
+  activeMicroCaseId = caseId;
+  renderMicroCases();
+  syncMicroSocialSim();
+  const mount = document.getElementById("microSocialSimMount");
+  if (mount) mount.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function focusMicroCase(caseId) {
+  activeMicroCaseId = caseId;
+  renderMicroCases();
+  syncMicroSocialSim();
+  const card = document.getElementById(`micro-card-${caseId}`);
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function syncMicroSocialSim() {
+  if (!window.microSocialSim) return;
+  const c = MICRO_CASES.find((item) => item.id === activeMicroCaseId) || MICRO_CASES[0];
+  if (!c) return;
+  const seeds = buildCaseSocialSeeds(c);
+  window.microSocialSim.loadTopic({
+    topicKey: c.id,
+    topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
+    hashtag: `#微型犯罪 #案號${c.id} #微罪不舉迷思`,
+    seedThreads: seeds.threads,
+    seedLine: seeds.line
+  });
+}
+
+function onStudentAuthChanged() {
+  if (window.microSocialSim) window.microSocialSim.render();
+}
+
+window.addEventListener("storage", (e) => {
+  if (e.key && e.key.startsWith("youth_court_social_v1")) {
+    syncMicroSocialSim();
+  }
+});
+
+initPreferences();
+if (typeof initStudentAuthGate === "function") {
+  initStudentAuthGate();
+}
+renderMyths();
+renderQuiz();
+renderMicroCases();
+syncMicroSocialSim();
+</script>
+</body>
+</html>

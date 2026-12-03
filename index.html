@@ -46,6 +46,7 @@
     <div class="sub-nav-inner">
       <div class="nav-tabs">
         <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab" href="micro-crime.html">🔍 微型犯罪專區（日常輕微觸法）</a>
         <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
         <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
@@ -88,10 +89,10 @@
     </div>
   </section>
 
-  <!-- 十大犯罪類型、年齡邊界與關鍵字檢索 -->
+  <!-- 十大犯罪類型、微型犯罪、年齡邊界與關鍵字檢索 -->
   <section class="filter-section" aria-label="案類與年齡篩選">
     <div class="filter-header">
-      <h2 class="filter-title">台灣前十大未成年犯罪類型（點擊切換案類）</h2>
+      <h2 class="filter-title">台灣前十大未成年犯罪類型 ＋ 微型犯罪專區（點擊切換案類）</h2>
       <div class="filter-controls">
         <input
           type="search"
@@ -102,9 +103,9 @@
           aria-label="搜尋案例"
         />
         <div class="segmented" role="group" aria-label="年齡邊界篩選">
-          <button onclick="filterAge('all')" id="age-all" class="active">全部 (30案)</button>
-          <button onclick="filterAge('minor')" id="age-minor">15–17歲 少事法 (26)</button>
-          <button onclick="filterAge('adult')" id="age-adult">18歲成年邊界 (4)</button>
+          <button onclick="filterAge('all')" id="age-all" class="active">全部 (35案)</button>
+          <button onclick="filterAge('minor')" id="age-minor">14–17歲 少事法 (30)</button>
+          <button onclick="filterAge('adult')" id="age-adult">18歲成年邊界 (5)</button>
         </div>
       </div>
     </div>
@@ -284,7 +285,7 @@
     <div style="background:var(--sage-soft);border:1px solid var(--sage-border);border-radius:10px;padding:12px 15px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
       <div>
         <div style="font-weight:800;color:var(--sage);font-size:0.92rem;">🌐 開放學生「自由瀏覽」選項開關</div>
-        <div style="font-size:0.79rem;color:var(--ink-secondary);">打開後，學生須點擊左上角圖示回首頁或重新整理首頁，才會看到「自由瀏覽全部 30 案」的開關。</div>
+        <div style="font-size:0.79rem;color:var(--ink-secondary);">打開後，學生須點擊左上角圖示回首頁或重新整理首頁，才會看到「自由瀏覽全部 35 案」的開關。</div>
       </div>
       <label class="free-browse-switch">
         <input type="checkbox" id="teacherFreeBrowseToggle" />
