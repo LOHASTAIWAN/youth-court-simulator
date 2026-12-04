@@ -1357,7 +1357,7 @@ function exportAllVerdicts() {
   });
 }
 
-// 5 大角色扮演 × Threads／LINE 社群輿論模擬器（動態跟隨目前審理案件）
+// 5 大角色扮演 × Threads 社群輿論模擬器（動態跟隨目前審理案件）
 let lastSocialCaseId = "";
 window.caseSocialSim = typeof SocialSimController === "function"
   ? new SocialSimController("caseSocialSim", "caseSocialSimMount", "youth_court_social_v1")
@@ -1374,8 +1374,7 @@ function syncCaseSocialSim(force = false) {
     topicKey: c.id,
     topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
     hashtag: `#${shortCat} #案號${c.id} #少年法庭模擬審判`,
-    seedThreads: seeds.threads,
-    seedLine: seeds.line
+    seedThreads: seeds.threads
   });
 }
 
@@ -1595,3 +1594,97 @@ renderBench();
 renderWhiteboardSection();
 renderClassSummary();
 syncCaseSocialSim(true);
+
+/* ==========================================================================
+   右側獨立抽屜：20個生活化微型犯罪 × 心理學與社會邊界感實例
+   ========================================================================== */
+let microDrawerCat = "all";
+const microDrawerOpenIds = new Set(["01"]);
+
+function openMicroBoundaryDrawer() {
+  const el = document.getElementById("microBoundaryDrawer");
+  if (!el) return;
+  el.classList.add("open");
+  renderMicroBoundaryDrawer();
+}
+
+function closeMicroBoundaryDrawer() {
+  const el = document.getElementById("microBoundaryDrawer");
+  if (el) el.classList.remove("open");
+}
+
+function setMicroDrawerFilter(cat) {
+  microDrawerCat = cat;
+  renderMicroBoundaryDrawer();
+}
+
+function toggleMicroDrawerItem(id) {
+  if (microDrawerOpenIds.has(id)) microDrawerOpenIds.delete(id);
+  else microDrawerOpenIds.add(id);
+  renderMicroBoundaryDrawer();
+}
+
+function renderMicroBoundaryDrawer() {
+  if (typeof MICRO_CRIMES_20 === "undefined") return;
+  const filterWrap = document.getElementById("microDrawerFilters");
+  const listEl = document.getElementById("microDrawerList");
+  const searchEl = document.getElementById("microDrawerSearch");
+  if (!filterWrap || !listEl) return;
+
+  const cats = [
+    { id: "all", label: "全部 (20)" },
+    { id: "material", label: "物質邊界" },
+    { id: "order", label: "身體秩序" },
+    { id: "digital", label: "數位隱私" },
+    { id: "traffic", label: "交通紅線" },
+    { id: "trap", label: "打工責任" }
+  ];
+  filterWrap.innerHTML = cats.map((c) => `
+    <button type="button" class="micro20-filter-btn ${microDrawerCat === c.id ? "active" : ""}" onclick="setMicroDrawerFilter('${c.id}')">${c.label}</button>
+  `).join("");
+
+  const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+  const items = MICRO_CRIMES_20.filter((item) => {
+    if (microDrawerCat !== "all" && item.cat !== microDrawerCat) return false;
+    if (!q) return true;
+    return (
+      item.id.includes(q) ||
+      item.title.toLowerCase().includes(q) ||
+      item.os.toLowerCase().includes(q) ||
+      item.boundaryTag.toLowerCase().includes(q) ||
+      item.law.toLowerCase().includes(q)
+    );
+  });
+
+  if (!items.length) {
+    listEl.innerHTML = `<div class="empty-state" style="padding:20px;">查無符合的微型犯罪項目</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items.map((item) => {
+    const isOpen = microDrawerOpenIds.has(item.id);
+    return `
+      <div class="micro20-item ${isOpen ? "open" : ""}" onclick="toggleMicroDrawerItem('${item.id}')">
+        <div class="micro20-head">
+          <span class="micro20-num">${item.id}</span>
+          <div class="micro20-title">${escapeHtml(item.title)}</div>
+          <span style="font-size:0.74rem;color:var(--ink-muted);">${isOpen ? "▲" : "▼"}</span>
+        </div>
+        <div class="micro20-meta">
+          <span class="micro20-tag">${escapeHtml(item.boundaryTag)}</span>
+          ${item.isPublic ? `<span class="micro20-tag tag-public">公訴罪（不能撤告）</span>` : `<span class="micro20-tag">${escapeHtml(item.catLabel)}</span>`}
+        </div>
+        <div class="micro20-detail">
+          <div style="color:var(--ink);font-weight:700;margin-bottom:4px;">💭 學生內心 OS：${escapeHtml(item.os)}</div>
+          <div style="margin-bottom:4px;"><strong style="color:var(--navy);">🧭 邊界對照：</strong>${escapeHtml(item.boundaryNote)}</div>
+          <div style="margin-bottom:4px;"><strong style="color:var(--crimson);">⚖️ 法條定性：</strong>${escapeHtml(item.law)}</div>
+          <div><strong style="color:var(--brass);">📌 踩線代價：</strong>${escapeHtml(item.consequence)}</div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeMicroBoundaryDrawer();
+});

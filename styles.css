@@ -2161,7 +2161,7 @@ body.gate-locked {
 }
 
 /* ==========================================================================
-   The World Between Us Page (between-us.html) — Threads & LINE Simulators
+   The World Between Us Page (between-us.html) — Threads Simulator
    ========================================================================== */
 .drama-meta-grid {
   display: grid;
@@ -2319,76 +2319,6 @@ body.gate-locked {
 .thread-act-btn:hover {
   background: var(--bg-subtle);
   color: var(--ink);
-}
-
-/* LINE Chatroom Style */
-.line-room {
-  background: #8cabd9;
-  padding: 18px 16px;
-  min-height: 420px;
-  max-height: 560px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-[data-theme="dark"] .line-room {
-  background: #1a2736;
-}
-
-.line-msg-row {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  max-width: 86%;
-}
-
-.line-msg-row.mine {
-  align-self: flex-end;
-  flex-direction: row-reverse;
-}
-
-.line-bubble-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.line-sender {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #17202a;
-}
-
-[data-theme="dark"] .line-sender {
-  color: #cfd6de;
-}
-
-.line-bubble {
-  background: #ffffff;
-  color: #17202a;
-  padding: 9px 13px;
-  border-radius: 14px;
-  font-size: 0.88rem;
-  line-height: 1.6;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-.line-msg-row.mine .line-bubble {
-  background: #8ce667;
-  color: #112211;
-}
-
-.line-meta {
-  font-size: 0.68rem;
-  color: rgba(23, 32, 42, 0.72);
-  align-self: flex-end;
-  white-space: nowrap;
-}
-
-[data-theme="dark"] .line-meta {
-  color: #93a1b0;
 }
 
 .composer-box {
@@ -2878,4 +2808,214 @@ body.gate-locked .site-footer {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   微型犯罪專區：左主右副雙欄（避免擁擠，20項紅線與邊界感獨立置於右側）
+   ========================================================================== */
+.container-wide {
+  max-width: 1580px;
+}
+
+.micro-layout-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 24px;
+  align-items: start;
+}
+
+.micro-main-col {
+  min-width: 0;
+}
+
+.micro-right-panel {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-top: 5px solid var(--amber);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-md);
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.boundary-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.boundary-pillar-box {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.82rem;
+  line-height: 1.58;
+}
+
+.boundary-pillar-box strong {
+  display: block;
+  font-size: 0.88rem;
+  margin-bottom: 4px;
+  color: var(--navy);
+}
+
+.micro20-scroll {
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.micro20-item {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  padding: 11px 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.micro20-item:hover {
+  border-color: var(--brass);
+}
+
+.micro20-item.open {
+  background: var(--surface);
+  border-color: var(--brass);
+  box-shadow: var(--shadow-sm);
+}
+
+.micro20-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.micro20-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: var(--navy);
+  color: #ffffff;
+  padding: 2px 6px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.micro20-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.45;
+  flex: 1;
+}
+
+.micro20-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.micro20-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+.micro20-tag.tag-public {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+}
+
+.micro20-detail {
+  display: none;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border-strong);
+  font-size: 0.79rem;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.micro20-item.open .micro20-detail {
+  display: block;
+}
+
+.micro20-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.micro20-filter-btn {
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.micro20-filter-btn.active {
+  background: var(--brass);
+  border-color: var(--brass);
+  color: #ffffff;
+}
+
+/* 右側獨立滑出面板（供主工作台 index.html 不擠壓審判席使用） */
+.right-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 21, 28, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 420;
+  display: none;
+  justify-content: flex-end;
+}
+
+.right-drawer-backdrop.open {
+  display: flex;
+}
+
+.right-drawer-panel {
+  width: min(490px, 94vw);
+  height: 100vh;
+  background: var(--surface);
+  border-left: 4px solid var(--amber);
+  box-shadow: var(--shadow-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+
+@media (max-width: 1180px) {
+  .micro-layout-split {
+    grid-template-columns: 1fr;
+  }
+  .micro-right-panel {
+    position: static;
+    max-height: none;
+  }
+  .boundary-pillars-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 

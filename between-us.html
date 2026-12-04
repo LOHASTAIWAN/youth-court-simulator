@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>我們與惡的距離｜模擬法庭與 Threads／LINE 社群輿論思辨現場</title>
-  <meta name="description" content="以台灣社會寫實劇《我們與惡的距離》（The World Between Us）為題材的獨立互動思辨網頁。學生可扮演加害者、被害人家屬、辯護律師、路人甲與正義魔人，在 Threads 與 LINE 模擬社群輿論風暴，並對照模擬法庭四方客觀立場。" />
+  <title>我們與惡的距離｜模擬法庭與 Threads 社群輿論思辨現場</title>
+  <meta name="description" content="以台灣社會寫實劇《我們與惡的距離》（The World Between Us）為題材的獨立互動思辨網頁。學生可扮演加害者、被害人家屬、辯護律師、路人甲與正義魔人，在 Threads 模擬社群輿論風暴，並對照模擬法庭四方客觀立場。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -26,7 +26,7 @@
       </div>
       <div>
         <h1>我們與惡的距離｜輿論與法庭思辨現場</h1>
-        <p class="brand-sub">The World Between Us × 角色扮演 Threads／LINE 社群討論 × 四方客觀立場對照</p>
+        <p class="brand-sub">The World Between Us × 角色扮演 Threads 社群討論 × 四方客觀立場對照</p>
       </div>
     </a>
 
@@ -44,7 +44,7 @@
         <a class="nav-tab" href="micro-crime.html">🔍 微型犯罪專區（日常輕微觸法）</a>
         <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
-        <a class="nav-tab active" href="between-us.html">🎬 我們與惡的距離（Threads／LINE 輿論法庭）</a>
+        <a class="nav-tab active" href="between-us.html">🎬 我們與惡的距離（Threads 輿論法庭）</a>
       </div>
       <div id="studentStatusPill"></div>
     </div>
@@ -106,23 +106,19 @@
         兩年後的今天，承接這起案件的法扶人權律師王赦（模擬案名）在法院外接受採訪時，突然遭到一名情緒激動的民眾朝臉上潑灑穢物。王赦抹去臉上污漬後對鏡頭表示，他並不是要替兇手脫罪，而是希望在執行死刑前，能透過精神鑑定與深度訪談找出「為什麼一個原本普通的年輕人會變成這樣」，避免下一個悲劇重演。
       </p>
       <p class="fact-para">
-        這段畫面在短短一小時內被新聞台反覆重播，並迅速在 Threads 與 LINE 各大群組瘋傳。與此同時，有網友肉搜出加害者父母在市場擺攤的新住處，也有人將另一起精神疾病患者的街頭衝突與本案混為一談。螢幕另一端，失去愛子的被害人家屬痛斥律師是在傷口上撒鹽；而加害者的妹妹隱姓埋名改名換姓，卻依然活在隨時可能被認出來的恐懼之中……
+        這段畫面在短短一小時內被新聞台反覆重播，並迅速在 Threads 各大串文瘋傳。與此同時，有網友肉搜出加害者父母在市場擺攤的新住處，也有人將另一起精神疾病患者的街頭衝突與本案混為一談。螢幕另一端，失去愛子的被害人家屬痛斥律師是在傷口上撒鹽；而加害者的妹妹隱姓埋名改名換姓，卻依然活在隨時可能被認出來的恐懼之中……
       </p>
     </div>
   </section>
 
-  <!-- 5大角色選擇器 + Threads / LINE 雙平台社群模擬器 -->
+  <!-- 5大角色選擇器 + Threads 社群模擬器 -->
   <section style="margin-bottom:28px;">
     <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
       <div>
-        <h2 style="font-family:var(--font-serif);font-size:1.3rem;">💬 角色扮演社群現場：切換角色，在 Threads 與 LINE 上發言</h2>
+        <h2 style="font-family:var(--font-serif);font-size:1.3rem;">💬 角色扮演社群現場：切換角色，在 Threads 上發言</h2>
         <p style="font-size:0.86rem;color:var(--ink-muted);">請選擇你要扮演的 5 種角色之一，體會不同立場在網路世界發聲時承受的壓力與輿論風向</p>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-        <div class="segmented" role="tablist" aria-label="切換社群平台">
-          <button id="tabThreads" class="active" onclick="switchPlatform('threads')">🌀 Threads 公開串文戰場</button>
-          <button id="tabLine" onclick="switchPlatform('line')">💚 LINE 社區／班級群組</button>
-        </div>
         <button type="button" class="btn btn-sm btn-primary" onclick="openBuSocialFull()">↗ 新開全版討論區</button>
       </div>
     </div>
@@ -287,14 +283,6 @@ const INITIAL_THREADS = [
   }
 ];
 
-const INITIAL_LINE = [
-  { id: "l1", roleId: "troll", author: "隔壁棟王大哥", time: "20:14", text: "【轉傳】大家快看剛剛新聞！那個殺人魔的律師今天在法院外被潑糞了，太解氣！聽說兇手爸媽搬來我們這區賣麵，大家千萬不要去買！" },
-  { id: "l2", roleId: "passerby", author: "三樓林媽媽", time: "20:15", text: "天啊真的假的？可是那是真的消息嗎？會不會又是網路亂傳害錯人啊？" },
-  { id: "l3", roleId: "victim", author: "阿偉（家屬親友）", time: "20:17", text: "老實說，我們親戚家孩子就是在那場意外走的。看到律師說還要再查動機不要急著判死，家裡長輩氣到血壓都飆高了……" },
-  { id: "l4", roleId: "lawyer", author: "社區法律志工陳律師", time: "20:19", text: "各位鄰居冷靜一下，辯護律師依法不能拒絕維護程序正義，而且「罪不及家人」是現代法治基本原則，隨便肉搜轉傳地址可能會觸犯個資法喔！" },
-  { id: "l5", roleId: "perpetrator", author: "新搬來的大芝（已讀不回中）", time: "20:21", text: "（看著群組裡不斷跳出的肉搜訊息，手不停發抖，不敢打字回應……）" }
-];
-
 const BU_PERSPECTIVES = [
   { css: "role-youth", title: "加害者與加害者家屬（情｜沉默與連坐困境）", pillar: "情｜家族創傷與標籤", text: "加害者犯下重罪須負完全刑責，但他的父母與妹妹並未參與犯罪，卻承受社會連坐懲罰與網路肉搜。社會該如何區分「犯罪者本人」與「無辜家屬」？" },
   { css: "role-victim", title: "被害人與家屬（理｜難以癒合的喪親之痛）", pillar: "理｜創傷與正義呼求", text: "無辜生命在日常看電影的午後驟逝，家屬承受一輩子的創傷與憤怒。對家屬而言，司法若遲遲未給明確交代，或是媒體過度消費悲劇，都是反覆的二次傷害。" },
@@ -309,13 +297,11 @@ const BU_POLL_OPTIONS = [
   { id: "p4", label: "D. 立場仍感到兩難，需要更多對話", desc: "站在被害人與律師角度都各有道理，體會到現實世界並非非黑即白。" }
 ];
 
-let currentPlatform = "threads";
 let currentRoleId = "passerby";
 let buHearingMode = "grid";
 let buSpeakerIdx = 0;
 
 let threadsPosts = JSON.parse(localStorage.getItem("bu_threads_posts_v1") || "null") || [...INITIAL_THREADS];
-let lineMessages = JSON.parse(localStorage.getItem("bu_line_msgs_v1") || "null") || [...INITIAL_LINE];
 let buPollVotes = JSON.parse(localStorage.getItem("bu_poll_votes_v1") || "[]");
 
 function escapeHtml(str) {
@@ -338,13 +324,6 @@ function selectRole(id) {
   currentRoleId = id;
   renderRoleBar();
   renderRoleGuide();
-  renderSocialShell();
-}
-
-function switchPlatform(plat) {
-  currentPlatform = plat;
-  document.getElementById("tabThreads").classList.toggle("active", plat === "threads");
-  document.getElementById("tabLine").classList.toggle("active", plat === "line");
   renderSocialShell();
 }
 
@@ -383,11 +362,8 @@ function computeHeatScore() {
   let score = 58;
   threadsPosts.forEach((p) => {
     const r = getRole(p.roleId);
-    score += r.heatDelta * 0.45;
+    score += r.heatDelta * 0.55;
     if (p.anger > p.likes) score += 2;
-  });
-  lineMessages.forEach((m) => {
-    score += getRole(m.roleId).heatDelta * 0.35;
   });
   return Math.max(10, Math.min(96, Math.round(score)));
 }
@@ -407,10 +383,8 @@ function openBuSocialFull() {
     topicKey: "between-us",
     topicTitle: "《我們與惡的距離》戲院無差別槍擊案兩年後",
     hashtag: "#我們與惡的距離 #戲院隨機殺人案 #輿論思辨",
-    platform: currentPlatform,
     roleId: currentRoleId,
-    seedThreads: threadsPosts,
-    seedLine: lineMessages
+    seedThreads: threadsPosts
   };
   localStorage.setItem("social_full_payload_v1", JSON.stringify(payload));
   window.open("social-full.html?topic=between-us", "_blank", "noopener");
@@ -426,7 +400,7 @@ function reactThread(idx, field) {
 function postToSocial(e) {
   e.preventDefault();
   const student = typeof requireVerifiedUser === "function"
-    ? requireVerifiedUser("在 Threads／LINE 發言討論")
+    ? requireVerifiedUser("在 Threads 發言討論")
     : (typeof getCurrentStudent === "function" ? getCurrentStudent() : null);
   if (!student) return;
 
@@ -439,35 +413,21 @@ function postToSocial(e) {
     ? `指導老師（飾 ${role.name}）`
     : `${student.classCode} ${student.seat}號 ${student.name}`;
 
-  const now = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
-
-  if (currentPlatform === "threads") {
-    threadsPosts.unshift({
-      id: "t-" + Date.now(),
-      roleId: currentRoleId,
-      author: displayName,
-      time: "剛剛",
-      text,
-      likes: 1,
-      reposts: 0,
-      anger: currentRoleId === "troll" ? 3 : 0
-    });
-    localStorage.setItem("bu_threads_posts_v1", JSON.stringify(threadsPosts));
-  } else {
-    lineMessages.push({
-      id: "l-" + Date.now(),
-      roleId: currentRoleId,
-      author: displayName,
-      time: now,
-      text,
-      isMine: true
-    });
-    localStorage.setItem("bu_line_msgs_v1", JSON.stringify(lineMessages));
-  }
+  threadsPosts.unshift({
+    id: "t-" + Date.now(),
+    roleId: currentRoleId,
+    author: displayName,
+    time: "剛剛",
+    text,
+    likes: 1,
+    reposts: 0,
+    anger: currentRoleId === "troll" ? 3 : 0
+  });
+  localStorage.setItem("bu_threads_posts_v1", JSON.stringify(threadsPosts));
 
   input.value = "";
   renderSocialShell();
-  showToast(`已以「${role.name}」身分發佈至 ${currentPlatform === "threads" ? "Threads" : "LINE 群組"}！`);
+  showToast(`已以「${role.name}」身分發佈至 Threads！`);
 }
 
 function renderSocialShell() {
@@ -475,89 +435,52 @@ function renderSocialShell() {
   const role = getRole(currentRoleId);
   updateHeatMeter();
 
-  if (currentPlatform === "threads") {
-    shell.innerHTML = `
-      <div class="platform-topbar">
-        <strong>🌀 Threads 串文｜#戲院隨機殺人案 #我們與惡的距離</strong>
-        <span style="font-size:0.78rem;color:var(--ink-muted);">共 ${threadsPosts.length} 則公開串文</span>
+  shell.innerHTML = `
+    <div class="platform-topbar">
+      <strong>🌀 Threads 串文｜#戲院隨機殺人案 #我們與惡的距離</strong>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">共 ${threadsPosts.length} 則公開串文</span>
+    </div>
+    <form class="composer-box" onsubmit="postToSocial(event)">
+      <div style="font-size:0.78rem;color:var(--ink-muted);">
+        目前正以 <strong>${role.name}</strong> 立場撰寫 Threads 串文：
       </div>
-      <form class="composer-box" onsubmit="postToSocial(event)">
-        <div style="font-size:0.78rem;color:var(--ink-muted);">
-          目前正以 <strong>${role.name}</strong> 立場撰寫 Threads 串文：
-        </div>
-        <div class="composer-row">
-          <input type="text" id="socialComposerInput" class="composer-input" placeholder="寫下這個角色會在 Threads 上發表的看法..." required />
-          <button type="submit" class="btn btn-primary">發佈串文</button>
-        </div>
-      </form>
-      <div>
-        ${threadsPosts.map((p, idx) => {
-          const r = getRole(p.roleId);
-          return `
-            <div class="threads-post">
-              <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
-              <div>
-                <div class="thread-head">
-                  <span class="thread-author">${escapeHtml(p.author)}</span>
-                  <span class="thread-role-tag">${r.name}</span>
-                  <span class="thread-time">${p.time}</span>
-                </div>
-                <div class="thread-body">${escapeHtml(p.text)}</div>
-                <div class="thread-actions">
-                  <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'likes')">🤍 認同 ${p.likes}</button>
-                  <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'reposts')">🔁 轉發 ${p.reposts}</button>
-                  <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'anger')">🔥 炎上 ${p.anger}</button>
-                </div>
+      <div class="composer-row">
+        <input type="text" id="socialComposerInput" class="composer-input" placeholder="寫下這個角色會在 Threads 上發表的看法..." required />
+        <button type="submit" class="btn btn-primary">發佈串文</button>
+      </div>
+    </form>
+    <div>
+      ${threadsPosts.map((p, idx) => {
+        const r = getRole(p.roleId);
+        return `
+          <div class="threads-post">
+            <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
+            <div>
+              <div class="thread-head">
+                <span class="thread-author">${escapeHtml(p.author)}</span>
+                <span class="thread-role-tag">${r.name}</span>
+                <span class="thread-time">${p.time}</span>
+              </div>
+              <div class="thread-body">${escapeHtml(p.text)}</div>
+              <div class="thread-actions">
+                <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'likes')">🤍 認同 ${p.likes}</button>
+                <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'reposts')">🔁 轉發 ${p.reposts}</button>
+                <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'anger')">🔥 炎上 ${p.anger}</button>
               </div>
             </div>
-          `;
-        }).join("")}
-      </div>
-    `;
-  } else {
-    shell.innerHTML = `
-      <div class="platform-topbar">
-        <strong>💚 LINE 群組｜幸福社區大小事（32）</strong>
-        <span style="font-size:0.78rem;color:var(--ink-muted);">即時群組訊息模擬</span>
-      </div>
-      <div class="line-room" id="lineRoomScroll">
-        ${lineMessages.map((m) => {
-          const r = getRole(m.roleId);
-          return `
-            <div class="line-msg-row ${m.isMine ? "mine" : ""}">
-              <div class="thread-avatar ${r.avClass}" style="width:34px;height:34px;font-size:0.78rem;flex-shrink:0;">${r.avatar}</div>
-              <div class="line-bubble-wrap">
-                <div class="line-sender">${escapeHtml(m.author)} · ${r.name}</div>
-                <div class="line-bubble">${escapeHtml(m.text)}</div>
-              </div>
-              <div class="line-meta">已讀 28<br/>${m.time}</div>
-            </div>
-          `;
-        }).join("")}
-      </div>
-      <form class="composer-box" onsubmit="postToSocial(event)">
-        <div style="font-size:0.78rem;color:var(--ink-muted);">
-          目前正以 <strong>${role.name}</strong> 身分在 LINE 群組傳送訊息：
-        </div>
-        <div class="composer-row">
-          <input type="text" id="socialComposerInput" class="composer-input" placeholder="輸入 LINE 群組訊息..." required />
-          <button type="submit" class="btn btn-sage">傳送</button>
-        </div>
-      </form>
-    `;
-    const room = document.getElementById("lineRoomScroll");
-    if (room) room.scrollTop = room.scrollHeight;
-  }
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
 }
 
 function resetSocialFeed() {
-  if (!confirm("確定要將 Threads 與 LINE 模擬討論串重置回預設訊息嗎？")) return;
+  if (!confirm("確定要將 Threads 模擬討論串重置回預設訊息嗎？")) return;
   threadsPosts = [...INITIAL_THREADS];
-  lineMessages = [...INITIAL_LINE];
   localStorage.removeItem("bu_threads_posts_v1");
-  localStorage.removeItem("bu_line_msgs_v1");
   renderSocialShell();
-  showToast("已重置社群討論串");
+  showToast("已重置 Threads 討論串");
 }
 
 function setBuHearingMode(mode) {

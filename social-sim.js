@@ -1,6 +1,6 @@
 /* ==========================================================================
-   共用互動模組：5 大角色扮演 × Threads／LINE 雙平台社群輿論模擬器 ＋ 輿論溫度計
-   可供 index.html（30案動態對應）與 age18.html（18歲界線故事）直接掛載使用
+   共用互動模組：5 大角色扮演 × Threads 社群輿論模擬器 ＋ 輿論溫度計
+   可供 index.html、micro-crime.html 與 age18.html 直接掛載使用
    ========================================================================== */
 
 const SOCIAL_SIM_ROLES = [
@@ -77,7 +77,7 @@ function getSimRole(id) {
   return SOCIAL_SIM_ROLES.find((r) => r.id === id) || SOCIAL_SIM_ROLES[3];
 }
 
-// 針對少年法庭 30 案自動生成貼合案情的 Threads / LINE 初始討論串
+// 針對少年法庭案件自動生成貼合案情的 Threads 初始討論串
 function buildCaseSocialSeeds(c) {
   const shortCat = c.catName.includes("：") ? c.catName.split("：")[1] : c.catName;
   const agePhrase = c.isAdult ? `剛滿${c.age}歲就犯法` : `才${c.age}歲就敢這樣`;
@@ -134,45 +134,7 @@ function buildCaseSocialSeeds(c) {
     }
   ];
 
-  const line = [
-    {
-      id: `${c.id}-l1`,
-      roleId: "troll",
-      author: "社區熱心張大哥",
-      time: "19:42",
-      text: `【轉發新聞】大家快看！《${c.title}》現在年輕人真的太誇張了，${agePhrase}！這種不重罰以後還得了？`
-    },
-    {
-      id: `${c.id}-l2`,
-      roleId: "passerby",
-      author: "班群同學阿宏",
-      time: "19:44",
-      text: `我剛剛也有看到這則！可是點進去看詳細報導，好像背後原因沒那麼簡單耶……`
-    },
-    {
-      id: `${c.id}-l3`,
-      roleId: "victim",
-      author: "受害方鄰居阿姨",
-      time: "19:46",
-      text: `${c.victim} 換作是我們自己家人遇到，真的會氣到睡不著。`
-    },
-    {
-      id: `${c.id}-l4`,
-      roleId: "lawyer",
-      author: "公民課老師／法律顧問",
-      time: "19:48",
-      text: `提醒大家，${c.lawTag}。轉傳未查證資訊或肉搜未成年人可能觸法，我們明天上課可以從四方立場客觀討論！`
-    },
-    {
-      id: `${c.id}-l5`,
-      roleId: "perpetrator",
-      author: "當事人同學（悄悄回）",
-      time: "19:50",
-      text: `其實他平常不是壞人…${c.youth} 大家先不要一直轉傳罵他家人好嗎。`
-    }
-  ];
-
-  return { threads, line };
+  return { threads };
 }
 
 class SocialSimController {
@@ -180,43 +142,31 @@ class SocialSimController {
     this.instanceName = instanceName;
     this.containerId = containerId;
     this.storagePrefix = storagePrefix;
-    this.platform = "threads";
     this.roleId = "passerby";
     this.topicKey = "";
     this.topicTitle = "";
     this.hashtag = "";
     this.seedThreads = [];
-    this.seedLine = [];
     this.threadsPosts = [];
-    this.lineMessages = [];
   }
 
-  loadTopic({ topicKey, topicTitle, hashtag, seedThreads, seedLine }) {
+  loadTopic({ topicKey, topicTitle, hashtag, seedThreads }) {
     this.topicKey = topicKey;
     this.topicTitle = topicTitle;
     this.hashtag = hashtag || "#法治思辨";
-    this.seedThreads = seedThreads;
-    this.seedLine = seedLine;
+    this.seedThreads = seedThreads || [];
 
     const tKey = `${this.storagePrefix}_threads_${topicKey}`;
-    const lKey = `${this.storagePrefix}_line_${topicKey}`;
-    this.threadsPosts = JSON.parse(localStorage.getItem(tKey) || "null") || seedThreads.map((x) => ({ ...x }));
-    this.lineMessages = JSON.parse(localStorage.getItem(lKey) || "null") || seedLine.map((x) => ({ ...x }));
+    this.threadsPosts = JSON.parse(localStorage.getItem(tKey) || "null") || this.seedThreads.map((x) => ({ ...x }));
     this.render();
   }
 
   save() {
     localStorage.setItem(`${this.storagePrefix}_threads_${this.topicKey}`, JSON.stringify(this.threadsPosts));
-    localStorage.setItem(`${this.storagePrefix}_line_${this.topicKey}`, JSON.stringify(this.lineMessages));
   }
 
   setRole(id) {
     this.roleId = id;
-    this.render();
-  }
-
-  setPlatform(plat) {
-    this.platform = plat;
     this.render();
   }
 
@@ -243,10 +193,8 @@ class SocialSimController {
       topicKey: this.topicKey,
       topicTitle: this.topicTitle,
       hashtag: this.hashtag,
-      platform: this.platform,
       roleId: this.roleId,
-      seedThreads: this.seedThreads,
-      seedLine: this.seedLine
+      seedThreads: this.seedThreads
     };
     localStorage.setItem("social_full_payload_v1", JSON.stringify(payload));
     window.open(`social-full.html?topic=${encodeURIComponent(this.topicKey)}`, "_blank", "noopener");
@@ -255,7 +203,7 @@ class SocialSimController {
   submit(e) {
     e.preventDefault();
     const student = typeof requireVerifiedUser === "function"
-      ? requireVerifiedUser("在 Threads／LINE 發言討論")
+      ? requireVerifiedUser("在 Threads 發言討論")
       : (typeof getCurrentStudent === "function" ? getCurrentStudent() : null);
     if (!student) return;
 
@@ -268,34 +216,22 @@ class SocialSimController {
     const displayName = student.isTeacher
       ? `指導老師（飾 ${role.name}）`
       : `${student.classCode} ${student.seat}號 ${student.name}`;
-    const now = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
 
-    if (this.platform === "threads") {
-      this.threadsPosts.unshift({
-        id: "t-" + Date.now(),
-        roleId: this.roleId,
-        author: displayName,
-        time: "剛剛",
-        text,
-        likes: 1,
-        reposts: 0,
-        anger: this.roleId === "troll" ? 3 : 0
-      });
-    } else {
-      this.lineMessages.push({
-        id: "l-" + Date.now(),
-        roleId: this.roleId,
-        author: displayName,
-        time: now,
-        text,
-        isMine: true
-      });
-    }
+    this.threadsPosts.unshift({
+      id: "t-" + Date.now(),
+      roleId: this.roleId,
+      author: displayName,
+      time: "剛剛",
+      text,
+      likes: 1,
+      reposts: 0,
+      anger: this.roleId === "troll" ? 3 : 0
+    });
 
     this.save();
     this.render();
     if (typeof showToast === "function") {
-      showToast(`已以「${role.name}」身分發佈至 ${this.platform === "threads" ? "Threads" : "LINE 群組"}！`);
+      showToast(`已以「${role.name}」身分發佈至 Threads！`);
     }
   }
 
@@ -304,23 +240,18 @@ class SocialSimController {
       if (typeof showToast === "function") showToast("僅教師模式可重置討論串！");
       return;
     }
-    if (!confirm("確定要將這個案件的 Threads 與 LINE 模擬討論串重置回初始訊息嗎？")) return;
+    if (!confirm("確定要將這個案件的 Threads 模擬討論串重置回初始訊息嗎？")) return;
     localStorage.removeItem(`${this.storagePrefix}_threads_${this.topicKey}`);
-    localStorage.removeItem(`${this.storagePrefix}_line_${this.topicKey}`);
     this.threadsPosts = this.seedThreads.map((x) => ({ ...x }));
-    this.lineMessages = this.seedLine.map((x) => ({ ...x }));
     this.render();
-    if (typeof showToast === "function") showToast("已重置社群討論串");
+    if (typeof showToast === "function") showToast("已重置 Threads 討論串");
   }
 
   computeHeat() {
     let score = 56;
     this.threadsPosts.forEach((p) => {
-      score += getSimRole(p.roleId).heatDelta * 0.45;
+      score += getSimRole(p.roleId).heatDelta * 0.55;
       if (p.anger > p.likes) score += 2;
-    });
-    this.lineMessages.forEach((m) => {
-      score += getSimRole(m.roleId).heatDelta * 0.35;
     });
     return Math.max(10, Math.min(96, Math.round(score)));
   }
@@ -336,92 +267,57 @@ class SocialSimController {
       ? `🔥 高度炎上公審（輿論熱度 ${heat}°）`
       : (heat >= 45 ? `⚡ 立場激烈拉鋸（輿論熱度 ${heat}°）` : `🌿 趨向理性對話（輿論熱度 ${heat}°）`);
 
-    const feedHtml = this.platform === "threads"
-      ? `
-        <div class="platform-topbar">
-          <strong>🌀 Threads 公開串文｜${escapeSimHtml(this.hashtag)}</strong>
-          <span style="font-size:0.78rem;color:var(--ink-muted);">共 ${this.threadsPosts.length} 則串文</span>
+    const feedHtml = `
+      <div class="platform-topbar">
+        <strong>🌀 Threads 公開串文｜${escapeSimHtml(this.hashtag)}</strong>
+        <span style="font-size:0.78rem;color:var(--ink-muted);">共 ${this.threadsPosts.length} 則串文</span>
+      </div>
+      <form class="composer-box" onsubmit="window.${inst}.submit(event)">
+        <div style="font-size:0.78rem;color:var(--ink-muted);">
+          目前正以 <strong>${role.name}</strong> 立場在 Threads 發言（實名顯示）：
         </div>
-        <form class="composer-box" onsubmit="window.${inst}.submit(event)">
-          <div style="font-size:0.78rem;color:var(--ink-muted);">
-            目前正以 <strong>${role.name}</strong> 立場在 Threads 發言（實名顯示）：
-          </div>
-          <div class="composer-row">
-            <input type="text" id="${this.containerId}_input" class="composer-input" placeholder="寫下這個角色會在 Threads 上發表的看法..." required />
-            <button type="submit" class="btn btn-primary">發佈串文</button>
-          </div>
-        </form>
-        <div>
-          ${this.threadsPosts.map((p, idx) => {
-            const r = getSimRole(p.roleId);
-            return `
-              <div class="threads-post">
-                <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
-                <div>
-                  <div class="thread-head">
-                    <span class="thread-author">${escapeSimHtml(p.author)}</span>
-                    <span class="thread-role-tag">${r.name}</span>
-                    <span class="thread-time">${escapeSimHtml(p.time)}</span>
-                  </div>
-                  <div class="thread-body">${escapeSimHtml(p.text)}</div>
-                  <div class="thread-actions">
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'likes')">🤍 認同 ${p.likes}</button>
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'reposts')">🔁 轉發 ${p.reposts}</button>
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'anger')">🔥 炎上 ${p.anger}</button>
-                  </div>
+        <div class="composer-row">
+          <input type="text" id="${this.containerId}_input" class="composer-input" placeholder="寫下這個角色會在 Threads 上發表的看法..." required />
+          <button type="submit" class="btn btn-primary">發佈串文</button>
+        </div>
+      </form>
+      <div>
+        ${this.threadsPosts.map((p, idx) => {
+          const r = getSimRole(p.roleId);
+          return `
+            <div class="threads-post">
+              <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
+              <div>
+                <div class="thread-head">
+                  <span class="thread-author">${escapeSimHtml(p.author)}</span>
+                  <span class="thread-role-tag">${r.name}</span>
+                  <span class="thread-time">${escapeSimHtml(p.time)}</span>
+                </div>
+                <div class="thread-body">${escapeSimHtml(p.text)}</div>
+                <div class="thread-actions">
+                  <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'likes')">🤍 認同 ${p.likes}</button>
+                  <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'reposts')">🔁 轉發 ${p.reposts}</button>
+                  <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'anger')">🔥 炎上 ${p.anger}</button>
                 </div>
               </div>
-            `;
-          }).join("")}
-        </div>
-      `
-      : `
-        <div class="platform-topbar">
-          <strong>💚 LINE 社區／班級群組｜熱議中（32）</strong>
-          <span style="font-size:0.78rem;color:var(--ink-muted);">即時群組訊息模擬</span>
-        </div>
-        <div class="line-room" id="${this.containerId}_lineScroll">
-          ${this.lineMessages.map((m) => {
-            const r = getSimRole(m.roleId);
-            return `
-              <div class="line-msg-row ${m.isMine ? "mine" : ""}">
-                <div class="thread-avatar ${r.avClass}" style="width:34px;height:34px;font-size:0.78rem;flex-shrink:0;">${r.avatar}</div>
-                <div class="line-bubble-wrap">
-                  <div class="line-sender">${escapeSimHtml(m.author)} · ${r.name}</div>
-                  <div class="line-bubble">${escapeSimHtml(m.text)}</div>
-                </div>
-                <div class="line-meta">已讀 28<br/>${escapeSimHtml(m.time)}</div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-        <form class="composer-box" onsubmit="window.${inst}.submit(event)">
-          <div style="font-size:0.78rem;color:var(--ink-muted);">
-            目前正以 <strong>${role.name}</strong> 身分在 LINE 群組傳送訊息：
-          </div>
-          <div class="composer-row">
-            <input type="text" id="${this.containerId}_input" class="composer-input" placeholder="輸入 LINE 群組訊息..." required />
-            <button type="submit" class="btn btn-sage">傳送</button>
-          </div>
-        </form>
-      `;
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
 
     const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
     const fullPageBtn = this.isFullPage
       ? ""
-      : `<button type="button" class="btn btn-sm btn-primary" onclick="window.${inst}.openFullPage()" title="在新分頁開啟全版社群輿論討論區">↗ 新開全版討論區</button>`;
+      : `<button type="button" class="btn btn-sm btn-primary" onclick="window.${inst}.openFullPage()" title="在新分頁開啟全版 Threads 輿論討論區">↗ 新開全版討論區</button>`;
 
     mount.innerHTML = `
       <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
         <div>
-          <h2 style="font-family:var(--font-serif);font-size:1.28rem;">💬 5 大角色扮演 × Threads／LINE 社群輿論模擬現場</h2>
+          <h2 style="font-family:var(--font-serif);font-size:1.28rem;">💬 5 大角色扮演 × Threads 社群輿論模擬現場</h2>
           <p style="font-size:0.85rem;color:var(--ink-muted);">目前討論主題：<strong>${escapeSimHtml(this.topicTitle)}</strong>（須實名驗證通過才能發言互動，觀察輿論溫度如何牽動判決！）</p>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <div class="segmented" role="tablist" aria-label="切換社群平台">
-            <button class="${this.platform === "threads" ? "active" : ""}" onclick="window.${inst}.setPlatform('threads')">🌀 Threads 公開串文</button>
-            <button class="${this.platform === "line" ? "active" : ""}" onclick="window.${inst}.setPlatform('line')">💚 LINE 群組</button>
-          </div>
           ${fullPageBtn}
         </div>
       </div>
@@ -438,7 +334,7 @@ class SocialSimController {
         <div class="threads-shell">${feedHtml}</div>
 
         <aside class="heat-panel">
-          <div class="section-label">社群輿論即時溫度計</div>
+          <div class="section-label">Threads 輿論即時溫度計</div>
           <div style="font-family:var(--font-serif);font-size:1.05rem;font-weight:700;">${heatTitle}</div>
           <div class="heat-meter-track">
             <div class="heat-needle" style="left:${heat}%;"></div>
@@ -467,10 +363,5 @@ class SocialSimController {
         </aside>
       </div>
     `;
-
-    if (this.platform === "line") {
-      const scrollEl = document.getElementById(`${this.containerId}_lineScroll`);
-      if (scrollEl) scrollEl.scrollTop = scrollEl.scrollHeight;
-    }
   }
 }

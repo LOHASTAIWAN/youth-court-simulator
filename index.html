@@ -49,7 +49,7 @@
         <a class="nav-tab" href="micro-crime.html">🔍 微型犯罪專區（日常輕微觸法）</a>
         <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
-        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（Threads 輿論法庭）</a>
       </div>
       <div id="studentStatusPill"></div>
     </div>
@@ -112,10 +112,15 @@
     <div class="cat-grid" id="categoryGrid"></div>
   </section>
 
-  <!-- 左側案件列表收合／全版切換列 -->
-  <div class="sidebar-toggle-bar">
-    <button type="button" class="btn btn-sm" id="sidebarToggleBtn" onclick="toggleCaseSidebar()">◀ 收合左側案件列表（右方案情全版）</button>
-    <span style="font-size:0.78rem;color:var(--ink-muted);">提示：課堂投影討論時可收合左側案卷，讓右方案情與四方立場全版呈現</span>
+  <!-- 左側案件列表收合／全版切換列 ＋ 右側獨立微型犯罪與邊界感速查抽屜入口 -->
+  <div class="sidebar-toggle-bar" style="justify-content:space-between;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm" id="sidebarToggleBtn" onclick="toggleCaseSidebar()">◀ 收合左側案件列表（右方案情全版）</button>
+      <span style="font-size:0.78rem;color:var(--ink-muted);">提示：課堂投影討論時可收合左側案卷，讓右方案情與四方立場全版呈現</span>
+    </div>
+    <button type="button" class="btn btn-sm" style="background:var(--amber-soft);border-color:var(--amber-border);color:var(--amber);font-weight:800;" onclick="openMicroBoundaryDrawer()">
+      🧭 右側展開：20個微型犯罪與邊界感實例 ▸
+    </button>
   </div>
 
   <!-- 主工作區：左側案卷列表 + 右側審判席 -->
@@ -131,7 +136,7 @@
     <article class="court-bench" id="courtBench"></article>
   </section>
 
-  <!-- 5 大角色扮演 × Threads／LINE 社群輿論模擬現場（動態對應目前審理案件） -->
+  <!-- 5 大角色扮演 × Threads 社群輿論模擬現場（動態對應目前審理案件） -->
   <section id="caseSocialSimMount" style="margin-bottom:28px;" aria-label="本案社群輿論模擬現場"></section>
 
   <!-- 全班同學每人一票投票站 ＋ 課堂互動白板（顯示學生姓名與投票意向） -->
@@ -312,6 +317,35 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- 右側獨立展開：20個生活化微型犯罪 × 心理學邊界感與社會邊界實例 -->
+<div class="right-drawer-backdrop" id="microBoundaryDrawer" onclick="if(event.target === this) closeMicroBoundaryDrawer()">
+  <aside class="right-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="microDrawerTitle">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;color:var(--amber);letter-spacing:0.06em;">心理學邊界感 × 社會邊界實例</div>
+        <h3 id="microDrawerTitle" style="font-family:var(--font-serif);font-size:1.12rem;margin-top:2px;">🧭 20個生活化微型犯罪與違規紅線</h3>
+      </div>
+      <button type="button" class="btn btn-sm" onclick="closeMicroBoundaryDrawer()">關閉 ✕</button>
+    </div>
+
+    <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:0.77rem;line-height:1.55;color:var(--ink-secondary);">
+      <strong>三大邊界比喻：</strong>🏀 <strong>球場白線</strong>（踩線即出界）｜🚦 <strong>交通標示</strong>（雙黃線／紅綠燈安全約定）｜🤝 <strong>心理人際邊界</strong>（分清我的與別人的物質、身體、隱私與責任）。
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <input type="search" class="search-input" id="microDrawerSearch" style="width:100%;" placeholder="搜尋關鍵字（如：口香糖、抽椅子、AirPods、無照）..." oninput="renderMicroBoundaryDrawer()" />
+      <div class="micro20-filters" id="microDrawerFilters"></div>
+    </div>
+
+    <div class="micro20-scroll" id="microDrawerList"></div>
+
+    <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <span style="font-size:0.75rem;color:var(--ink-muted);">想進行紅線快篩測驗或迷思翻牌？</span>
+      <a href="micro-crime.html" class="btn btn-sm btn-primary" style="text-decoration:none;">前往微型犯罪專區 ↗</a>
+    </div>
+  </aside>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

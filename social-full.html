@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Threads／LINE 社群輿論模擬現場（全版）｜長億高中國中部法庭模擬審判工作台</title>
+  <title>Threads 社群輿論模擬現場（全版）｜長億高中國中部法庭模擬審判工作台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -17,7 +17,7 @@
       <div class="brand-seal" aria-hidden="true">💬</div>
       <div>
         <h1 class="neon-brand-title">長億高中國中部法庭模擬審判工作台</h1>
-        <p class="brand-sub-drama">Threads／LINE 社群輿論模擬現場｜全版討論模式</p>
+        <p class="brand-sub-drama">Threads 社群輿論模擬現場｜全版討論模式</p>
       </div>
     </a>
 
@@ -66,16 +66,13 @@ if (payload && (!urlTopic || payload.topicKey === urlTopic)) {
     topicKey: c.id,
     topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
     hashtag: `#${shortCat} #案號${c.id} #少年法庭模擬審判`,
-    platform: "threads",
     roleId: "passerby",
-    seedThreads: seeds.threads,
-    seedLine: seeds.line
+    seedThreads: seeds.threads
   };
 }
 
 window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount", cfg.storagePrefix);
 window.fullSocialSim.isFullPage = true;
-window.fullSocialSim.platform = cfg.platform || "threads";
 window.fullSocialSim.roleId = cfg.roleId || "passerby";
 window.fullSocialSim.loadTopic(cfg);
 

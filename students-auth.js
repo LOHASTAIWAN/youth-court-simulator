@@ -316,7 +316,7 @@ function ensureStudentGateDOM() {
       <div class="auth-gate-head">
         <div class="auth-gate-kicker">長億高中國中部｜法庭模擬審判報到系統</div>
         <h2 id="authGateTitle">請輸入個人學生基本資料驗證身分</h2>
-        <p>已匯入 301–312 班學生名單（319人）。<strong>必須驗證通過才能投票及加入 Threads／LINE 討論</strong>；系統將自動配對「男生組／女生組」。</p>
+        <p>已匯入 301–312 班學生名單（319人）。<strong>必須驗證通過才能投票及加入 Threads 討論</strong>；系統將自動配對「男生組／女生組」。</p>
       </div>
       <form id="studentAuthForm" class="auth-form" onsubmit="handleStudentAuthSubmit(event)">
         <div class="auth-grid">
