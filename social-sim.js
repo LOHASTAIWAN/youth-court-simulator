@@ -247,6 +247,118 @@ class SocialSimController {
     if (typeof showToast === "function") showToast("已重置 Threads 討論串");
   }
 
+  exportDocs() {
+    if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+      if (typeof showToast === "function") showToast("僅教師模式可匯出 Google Docs！");
+      return;
+    }
+    const heat = this.computeHeat();
+    const nowStr = new Date().toLocaleString("zh-TW");
+    const roleCounts = SOCIAL_SIM_ROLES.map((r) => {
+      const cnt = this.threadsPosts.filter((p) => p.roleId === r.id).length;
+      return `${r.name}：${cnt} 則`;
+    }).join(" ｜ ");
+    const rowsHtml = this.threadsPosts.map((p, idx) => {
+      const r = getSimRole(p.roleId);
+      return `<tr>
+        <td>${idx + 1}</td>
+        <td>${escapeSimHtml(r.name)}</td>
+        <td><strong>${escapeSimHtml(p.author)}</strong></td>
+        <td>${escapeSimHtml(p.time)}</td>
+        <td>${escapeSimHtml(p.text)}</td>
+        <td>🤍${p.likes} / 🔁${p.reposts} / 🔥${p.anger}</td>
+      </tr>`;
+    }).join("");
+    const bodyHtml = `
+      <h1>長億高中國中部｜Threads 社群輿論模擬紀錄</h1>
+      <div class="meta">
+        <div><strong>討論主題：</strong>${escapeSimHtml(this.topicTitle)}</div>
+        <div><strong>標籤：</strong>${escapeSimHtml(this.hashtag)} ｜ <strong>輿論熱度：</strong>${heat}°</div>
+        <div><strong>匯出時間：</strong>${nowStr} ｜ <strong>總串文數：</strong>${this.threadsPosts.length} 則</div>
+        <div><strong>角色分布：</strong>${roleCounts}</div>
+      </div>
+      <h2>Threads 串文完整紀錄</h2>
+      <table>
+        <tr>
+          <th style="width:6%;">#</th>
+          <th style="width:16%;">扮演角色</th>
+          <th style="width:18%;">顯示身分</th>
+          <th style="width:10%;">時間</th>
+          <th style="width:36%;">串文內容</th>
+          <th style="width:14%;">互動數據</th>
+        </tr>
+        ${rowsHtml}
+      </table>
+    `;
+    const safeKey = String(this.topicKey || "topic").replace(/[^a-zA-Z0-9_-]/g, "_");
+    if (typeof cyhsExportGoogleDocs === "function") {
+      cyhsExportGoogleDocs(`長億國中_Threads輿論紀錄_${safeKey}.doc`, `Threads輿論_${this.topicTitle}`, bodyHtml);
+    }
+    if (typeof showToast === "function") showToast("已下載 Threads Google Docs／Word 檔（.doc），上傳雲端硬碟即可用 Google 文件開啟！");
+  }
+
+  copyForDocs() {
+    if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+      if (typeof showToast === "function") showToast("僅教師模式可匯出！");
+      return;
+    }
+    const heat = this.computeHeat();
+    let txt = `【長億高中國中部｜Threads 社群輿論模擬紀錄】\n`;
+    txt += `主題：${this.topicTitle}\n標籤：${this.hashtag}｜目前輿論熱度：${heat}°｜共 ${this.threadsPosts.length} 則\n`;
+    txt += `====================================================\n\n`;
+    this.threadsPosts.forEach((p, i) => {
+      const r = getSimRole(p.roleId);
+      txt += `${i + 1}. [${r.name}] ${p.author}（${p.time}）\n   ${p.text}\n   (認同 ${p.likes}｜轉發 ${p.reposts}｜炎上 ${p.anger})\n\n`;
+    });
+    navigator.clipboard.writeText(txt).then(() => {
+      if (typeof showToast === "function") showToast("已複製 Threads 紀錄，可直接貼至 Google Docs！");
+    });
+  }
+
+  _buildSheetsData() {
+    const heat = this.computeHeat();
+    const headers = ["討論主題", "序號", "扮演角色", "顯示身分/班級座號姓名", "時間", "串文內容", "認同數", "轉發數", "炎上數", "輿論熱度"];
+    const rows = this.threadsPosts.map((p, idx) => [
+      this.topicTitle,
+      idx + 1,
+      getSimRole(p.roleId).name,
+      p.author,
+      p.time,
+      p.text,
+      p.likes,
+      p.reposts,
+      p.anger,
+      `${heat}°`
+    ]);
+    return { headers, rows };
+  }
+
+  exportSheetsCsv() {
+    if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+      if (typeof showToast === "function") showToast("僅教師模式可匯出 Google Sheets！");
+      return;
+    }
+    const { headers, rows } = this._buildSheetsData();
+    const safeKey = String(this.topicKey || "topic").replace(/[^a-zA-Z0-9_-]/g, "_");
+    if (typeof cyhsExportGoogleSheetsCsv === "function") {
+      cyhsExportGoogleSheetsCsv(`長億國中_Threads輿論統計_${safeKey}.csv`, headers, rows);
+    }
+    if (typeof showToast === "function") showToast("已下載 Google Sheets 試算表檔（.csv），可直接匯入 Google 試算表！");
+  }
+
+  copyForSheetsTsv() {
+    if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+      if (typeof showToast === "function") showToast("僅教師模式可複製表格！");
+      return;
+    }
+    const { headers, rows } = this._buildSheetsData();
+    if (typeof cyhsCopyGoogleSheetsTsv === "function") {
+      cyhsCopyGoogleSheetsTsv(headers, rows).then(() => {
+        if (typeof showToast === "function") showToast("已複製表格（TSV），直接到 Google Sheets 貼上即可自動分欄！");
+      });
+    }
+  }
+
   computeHeat() {
     let score = 56;
     this.threadsPosts.forEach((p) => {
@@ -311,6 +423,19 @@ class SocialSimController {
       ? ""
       : `<button type="button" class="btn btn-sm btn-primary" onclick="window.${inst}.openFullPage()" title="在新分頁開啟全版 Threads 輿論討論區">↗ 新開全版討論區</button>`;
 
+    const teacherBoxHtml = isTeacher ? `
+      <div style="border-top:1px dashed var(--border-strong);padding-top:12px;margin-top:4px;display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:0.76rem;font-weight:800;color:var(--brass);">🔐 教師專用管理與輸出</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" class="btn btn-sm btn-primary" onclick="window.${inst}.exportDocs()">📝 匯出 Docs</button>
+          <button type="button" class="btn btn-sm" onclick="window.${inst}.copyForDocs()">📋 複製貼 Docs</button>
+          <button type="button" class="btn btn-sm btn-sage" onclick="window.${inst}.exportSheetsCsv()">📊 匯出 Sheets</button>
+          <button type="button" class="btn btn-sm" onclick="window.${inst}.copyForSheetsTsv()">📋 複製貼 Sheets</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-danger" style="width:100%;" onclick="window.${inst}.reset()">🔐 教師管理：重置本題討論串</button>
+      </div>
+    ` : "";
+
     mount.innerHTML = `
       <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
         <div>
@@ -351,7 +476,7 @@ class SocialSimController {
           </div>
 
           <div style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">點選下方靈感句，快速代入角色發言：</div>
-          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
             ${role.quickLines.map((line, i) => `
               <button type="button" class="prompt-chip" style="text-align:left;padding:7px 10px;line-height:1.45;" onclick="window.${inst}.fillQuickLine(${i})">
                 「${escapeSimHtml(line)}」
@@ -359,7 +484,7 @@ class SocialSimController {
             `).join("")}
           </div>
 
-          ${isTeacher ? `<button type="button" class="btn btn-sm btn-danger" style="width:100%;" onclick="window.${inst}.reset()">🔐 教師管理：重置本題討論串</button>` : ""}
+          ${teacherBoxHtml}
         </aside>
       </div>
     `;

@@ -98,7 +98,7 @@
         <h2>🧭 思辨白板：看完社群輿論與四方立場後，你對「18歲界線」的看法？</h2>
         <p id="age18PollSub">每位實名報到同學可投一票，觀察全班對本則 18 歲案例的立場分布</p>
       </div>
-      <button class="btn btn-danger btn-sm" onclick="clearA18Votes()">清空本題白板</button>
+      <div id="a18TeacherPollControls" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
     </div>
     <div class="verdict-options" id="age18PollButtons"></div>
     <div class="classroom-whiteboard" id="age18PollBoard" style="margin-top:14px;"></div>
@@ -410,6 +410,10 @@ function castA18Vote(optId) {
 }
 
 function clearA18Votes() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可清空本題白板！");
+    return;
+  }
   const list = a18VotesByStory[activeStoryId] || [];
   if (!list.length) return;
   if (confirm("確定要清空本則故事的立場白板嗎？")) {
@@ -419,9 +423,49 @@ function clearA18Votes() {
   }
 }
 
+function exportA18PollDocs() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
+  const s = AGE_STORIES.find((x) => x.id === activeStoryId) || AGE_STORIES[0];
+  const list = a18VotesByStory[activeStoryId] || [];
+  if (!list.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
+  const optMap = Object.fromEntries(A18_POLL_OPTIONS.map((o) => [o.id, o.label]));
+  const rowsHtml = list.map((v, i) => `<tr><td>${i + 1}</td><td>${escapeSimHtml(v.isTeacher ? "教師" : `${v.classCode} ${v.seat}號`)}</td><td><strong>${escapeSimHtml(v.name)}</strong></td><td>${escapeSimHtml(v.gender || "")}</td><td>${escapeSimHtml(optMap[v.optId] || v.optId)}</td></tr>`).join("");
+  const bodyHtml = `
+    <h1>長億高中國中部｜台灣 18 歲界線思辨白板彙整</h1>
+    <div class="meta"><div><strong>討論故事：</strong>${escapeSimHtml(s.short)}｜${escapeSimHtml(s.title)}</div><div><strong>總投票數：</strong>${list.length} 人 ｜ <strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</div></div>
+    <table><tr><th>#</th><th>班級座號</th><th>姓名</th><th>性別</th><th>選擇立場</th></tr>${rowsHtml}</table>
+  `;
+  cyhsExportGoogleDocs(`長億國中_18歲界線白板_${s.id}.doc`, `18歲界線_${s.short}`, bodyHtml);
+  showToast("已下載 18 歲界線白板 Google Docs／Word 檔（.doc）！");
+}
+
+function exportA18PollSheets() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
+  const s = AGE_STORIES.find((x) => x.id === activeStoryId) || AGE_STORIES[0];
+  const list = a18VotesByStory[activeStoryId] || [];
+  if (!list.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
+  const optMap = Object.fromEntries(A18_POLL_OPTIONS.map((o) => [o.id, o.label]));
+  const headers = ["故事編號", "故事標題", "序號", "班級", "座號", "姓名", "性別", "選擇立場"];
+  const rows = list.map((v, i) => [s.id, s.title, i + 1, v.isTeacher ? "教師" : v.classCode, v.isTeacher ? "0" : v.seat, v.name, v.gender || "", optMap[v.optId] || v.optId]);
+  cyhsExportGoogleSheetsCsv(`長億國中_18歲界線白板_${s.id}.csv`, headers, rows);
+  showToast("已下載 18 歲界線白板 Google Sheets 試算表檔（.csv）！");
+}
+
+function renderA18TeacherControls() {
+  const teacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const box = document.getElementById("a18TeacherPollControls");
+  if (!box) return;
+  box.innerHTML = teacher ? `
+    <button class="btn btn-sm btn-primary" onclick="exportA18PollDocs()">📝 白板匯出 Docs</button>
+    <button class="btn btn-sm btn-sage" onclick="exportA18PollSheets()">📊 白板匯出 Sheets</button>
+    <button class="btn btn-danger btn-sm" onclick="clearA18Votes()">🔐 清空本題白板</button>
+  ` : "";
+}
+
 function renderA18Poll() {
   const s = AGE_STORIES.find((x) => x.id === activeStoryId) || AGE_STORIES[0];
   document.getElementById("age18PollSub").textContent = `目前白板故事：${s.short}｜${s.title}（實名投票，隨時可改票）`;
+  renderA18TeacherControls();
   const list = a18VotesByStory[activeStoryId] || [];
   const st = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
   const myKey = st ? `${st.classCode}-${st.seat}-${st.name}` : "";
@@ -529,6 +573,7 @@ function toggleFontSize() {
 
 function onStudentAuthChanged() {
   renderA18Poll();
+  if (window.age18SocialSim) window.age18SocialSim.render();
 }
 
 initPreferences();

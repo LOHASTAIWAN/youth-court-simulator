@@ -147,7 +147,7 @@
         <div style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">點選下方靈感句，快速代入角色發言：</div>
         <div id="quickLinesBox" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
 
-        <button class="btn btn-sm btn-danger" style="width:100%;" onclick="resetSocialFeed()">重置社群討論串回初始狀態</button>
+        <div id="buTeacherThreadsControls" style="display:flex;flex-direction:column;gap:6px;"></div>
       </aside>
     </div>
   </section>
@@ -175,7 +175,7 @@
         <h2>🧭 思辨出口：經歷社群輿論風暴後，全班同學的立場白板</h2>
         <p>沒有標準答案。投下你目前最真實的想法，觀察「社群輿論」與「法庭思辨」如何拉扯人心</p>
       </div>
-      <button class="btn btn-danger btn-sm" onclick="clearBuVotes()">清空本題投票</button>
+      <div id="buTeacherPollControls" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
     </div>
 
     <div class="verdict-options" id="buPollButtons"></div>
@@ -476,11 +476,94 @@ function renderSocialShell() {
 }
 
 function resetSocialFeed() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可重置 Threads 討論串！");
+    return;
+  }
   if (!confirm("確定要將 Threads 模擬討論串重置回預設訊息嗎？")) return;
   threadsPosts = [...INITIAL_THREADS];
   localStorage.removeItem("bu_threads_posts_v1");
   renderSocialShell();
   showToast("已重置 Threads 討論串");
+}
+
+function exportBuThreadsDocs() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
+  const heat = computeHeatScore();
+  const rowsHtml = threadsPosts.map((p, idx) => {
+    const r = getRole(p.roleId);
+    return `<tr><td>${idx + 1}</td><td>${escapeHtml(r.name)}</td><td><strong>${escapeHtml(p.author)}</strong></td><td>${escapeHtml(p.time)}</td><td>${escapeHtml(p.text)}</td><td>🤍${p.likes} / 🔁${p.reposts} / 🔥${p.anger}</td></tr>`;
+  }).join("");
+  const bodyHtml = `
+    <h1>長億高中國中部｜《我們與惡的距離》Threads 輿論紀錄</h1>
+    <div class="meta">
+      <div><strong>輿論熱度：</strong>${heat}° ｜ <strong>串文總數：</strong>${threadsPosts.length} 則 ｜ <strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</div>
+    </div>
+    <table>
+      <tr><th>#</th><th>扮演角色</th><th>顯示身分</th><th>時間</th><th>串文內容</th><th>互動數據</th></tr>
+      ${rowsHtml}
+    </table>
+  `;
+  cyhsExportGoogleDocs("長億國中_我們與惡的距離_Threads輿論.doc", "我們與惡的距離_Threads輿論", bodyHtml);
+  showToast("已下載 Threads Google Docs／Word 檔（.doc）！");
+}
+
+function exportBuThreadsSheets() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
+  const heat = computeHeatScore();
+  const headers = ["專題", "序號", "扮演角色", "顯示身分", "時間", "串文內容", "認同數", "轉發數", "炎上數", "輿論熱度"];
+  const rows = threadsPosts.map((p, idx) => ["我們與惡的距離", idx + 1, getRole(p.roleId).name, p.author, p.time, p.text, p.likes, p.reposts, p.anger, `${heat}°`]);
+  cyhsExportGoogleSheetsCsv("長億國中_我們與惡的距離_Threads輿論.csv", headers, rows);
+  showToast("已下載 Threads Google Sheets 試算表檔（.csv）！");
+}
+
+function exportBuPollDocs() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
+  if (!buPollVotes.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
+  const optMap = Object.fromEntries(BU_POLL_OPTIONS.map((o) => [o.id, o.label]));
+  const rowsHtml = buPollVotes.map((v, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(v.isTeacher ? "教師" : `${v.classCode} ${v.seat}號`)}</td><td><strong>${escapeHtml(v.name)}</strong></td><td>${escapeHtml(v.gender || "")}</td><td>${escapeHtml(optMap[v.optId] || v.optId)}</td></tr>`).join("");
+  const bodyHtml = `
+    <h1>長億高中國中部｜《我們與惡的距離》全班立場白板彙整</h1>
+    <div class="meta"><div><strong>總投票人數：</strong>${buPollVotes.length} 人 ｜ <strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</div></div>
+    <table><tr><th>#</th><th>班級座號</th><th>姓名</th><th>性別</th><th>選擇立場</th></tr>${rowsHtml}</table>
+  `;
+  cyhsExportGoogleDocs("長億國中_我們與惡的距離_立場白板.doc", "我們與惡的距離_立場白板", bodyHtml);
+  showToast("已下載立場白板 Google Docs／Word 檔（.doc）！");
+}
+
+function exportBuPollSheets() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
+  if (!buPollVotes.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
+  const optMap = Object.fromEntries(BU_POLL_OPTIONS.map((o) => [o.id, o.label]));
+  const headers = ["專題", "序號", "班級", "座號", "姓名", "性別", "選擇立場"];
+  const rows = buPollVotes.map((v, i) => ["我們與惡的距離", i + 1, v.isTeacher ? "教師" : v.classCode, v.isTeacher ? "0" : v.seat, v.name, v.gender || "", optMap[v.optId] || v.optId]);
+  cyhsExportGoogleSheetsCsv("長億國中_我們與惡的距離_立場白板.csv", headers, rows);
+  showToast("已下載立場白板 Google Sheets 試算表檔（.csv）！");
+}
+
+function renderBuTeacherControls() {
+  const teacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const threadsBox = document.getElementById("buTeacherThreadsControls");
+  if (threadsBox) {
+    threadsBox.innerHTML = teacher ? `
+      <div style="border-top:1px dashed var(--border-strong);padding-top:10px;display:flex;flex-direction:column;gap:6px;">
+        <div style="font-size:0.76rem;font-weight:800;color:var(--brass);">🔐 教師專用管理與輸出</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <button type="button" class="btn btn-sm btn-primary" onclick="exportBuThreadsDocs()">📝 匯出 Docs</button>
+          <button type="button" class="btn btn-sm btn-sage" onclick="exportBuThreadsSheets()">📊 匯出 Sheets</button>
+        </div>
+        <button class="btn btn-sm btn-danger" style="width:100%;" onclick="resetSocialFeed()">🔐 教師管理：重置 Threads 討論串</button>
+      </div>
+    ` : "";
+  }
+  const pollBox = document.getElementById("buTeacherPollControls");
+  if (pollBox) {
+    pollBox.innerHTML = teacher ? `
+      <button class="btn btn-sm btn-primary" onclick="exportBuPollDocs()">📝 白板匯出 Docs</button>
+      <button class="btn btn-sm btn-sage" onclick="exportBuPollSheets()">📊 白板匯出 Sheets</button>
+      <button class="btn btn-danger btn-sm" onclick="clearBuVotes()">🔐 清空本題投票</button>
+    ` : "";
+  }
 }
 
 function setBuHearingMode(mode) {
@@ -546,6 +629,10 @@ function castBuVote(optId) {
 }
 
 function clearBuVotes() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可清空本題投票！");
+    return;
+  }
   if (!buPollVotes.length) return;
   if (confirm("確定要清空本題立場白板嗎？")) {
     buPollVotes = [];
@@ -625,6 +712,7 @@ function toggleFontSize() {
 }
 
 function onStudentAuthChanged() {
+  renderBuTeacherControls();
   renderBuPoll();
 }
 
@@ -634,6 +722,7 @@ renderRoleBar();
 renderRoleGuide();
 renderSocialShell();
 renderBuPerspectives();
+renderBuTeacherControls();
 renderBuPoll();
 </script>
 </body>

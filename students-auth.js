@@ -439,9 +439,97 @@ function initStudentAuthGate() {
   ensureStudentGateDOM();
   const s = getCurrentStudent();
   renderStudentPill();
+  syncNavCourseVisibility();
   if (!s) {
     openStudentGate(true);
   } else {
     closeStudentGate();
   }
 }
+
+/* ==========================================================================
+   預設學生只看到「三節課」內容：未開放自由瀏覽時，隱藏其他延伸主題分頁
+   ========================================================================== */
+function isCourseFreeBrowseUnlocked() {
+  if (isTeacherUser()) return true;
+  try {
+    const raw = localStorage.getItem("youth_court_course_config_v1");
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && parsed.freeBrowseAllowed);
+    }
+  } catch (_) {}
+  return false;
+}
+
+function syncNavCourseVisibility() {
+  const unlocked = isCourseFreeBrowseUnlocked();
+  document.querySelectorAll(".nav-tabs .nav-tab").forEach((tab) => {
+    const href = tab.getAttribute("href") || "";
+    if (href === "index.html") {
+      tab.style.display = "";
+    } else {
+      tab.style.display = unlocked ? "" : "none";
+    }
+  });
+  document.querySelectorAll('.toolbar a[href="age-law-guide.html"]').forEach((el) => {
+    el.style.display = unlocked ? "" : "none";
+  });
+}
+
+const _origRenderStudentPill = renderStudentPill;
+renderStudentPill = function () {
+  _origRenderStudentPill();
+  syncNavCourseVisibility();
+};
+
+/* ==========================================================================
+   教師專用匯出工具：Google Docs (.doc) & Google Sheets (.csv / TSV)
+   ========================================================================== */
+function cyhsDownloadBlob(filename, content, mimeType) {
+  const blob = new Blob(["\ufeff", content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function cyhsExportGoogleDocs(filename, title, bodyHtml) {
+  const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8" /><title>${title}</title>
+<style>
+  body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; line-height: 1.6; color: #111; }
+  h1 { font-size: 16pt; border-bottom: 2px solid #9a6b2f; padding-bottom: 6px; }
+  h2 { font-size: 13pt; color: #9a6b2f; margin-top: 16px; }
+  h3 { font-size: 11.5pt; color: #1d466d; margin-top: 12px; }
+  .meta { background: #f7f5f0; padding: 10px 14px; border: 1px solid #ccc; margin-bottom: 14px; font-size: 10.5pt; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 10pt; }
+  th { background: #1d466d; color: #fff; padding: 6px 8px; text-align: left; border: 1px solid #999; }
+  td { padding: 6px 8px; border: 1px solid #bbb; vertical-align: top; }
+</style></head>
+<body>${bodyHtml}</body></html>`;
+  cyhsDownloadBlob(filename, docHtml, "application/msword;charset=utf-8");
+}
+
+function cyhsCsvCell(val) {
+  const s = String(val == null ? "" : val).replace(/\r?\n/g, " ");
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+function cyhsExportGoogleSheetsCsv(filename, headers, rows) {
+  const lines = [headers.map(cyhsCsvCell).join(",")];
+  rows.forEach((r) => lines.push(r.map(cyhsCsvCell).join(",")));
+  cyhsDownloadBlob(filename, lines.join("\r\n"), "text/csv;charset=utf-8");
+}
+
+function cyhsCopyGoogleSheetsTsv(headers, rows) {
+  const clean = (v) => String(v == null ? "" : v).replace(/[\t\r\n]+/g, " ");
+  const lines = [headers.map(clean).join("\t")];
+  rows.forEach((r) => lines.push(r.map(clean).join("\t")));
+  return navigator.clipboard.writeText(lines.join("\n"));
+}
+

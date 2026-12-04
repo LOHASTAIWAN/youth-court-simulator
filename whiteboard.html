@@ -102,10 +102,7 @@
         <p id="wbSub">載入中...</p>
       </div>
       <div class="summary-actions">
-        <button class="btn btn-primary" onclick="exportWhiteboardPDF()">📄 輸出 PDF 彙整報告</button>
-        <button class="btn btn-sage" onclick="exportWhiteboardDocs()">📝 輸出 Docs／Word 檔 (.doc)</button>
-        <button class="btn" onclick="copyWhiteboardDocsText()">📋 複製貼至 Google Docs</button>
-        <span id="wbTeacherControls" style="display:inline-flex;gap:8px;"></span>
+        <span id="wbTeacherControls" style="display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center;"></span>
       </div>
     </div>
 
@@ -282,6 +279,7 @@ function buildDigestData() {
 }
 
 function exportWhiteboardPDF() {
+  if (!isTeacherUser()) { showToast("僅教師模式可輸出 PDF 彙整報告！"); return; }
   const d = buildDigestData();
   if (!d.total) {
     showToast("目前本案尚無投票資料，請先投票或由老師載入示範後再輸出 PDF！");
@@ -300,6 +298,7 @@ function exportWhiteboardPDF() {
 }
 
 function exportWhiteboardDocs() {
+  if (!isTeacherUser()) { showToast("僅教師模式可匯出 Google Docs！"); return; }
   const d = buildDigestData();
   if (!d.total) {
     showToast("目前本案尚無投票資料可匯出 Docs 檔！");
@@ -377,6 +376,7 @@ function exportWhiteboardDocs() {
 }
 
 function copyWhiteboardDocsText() {
+  if (!isTeacherUser()) { showToast("僅教師模式可複製彙整報告！"); return; }
   const d = buildDigestData();
   if (!d.total) {
     showToast("目前本案尚無投票資料可複製！");
@@ -403,6 +403,50 @@ function copyWhiteboardDocsText() {
   });
 }
 
+function _buildWbSheetsData() {
+  const d = buildDigestData();
+  const headers = ["案號", "案名", "序號", "班級", "座號", "姓名", "組別", "有罪/無罪", "選擇量刑", "光譜分數", "是否改票", "投票時間", "投票理由與思辨意見"];
+  const rows = d.votes.map((v, i) => [
+    d.c.id,
+    d.c.title,
+    i + 1,
+    v.isTeacher ? "教師" : v.classCode,
+    v.isTeacher ? "0" : v.seat,
+    v.name,
+    v.group || "",
+    v.guilty ? "有罪／成立觸法" : "無罪／不付審理",
+    VERDICT_OPTIONS[v.sentenceIdx].title,
+    v.score,
+    v.changedMind ? "是" : "否",
+    v.timestamp || "",
+    v.reason || ""
+  ]);
+  return { d, headers, rows };
+}
+
+function exportWhiteboardSheets() {
+  if (!isTeacherUser()) { showToast("僅教師模式可匯出 Google Sheets！"); return; }
+  const { d, headers, rows } = _buildWbSheetsData();
+  if (!d.total) {
+    showToast("目前本案尚無投票資料可匯出 Google Sheets！");
+    return;
+  }
+  cyhsExportGoogleSheetsCsv(`長億國中_全班投票意見彙整_編號${getCaseSeq(d.c.id)}_${d.c.id}.csv`, headers, rows);
+  showToast("已下載 Google Sheets 試算表檔（.csv），可直接匯入 Google 試算表！");
+}
+
+function copyWhiteboardSheetsTsv() {
+  if (!isTeacherUser()) { showToast("僅教師模式可複製表格！"); return; }
+  const { d, headers, rows } = _buildWbSheetsData();
+  if (!d.total) {
+    showToast("目前本案尚無投票資料可複製！");
+    return;
+  }
+  cyhsCopyGoogleSheetsTsv(headers, rows).then(() => {
+    showToast("已複製白板表格（TSV），直接到 Google Sheets 貼上即可自動分欄！");
+  });
+}
+
 function renderAll() {
   const d = buildDigestData();
   const s = getEffectiveUser();
@@ -411,8 +455,16 @@ function renderAll() {
   document.getElementById("wbSub").textContent = `${d.c.lawTag}｜已登入學生開新分頁免重登，支援隨時改票並輸出 PDF／Google Docs 全班意見彙整`;
 
   document.getElementById("wbTeacherControls").innerHTML = isTeacherUser()
-    ? `<button class="btn" onclick="loadDemoVotes()">✨ 模擬全班示範</button><button class="btn btn-danger" onclick="clearVotes()">🔐 清空本案白板</button>`
-    : ``;
+    ? `
+      <button class="btn btn-primary" onclick="exportWhiteboardPDF()">📄 輸出 PDF</button>
+      <button class="btn btn-sage" onclick="exportWhiteboardDocs()">📝 匯出 Docs (.doc)</button>
+      <button class="btn" onclick="copyWhiteboardDocsText()">📋 複製貼 Docs</button>
+      <button class="btn btn-sage" onclick="exportWhiteboardSheets()">📊 匯出 Sheets (.csv)</button>
+      <button class="btn" onclick="copyWhiteboardSheetsTsv()">📋 複製貼 Sheets</button>
+      <button class="btn" onclick="loadDemoVotes()">✨ 模擬示範</button>
+      <button class="btn btn-danger" onclick="clearVotes()">🔐 清空本案白板</button>
+    `
+    : `<span style="font-size:0.78rem;color:var(--ink-muted);">🔐 教師模式可匯出 Google Docs／Sheets／PDF 及重置白板</span>`;
 
   const voterLabel = s ? (s.isTeacher ? "指導老師（教師模式）" : `${s.classLabel} ${s.seat}號 ${s.name}（${s.group}）`) : "尚未驗證";
   document.getElementById("voteBallotBox").innerHTML = `

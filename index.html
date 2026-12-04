@@ -89,8 +89,8 @@
     </div>
   </section>
 
-  <!-- 十大犯罪類型、微型犯罪、年齡邊界與關鍵字檢索 -->
-  <section class="filter-section" aria-label="案類與年齡篩選">
+  <!-- 十大犯罪類型、微型犯罪、年齡邊界與關鍵字檢索（預設學生三節課模式隱藏，開啟自由瀏覽或教師模式顯示） -->
+  <section class="filter-section" id="filterSection" aria-label="案類與年齡篩選">
     <div class="filter-header">
       <h2 class="filter-title">台灣前十大未成年犯罪類型 ＋ 微型犯罪專區（點擊切換案類）</h2>
       <div class="filter-controls">
@@ -118,7 +118,7 @@
       <button type="button" class="btn btn-sm" id="sidebarToggleBtn" onclick="toggleCaseSidebar()">◀ 收合左側案件列表（右方案情全版）</button>
       <span style="font-size:0.78rem;color:var(--ink-muted);">提示：課堂投影討論時可收合左側案卷，讓右方案情與四方立場全版呈現</span>
     </div>
-    <button type="button" class="btn btn-sm" style="background:var(--amber-soft);border-color:var(--amber-border);color:var(--amber);font-weight:800;" onclick="openMicroBoundaryDrawer()">
+    <button type="button" class="btn btn-sm" id="microDrawerOpenBtn" style="background:var(--amber-soft);border-color:var(--amber-border);color:var(--amber);font-weight:800;" onclick="openMicroBoundaryDrawer()">
       🧭 右側展開：20個微型犯罪與邊界感實例 ▸
     </button>
   </div>
@@ -148,8 +148,11 @@
       </div>
       <div class="summary-actions">
         <button class="btn btn-primary" onclick="openFullWhiteboard()">↗ 新開全版投票白板</button>
-        <button class="btn" id="demoWbBtn" onclick="loadDemoWhiteboardVotes()">✨ 模擬全班投票（12人示範）</button>
-        <button class="btn btn-danger" id="clearWbBtn" onclick="clearCaseVotes()">清空本案白板</button>
+        <button class="btn btn-sage" id="wbExportDocsBtn" onclick="exportIndexWhiteboardDocs()" style="display:none;">📝 教師匯出 Docs</button>
+        <button class="btn btn-sage" id="wbExportSheetsBtn" onclick="exportIndexWhiteboardSheets()" style="display:none;">📊 教師匯出 Sheets</button>
+        <button class="btn" id="wbCopySheetsBtn" onclick="copyIndexWhiteboardSheetsTsv()" style="display:none;">📋 複製貼 Sheets</button>
+        <button class="btn" id="demoWbBtn" onclick="loadDemoWhiteboardVotes()" style="display:none;">✨ 模擬全班投票（12人示範）</button>
+        <button class="btn btn-danger" id="clearWbBtn" onclick="clearCaseVotes()" style="display:none;">清空本案白板</button>
       </div>
     </div>
 

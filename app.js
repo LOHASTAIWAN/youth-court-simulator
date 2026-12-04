@@ -266,6 +266,7 @@ function selectActiveLesson(lessonNum) {
     resetDeliberationDraft();
   }
   renderCourseLessonBar();
+  syncLessonOnlyVisibility();
   renderCategories();
   renderCaseList();
   renderBench();
@@ -283,6 +284,7 @@ function toggleStudentFreeBrowse(checked) {
     resetDeliberationDraft();
   }
   renderCourseLessonBar();
+  syncLessonOnlyVisibility();
   renderCategories();
   renderCaseList();
   renderBench();
@@ -1502,6 +1504,7 @@ function saveCourseSettings() {
     resetDeliberationDraft();
   }
   renderCourseLessonBar();
+  syncLessonOnlyVisibility();
   renderCategories();
   renderCaseList();
   renderBench();
@@ -1523,13 +1526,125 @@ function copyTabletSyncLink() {
   });
 }
 
+function syncLessonOnlyVisibility() {
+  const teacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const freeActive = isFreeBrowseActive();
+  const filterSec = document.getElementById("filterSection");
+  if (filterSec) {
+    filterSec.style.display = (teacher || freeActive) ? "" : "none";
+  }
+  const drawerBtn = document.getElementById("microDrawerOpenBtn");
+  if (drawerBtn) {
+    drawerBtn.style.display = (teacher || pageLoadedFreeBrowseAllowed) ? "" : "none";
+  }
+  if (typeof syncNavCourseVisibility === "function") {
+    syncNavCourseVisibility();
+  }
+}
+
 function syncTeacherAdminButtons() {
   const teacher = typeof isTeacherUser === "function" && isTeacherUser();
-  ["clearWbBtn", "demoWbBtn", "courseSettingsBtn"].forEach((id) => {
+  ["clearWbBtn", "demoWbBtn", "courseSettingsBtn", "wbExportDocsBtn", "wbExportSheetsBtn", "wbCopySheetsBtn"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.style.display = teacher ? "" : "none";
   });
   renderCourseLessonBar();
+  syncLessonOnlyVisibility();
+}
+
+function exportIndexWhiteboardDocs() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可匯出 Google Docs！");
+    return;
+  }
+  const c = CASES_DATA.find((item) => item.id === selectedCaseId) || CASES_DATA[0];
+  const votes = getVotesForCurrentCase();
+  if (!votes.length) {
+    showToast("本案目前尚無投票資料可匯出！");
+    return;
+  }
+  const gCnt = votes.filter((v) => v.guilty).length;
+  const ngCnt = votes.length - gCnt;
+  const rowsHtml = votes.map((v, i) => `<tr>
+    <td>${i + 1}</td>
+    <td>${escapeHtml(v.isTeacher ? "教師" : `${v.classCode} ${v.seat}號`)}</td>
+    <td><strong>${escapeHtml(v.name)}</strong></td>
+    <td>${escapeHtml(v.group || "")}</td>
+    <td>${v.guilty ? "有罪／成立" : "無罪／不付審理"}</td>
+    <td>${escapeHtml(VERDICT_OPTIONS[v.sentenceIdx].title)}</td>
+    <td>${escapeHtml(v.reason || "（未填寫）")}</td>
+  </tr>`).join("");
+  const bodyHtml = `
+    <h1>長億高中國中部｜課堂投票白板彙整報告</h1>
+    <div class="meta">
+      <div><strong>審理案件：</strong>編號 #${getCaseSeq(c.id)}（案號 ${c.id}）《${escapeHtml(c.title)}》（${c.age} 歲）</div>
+      <div><strong>投票統計：</strong>共 ${votes.length} 人｜無罪／不付審理 ${ngCnt} 票 vs 有罪／成立觸法 ${gCnt} 票</div>
+      <div><strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</div>
+    </div>
+    <table>
+      <tr><th>#</th><th>班級座號</th><th>姓名</th><th>組別</th><th>立場</th><th>選擇量刑</th><th>投票理由</th></tr>
+      ${rowsHtml}
+    </table>
+  `;
+  if (typeof cyhsExportGoogleDocs === "function") {
+    cyhsExportGoogleDocs(`長億國中_投票白板_${c.id}.doc`, `投票白板_${c.id}`, bodyHtml);
+  }
+  showToast("已下載白板 Google Docs／Word 檔（.doc），上傳雲端硬碟即可用 Google 文件開啟！");
+}
+
+function _buildIndexWbSheetsData() {
+  const c = CASES_DATA.find((item) => item.id === selectedCaseId) || CASES_DATA[0];
+  const votes = getVotesForCurrentCase();
+  const headers = ["案號", "案名", "序號", "班級", "座號", "姓名", "組別", "有罪/無罪", "選擇量刑", "光譜分數", "是否改票", "投票時間", "投票理由"];
+  const rows = votes.map((v, i) => [
+    c.id,
+    c.title,
+    i + 1,
+    v.isTeacher ? "教師" : v.classCode,
+    v.isTeacher ? "0" : v.seat,
+    v.name,
+    v.group || "",
+    v.guilty ? "有罪／成立觸法" : "無罪／不付審理",
+    VERDICT_OPTIONS[v.sentenceIdx].title,
+    v.score,
+    v.changedMind ? "是" : "否",
+    v.timestamp || "",
+    v.reason || ""
+  ]);
+  return { c, votes, headers, rows };
+}
+
+function exportIndexWhiteboardSheets() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可匯出 Google Sheets！");
+    return;
+  }
+  const { c, votes, headers, rows } = _buildIndexWbSheetsData();
+  if (!votes.length) {
+    showToast("本案目前尚無投票資料可匯出！");
+    return;
+  }
+  if (typeof cyhsExportGoogleSheetsCsv === "function") {
+    cyhsExportGoogleSheetsCsv(`長億國中_投票白板_${c.id}.csv`, headers, rows);
+  }
+  showToast("已下載白板 Google Sheets 試算表檔（.csv）！");
+}
+
+function copyIndexWhiteboardSheetsTsv() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可複製表格！");
+    return;
+  }
+  const { votes, headers, rows } = _buildIndexWbSheetsData();
+  if (!votes.length) {
+    showToast("本案目前尚無投票資料可複製！");
+    return;
+  }
+  if (typeof cyhsCopyGoogleSheetsTsv === "function") {
+    cyhsCopyGoogleSheetsTsv(headers, rows).then(() => {
+      showToast("已複製白板表格（TSV），直接貼上 Google Sheets 即可自動分欄！");
+    });
+  }
 }
 
 const _origOnStudentAuthChanged = onStudentAuthChanged;
