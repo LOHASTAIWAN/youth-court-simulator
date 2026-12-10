@@ -14,7 +14,7 @@
 
 window.YOUTH_COURT_SYNC_CONFIG = {
   // 填入您的 Firebase Realtime Database 網址（結尾不需加斜線），留空時自動檢查本機設定或網址 ?fb= 參數
-  firebaseUrl: "",
+  firebaseUrl: "https://youth-court-simulator-default-rtdb.asia-southeast1.firebasedatabase.app",
   // 教室／學年度資料空間名稱（不同學年可更換此名稱以隔離舊紀錄）
   roomId: "cyhs-2026",
   // 輪詢版本號間隔（毫秒）：2500ms 兼顧即時性與 300 人超低流量
