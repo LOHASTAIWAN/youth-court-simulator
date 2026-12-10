@@ -111,46 +111,8 @@
     </div>
   </section>
 
-  <!-- 5大角色選擇器 + Threads 社群模擬器 -->
-  <section style="margin-bottom:28px;">
-    <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
-      <div>
-        <h2 style="font-family:var(--font-serif);font-size:1.3rem;">💬 角色扮演社群現場：切換角色，在 Threads 上發言</h2>
-        <p style="font-size:0.86rem;color:var(--ink-muted);">請選擇你要扮演的 5 種角色之一，體會不同立場在網路世界發聲時承受的壓力與輿論風向</p>
-      </div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-        <button type="button" class="btn btn-sm btn-primary" onclick="openBuSocialFull()">↗ 新開全版討論區</button>
-      </div>
-    </div>
-
-    <!-- 5大角色選擇按鈕 -->
-    <div class="role-selector-bar" id="roleSelectorBar"></div>
-
-    <!-- 左側社群模擬視窗 + 右側輿論溫度計與角色提示 -->
-    <div class="social-sim-layout">
-      <div class="threads-shell" id="socialPlatformShell"></div>
-
-      <aside class="heat-panel">
-        <div class="section-label">社群輿論即時溫度計</div>
-        <div style="font-family:var(--font-serif);font-size:1.06rem;font-weight:700;" id="heatStatusTitle">輿論升溫中</div>
-        <div class="heat-meter-track">
-          <div class="heat-needle" id="heatNeedle" style="left:65%;"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--ink-muted);margin-bottom:14px;">
-          <span>🟢 理性對話</span>
-          <span>🟡 分歧拉鋸</span>
-          <span>🔴 網路公審炎上</span>
-        </div>
-
-        <div id="roleGuideBox" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:0.83rem;line-height:1.65;"></div>
-
-        <div style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">點選下方靈感句，快速代入角色發言：</div>
-        <div id="quickLinesBox" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;"></div>
-
-        <div id="buTeacherThreadsControls" style="display:flex;flex-direction:column;gap:6px;"></div>
-      </aside>
-    </div>
-  </section>
+  <!-- Threads 社群即時輿論模擬現場（學生鎖定扮演路人甲、三選一限一次） -->
+  <section id="buSocialSimMount" style="margin-bottom:28px;" aria-label="我們與惡的距離 Threads 社群輿論模擬現場"></section>
 
   <!-- 參考少年法庭模擬審判現場：四方客觀立場思辨（不預設立場） -->
   <section class="court-bench" style="margin-bottom:28px;">
@@ -172,12 +134,15 @@
   <section class="whiteboard-section" style="margin-bottom:0;">
     <div class="summary-header" style="margin-bottom:16px;padding-bottom:14px;">
       <div>
-        <h2>🧭 思辨出口：經歷社群輿論風暴後，全班同學的立場白板</h2>
-        <p>沒有標準答案。投下你目前最真實的想法，觀察「社群輿論」與「法庭思辨」如何拉扯人心</p>
+        <h2>🧭 思辨出口：經歷社群輿論風暴後，全班同學的立場白板與熱力圖</h2>
+        <p>沒有標準答案。填寫理由並點選你目前最真實的想法，即時同步至全班立場熱力圖與留言牆</p>
       </div>
       <div id="buTeacherPollControls" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
     </div>
 
+    <div class="ballot-reason-row" style="margin-bottom:12px;">
+      <input type="text" id="buPollReasonInput" class="ballot-reason-input" maxlength="150" placeholder="選填：寫下你選擇這個立場的理由（點選下方立場按鈕即同步貼上留言牆，限 150 字）..." />
+    </div>
     <div class="verdict-options" id="buPollButtons"></div>
     <div class="classroom-whiteboard" id="buPollBoard" style="margin-top:14px;"></div>
   </section>
@@ -189,8 +154,12 @@
   《我們與惡的距離》獨立思辨專頁｜結合少年法庭模擬審判四方視角與社群輿論觀察 · 支援 301–312 實名報到
 </footer>
 
+<script src="sync-config.js"></script>
+<script src="realtime-sync.js"></script>
+<script src="whiteboard-ui.js"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
 <script src="students-auth.js"></script>
+<script src="social-sim.js"></script>
 <script>
 const BU_ROLES = [
   {
@@ -297,15 +266,12 @@ const BU_POLL_OPTIONS = [
   { id: "p4", label: "D. 立場仍感到兩難，需要更多對話", desc: "站在被害人與律師角度都各有道理，體會到現實世界並非非黑即白。" }
 ];
 
-let currentRoleId = "passerby";
 let buHearingMode = "grid";
 let buSpeakerIdx = 0;
-
-let threadsPosts = JSON.parse(localStorage.getItem("bu_threads_posts_v1") || "null") || [...INITIAL_THREADS];
-let buPollVotes = JSON.parse(localStorage.getItem("bu_poll_votes_v1") || "[]");
+let buPollVotes = [];
 
 function escapeHtml(str) {
-  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function showToast(msg) {
@@ -313,219 +279,27 @@ function showToast(msg) {
   if (!el) return;
   el.textContent = msg;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2400);
+  setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function getRole(id) {
-  return BU_ROLES.find((r) => r.id === id) || BU_ROLES[3];
-}
-
-function selectRole(id) {
-  currentRoleId = id;
-  renderRoleBar();
-  renderRoleGuide();
-  renderSocialShell();
-}
-
-function renderRoleBar() {
-  const bar = document.getElementById("roleSelectorBar");
-  bar.innerHTML = BU_ROLES.map((r) => `
-    <button class="role-pill-btn ${currentRoleId === r.id ? "active" : ""}" onclick="selectRole('${r.id}')">
-      扮演：${r.name}
-    </button>
-  `).join("");
-}
-
-function renderRoleGuide() {
-  const r = getRole(currentRoleId);
-  document.getElementById("roleGuideBox").innerHTML = `
-    <div style="font-weight:800;margin-bottom:4px;color:var(--brass);">目前扮演角色：${r.name}</div>
-    <div>${r.guide}</div>
-  `;
-  document.getElementById("quickLinesBox").innerHTML = r.quickLines.map((line, i) => `
-    <button type="button" class="prompt-chip" style="text-align:left;padding:7px 10px;line-height:1.45;" onclick="fillQuickLine(${i})">
-      「${escapeHtml(line)}」
-    </button>
-  `).join("");
-}
-
-function fillQuickLine(idx) {
-  const r = getRole(currentRoleId);
-  const input = document.getElementById("socialComposerInput");
-  if (input && r.quickLines[idx]) {
-    input.value = r.quickLines[idx];
-    input.focus();
-  }
-}
-
-function computeHeatScore() {
-  let score = 58;
-  threadsPosts.forEach((p) => {
-    const r = getRole(p.roleId);
-    score += r.heatDelta * 0.55;
-    if (p.anger > p.likes) score += 2;
-  });
-  return Math.max(10, Math.min(96, Math.round(score)));
-}
-
-function updateHeatMeter() {
-  const heat = computeHeatScore();
-  document.getElementById("heatNeedle").style.left = `${heat}%`;
-  const titleEl = document.getElementById("heatStatusTitle");
-  if (heat >= 72) titleEl.textContent = `🔥 高度炎上公審（輿論熱度 ${heat}°）`;
-  else if (heat >= 45) titleEl.textContent = `⚡ 立場激烈拉鋸（輿論熱度 ${heat}°）`;
-  else titleEl.textContent = `🌿 趨向理性對話（輿論熱度 ${heat}°）`;
-}
-
-function openBuSocialFull() {
-  const payload = {
-    storagePrefix: "bu_social_full_v1",
-    topicKey: "between-us",
-    topicTitle: "《我們與惡的距離》戲院無差別槍擊案兩年後",
-    hashtag: "#我們與惡的距離 #戲院隨機殺人案 #輿論思辨",
-    roleId: currentRoleId,
-    seedThreads: threadsPosts
-  };
-  localStorage.setItem("social_full_payload_v1", JSON.stringify(payload));
-  window.open("social-full.html?topic=between-us", "_blank", "noopener");
-}
-
-function reactThread(idx, field) {
-  if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("按讚或互動")) return;
-  threadsPosts[idx][field]++;
-  localStorage.setItem("bu_threads_posts_v1", JSON.stringify(threadsPosts));
-  renderSocialShell();
-}
-
-function postToSocial(e) {
-  e.preventDefault();
-  const student = typeof requireVerifiedUser === "function"
-    ? requireVerifiedUser("在 Threads 發言討論")
-    : (typeof getCurrentStudent === "function" ? getCurrentStudent() : null);
-  if (!student) return;
-
-  const input = document.getElementById("socialComposerInput");
-  const text = input.value.trim();
-  if (!text) return;
-
-  const role = getRole(currentRoleId);
-  const displayName = student.isTeacher
-    ? `指導老師（飾 ${role.name}）`
-    : `${student.classCode} ${student.seat}號 ${student.name}`;
-
-  threadsPosts.unshift({
-    id: "t-" + Date.now(),
-    roleId: currentRoleId,
-    author: displayName,
-    time: "剛剛",
-    text,
-    likes: 1,
-    reposts: 0,
-    anger: currentRoleId === "troll" ? 3 : 0
-  });
-  localStorage.setItem("bu_threads_posts_v1", JSON.stringify(threadsPosts));
-
-  input.value = "";
-  renderSocialShell();
-  showToast(`已以「${role.name}」身分發佈至 Threads！`);
-}
-
-function renderSocialShell() {
-  const shell = document.getElementById("socialPlatformShell");
-  const role = getRole(currentRoleId);
-  updateHeatMeter();
-
-  shell.innerHTML = `
-    <div class="platform-topbar">
-      <strong>🌀 Threads 串文｜#戲院隨機殺人案 #我們與惡的距離</strong>
-      <span style="font-size:0.78rem;color:var(--ink-muted);">共 ${threadsPosts.length} 則公開串文</span>
-    </div>
-    <form class="composer-box" onsubmit="postToSocial(event)">
-      <div style="font-size:0.78rem;color:var(--ink-muted);">
-        目前正以 <strong>${role.name}</strong> 立場撰寫 Threads 串文：
-      </div>
-      <div class="composer-row">
-        <input type="text" id="socialComposerInput" class="composer-input" placeholder="寫下這個角色會在 Threads 上發表的看法..." required />
-        <button type="submit" class="btn btn-primary">發佈串文</button>
-      </div>
-    </form>
-    <div>
-      ${threadsPosts.map((p, idx) => {
-        const r = getRole(p.roleId);
-        return `
-          <div class="threads-post">
-            <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
-            <div>
-              <div class="thread-head">
-                <span class="thread-author">${escapeHtml(p.author)}</span>
-                <span class="thread-role-tag">${r.name}</span>
-                <span class="thread-time">${p.time}</span>
-              </div>
-              <div class="thread-body">${escapeHtml(p.text)}</div>
-              <div class="thread-actions">
-                <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'likes')">🤍 認同 ${p.likes}</button>
-                <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'reposts')">🔁 轉發 ${p.reposts}</button>
-                <button type="button" class="thread-act-btn" onclick="reactThread(${idx}, 'anger')">🔥 炎上 ${p.anger}</button>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
-}
-
-function resetSocialFeed() {
-  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
-    showToast("僅教師模式可重置 Threads 討論串！");
-    return;
-  }
-  if (!confirm("確定要將 Threads 模擬討論串重置回預設訊息嗎？")) return;
-  threadsPosts = [...INITIAL_THREADS];
-  localStorage.removeItem("bu_threads_posts_v1");
-  renderSocialShell();
-  showToast("已重置 Threads 討論串");
-}
-
-function exportBuThreadsDocs() {
-  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
-  const heat = computeHeatScore();
-  const rowsHtml = threadsPosts.map((p, idx) => {
-    const r = getRole(p.roleId);
-    return `<tr><td>${idx + 1}</td><td>${escapeHtml(r.name)}</td><td><strong>${escapeHtml(p.author)}</strong></td><td>${escapeHtml(p.time)}</td><td>${escapeHtml(p.text)}</td><td>🤍${p.likes} / 🔁${p.reposts} / 🔥${p.anger}</td></tr>`;
-  }).join("");
-  const bodyHtml = `
-    <h1>長億高中國中部｜《我們與惡的距離》Threads 輿論紀錄</h1>
-    <div class="meta">
-      <div><strong>輿論熱度：</strong>${heat}° ｜ <strong>串文總數：</strong>${threadsPosts.length} 則 ｜ <strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</div>
-    </div>
-    <table>
-      <tr><th>#</th><th>扮演角色</th><th>顯示身分</th><th>時間</th><th>串文內容</th><th>互動數據</th></tr>
-      ${rowsHtml}
-    </table>
-  `;
-  cyhsExportGoogleDocs("長億國中_我們與惡的距離_Threads輿論.doc", "我們與惡的距離_Threads輿論", bodyHtml);
-  showToast("已下載 Threads Google Docs／Word 檔（.doc）！");
-}
-
-function exportBuThreadsSheets() {
-  if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
-  const heat = computeHeatScore();
-  const headers = ["專題", "序號", "扮演角色", "顯示身分", "時間", "串文內容", "認同數", "轉發數", "炎上數", "輿論熱度"];
-  const rows = threadsPosts.map((p, idx) => ["我們與惡的距離", idx + 1, getRole(p.roleId).name, p.author, p.time, p.text, p.likes, p.reposts, p.anger, `${heat}°`]);
-  cyhsExportGoogleSheetsCsv("長億國中_我們與惡的距離_Threads輿論.csv", headers, rows);
-  showToast("已下載 Threads Google Sheets 試算表檔（.csv）！");
-}
+window.buSocialSim = new SocialSimController("buSocialSim", "buSocialSimMount", "bu_social_full_v1");
+window.buSocialSim.loadTopic({
+  topicKey: "between-us",
+  topicTitle: "《我們與惡的距離》戲院無差別槍擊案兩年後",
+  hashtag: "#我們與惡的距離 #戲院隨機殺人案 #輿論思辨",
+  seedThreads: INITIAL_THREADS,
+  roles: BU_ROLES
+});
 
 function exportBuPollDocs() {
   if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
   if (!buPollVotes.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
   const optMap = Object.fromEntries(BU_POLL_OPTIONS.map((o) => [o.id, o.label]));
-  const rowsHtml = buPollVotes.map((v, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(v.isTeacher ? "教師" : `${v.classCode} ${v.seat}號`)}</td><td><strong>${escapeHtml(v.name)}</strong></td><td>${escapeHtml(v.gender || "")}</td><td>${escapeHtml(optMap[v.optId] || v.optId)}</td></tr>`).join("");
+  const rowsHtml = buPollVotes.map((v, i) => `<tr><td>${i + 1}</td><td>${escapeHtml(v.isTeacher ? "教師" : `${v.classCode} ${v.seat}號`)}</td><td><strong>${escapeHtml(v.name)}</strong></td><td>${escapeHtml(v.gender || "")}</td><td>${escapeHtml(optMap[v.optId] || v.optId)}</td><td>${escapeHtml(v.reason || "（未填寫）")}</td></tr>`).join("");
   const bodyHtml = `
     <h1>長億高中國中部｜《我們與惡的距離》全班立場白板彙整</h1>
     <div class="meta"><div><strong>總投票人數：</strong>${buPollVotes.length} 人 ｜ <strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</div></div>
-    <table><tr><th>#</th><th>班級座號</th><th>姓名</th><th>性別</th><th>選擇立場</th></tr>${rowsHtml}</table>
+    <table><tr><th>#</th><th>班級座號</th><th>姓名</th><th>性別</th><th>選擇立場</th><th>投票理由</th></tr>${rowsHtml}</table>
   `;
   cyhsExportGoogleDocs("長億國中_我們與惡的距離_立場白板.doc", "我們與惡的距離_立場白板", bodyHtml);
   showToast("已下載立場白板 Google Docs／Word 檔（.doc）！");
@@ -535,32 +309,20 @@ function exportBuPollSheets() {
   if (typeof isTeacherUser === "function" && !isTeacherUser()) { showToast("僅教師模式可匯出！"); return; }
   if (!buPollVotes.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
   const optMap = Object.fromEntries(BU_POLL_OPTIONS.map((o) => [o.id, o.label]));
-  const headers = ["專題", "序號", "班級", "座號", "姓名", "性別", "選擇立場"];
-  const rows = buPollVotes.map((v, i) => ["我們與惡的距離", i + 1, v.isTeacher ? "教師" : v.classCode, v.isTeacher ? "0" : v.seat, v.name, v.gender || "", optMap[v.optId] || v.optId]);
+  const headers = ["專題", "序號", "班級", "座號", "姓名", "性別", "選擇立場", "投票理由"];
+  const rows = buPollVotes.map((v, i) => ["我們與惡的距離", i + 1, v.isTeacher ? "教師" : v.classCode, v.isTeacher ? "0" : v.seat, v.name, v.gender || "", optMap[v.optId] || v.optId, v.reason || ""]);
   cyhsExportGoogleSheetsCsv("長億國中_我們與惡的距離_立場白板.csv", headers, rows);
   showToast("已下載立場白板 Google Sheets 試算表檔（.csv）！");
 }
 
 function renderBuTeacherControls() {
   const teacher = typeof isTeacherUser === "function" && isTeacherUser();
-  const threadsBox = document.getElementById("buTeacherThreadsControls");
-  if (threadsBox) {
-    threadsBox.innerHTML = teacher ? `
-      <div style="border-top:1px dashed var(--border-strong);padding-top:10px;display:flex;flex-direction:column;gap:6px;">
-        <div style="font-size:0.76rem;font-weight:800;color:var(--brass);">🔐 教師專用管理與輸出</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-          <button type="button" class="btn btn-sm btn-primary" onclick="exportBuThreadsDocs()">📝 匯出 Docs</button>
-          <button type="button" class="btn btn-sm btn-sage" onclick="exportBuThreadsSheets()">📊 匯出 Sheets</button>
-        </div>
-        <button class="btn btn-sm btn-danger" style="width:100%;" onclick="resetSocialFeed()">🔐 教師管理：重置 Threads 討論串</button>
-      </div>
-    ` : "";
-  }
   const pollBox = document.getElementById("buTeacherPollControls");
   if (pollBox) {
     pollBox.innerHTML = teacher ? `
       <button class="btn btn-sm btn-primary" onclick="exportBuPollDocs()">📝 白板匯出 Docs</button>
       <button class="btn btn-sm btn-sage" onclick="exportBuPollSheets()">📊 白板匯出 Sheets</button>
+      <button class="btn btn-sm" onclick="YouthCourtSync.openCloudSyncModal()">☁️ 雲端同步</button>
       <button class="btn btn-danger btn-sm" onclick="clearBuVotes()">🔐 清空本題投票</button>
     ` : "";
   }
@@ -612,39 +374,50 @@ function renderBuPerspectives() {
   }
 }
 
-function castBuVote(optId) {
-  const s = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-  if (!s) {
-    openStudentGate(true);
-    return;
+async function castBuVote(optId) {
+  const s = requireVerifiedUser("參與立場投票");
+  if (!s) return;
+  const voterKey = getUserSyncKey(s);
+  const reasonInp = document.getElementById("buPollReasonInput");
+  const reason = reasonInp ? reasonInp.value.trim().slice(0, 150) : "";
+  const entry = {
+    voterKey,
+    classCode: s.isTeacher ? "師" : String(s.classCode || ""),
+    seat: s.isTeacher ? "0" : String(s.seat || ""),
+    name: s.name,
+    gender: s.gender,
+    isTeacher: Boolean(s.isTeacher),
+    optId,
+    reason,
+    updatedAt: Date.now(),
+    timestamp: new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+  };
+  try {
+    await YouthCourtSync.submitWhiteboardVote("poll_between_us", voterKey, entry);
+    showToast(`${s.name} 的立場與留言已即時同步至全班熱力圖！`);
+  } catch (err) {
+    showToast(`送出失敗：${err.message}`);
   }
-  const key = `${s.classCode}-${s.seat}-${s.name}`;
-  const idx = buPollVotes.findIndex((v) => v.key === key);
-  const entry = { key, classCode: s.classCode, seat: s.seat, name: s.name, gender: s.gender, isTeacher: Boolean(s.isTeacher), optId };
-  if (idx >= 0) buPollVotes[idx] = entry;
-  else buPollVotes.push(entry);
-  localStorage.setItem("bu_poll_votes_v1", JSON.stringify(buPollVotes));
-  renderBuPoll();
-  showToast(`${s.name} 已更新《我們與惡的距離》思辨立場！`);
 }
 
-function clearBuVotes() {
+async function clearBuVotes() {
   if (typeof isTeacherUser === "function" && !isTeacherUser()) {
     showToast("僅教師模式可清空本題投票！");
     return;
   }
-  if (!buPollVotes.length) return;
-  if (confirm("確定要清空本題立場白板嗎？")) {
-    buPollVotes = [];
-    localStorage.setItem("bu_poll_votes_v1", "[]");
-    renderBuPoll();
+  if (!confirm("確定要清空本題立場白板嗎？（所有連線平板將同步清空）")) return;
+  try {
+    await YouthCourtSync.clearWhiteboard("poll_between_us");
+    showToast("已同步清空本題立場白板！");
+  } catch (err) {
+    showToast(`清空失敗：${err.message}`);
   }
 }
 
 function renderBuPoll() {
-  const s = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-  const myKey = s ? `${s.classCode}-${s.seat}-${s.name}` : "";
-  const myVote = buPollVotes.find((v) => v.key === myKey);
+  const s = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const myKey = s ? getUserSyncKey(s) : "";
+  const myVote = buPollVotes.find((v) => v.voterKey === myKey);
 
   document.getElementById("buPollButtons").innerHTML = BU_POLL_OPTIONS.map((o) => `
     <button class="verdict-btn ${myVote && myVote.optId === o.id ? "chosen" : ""}" onclick="castBuVote('${o.id}')">
@@ -653,33 +426,20 @@ function renderBuPoll() {
     </button>
   `).join("");
 
-  document.getElementById("buPollBoard").innerHTML = `
-    <div class="wb-columns" style="margin-bottom:0;">
-      ${BU_POLL_OPTIONS.map((o, i) => {
-        const list = buPollVotes.filter((v) => v.optId === o.id);
-        const colCls = ["wb-col-heavy", "wb-col-light", "wb-col-free", "wb-col-mid"][i];
-        return `
-          <div class="wb-col ${colCls}">
-            <div class="wb-col-head">
-              <span>${o.label.slice(0, 10)}…</span>
-              <span>${list.length} 人</span>
-            </div>
-            <div class="magnet-list">
-              ${list.length ? list.map((v) => `
-                <div class="name-magnet ${v.isTeacher ? "magnet-teacher" : (v.gender === "男" ? "magnet-boy" : "magnet-girl")}">
-                  <div class="magnet-top">
-                    <span class="magnet-class">${v.isTeacher ? "師" : v.classCode + "-" + v.seat}</span>
-                    <span>${escapeHtml(v.name)}</span>
-                  </div>
-                </div>
-              `).join("") : `<span style="font-size:0.75rem;color:var(--ink-muted);">尚無人選此立場</span>`}
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
+  if (window.WhiteboardUI && typeof window.WhiteboardUI.renderPollWhiteboard === "function") {
+    window.WhiteboardUI.renderPollWhiteboard("buPollBoard", BU_POLL_OPTIONS, buPollVotes);
+  }
 }
+
+YouthCourtSync.subscribeWhiteboard("poll_between_us", (payload) => {
+  const map = (payload && payload.votes) || {};
+  buPollVotes = Object.values(map).filter((v) => v && v.name && v.optId);
+  renderBuPoll();
+});
+
+YouthCourtSync.onStatusChange(() => {
+  renderBuPoll();
+});
 
 function initPreferences() {
   const savedTheme = localStorage.getItem("youth_court_theme") || "light";
@@ -714,13 +474,12 @@ function toggleFontSize() {
 function onStudentAuthChanged() {
   renderBuTeacherControls();
   renderBuPoll();
+  if (window.buSocialSim) window.buSocialSim.render();
 }
 
 initPreferences();
 initStudentAuthGate();
-renderRoleBar();
-renderRoleGuide();
-renderSocialShell();
+if (window.buSocialSim) window.buSocialSim.render();
 renderBuPerspectives();
 renderBuTeacherControls();
 renderBuPoll();

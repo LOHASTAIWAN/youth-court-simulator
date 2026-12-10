@@ -3018,4 +3018,769 @@ body.gate-locked .site-footer {
   }
 }
 
+/* ==========================================================================
+   即時同步燈號列、Threads 路人甲鎖定與三選一互動鎖定樣式
+   ========================================================================== */
+.sync-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+}
 
+.sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.sync-live {
+  background: var(--sage-soft);
+  color: var(--sage);
+  border: 1px solid var(--sage-border);
+}
+.sync-live .sync-dot {
+  background: var(--sage);
+  box-shadow: 0 0 0 3px rgba(29, 107, 82, 0.22);
+}
+
+.sync-warn {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+  border: 1px solid var(--crimson-border);
+}
+.sync-warn .sync-dot {
+  background: var(--crimson);
+}
+
+.sync-local {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+}
+.sync-local .sync-dot {
+  background: var(--amber);
+}
+
+.sync-time {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.role-locked-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--navy-soft);
+  border: 1px solid var(--navy-border);
+  font-size: 0.83rem;
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.role-locked-banner.teacher-mode {
+  background: var(--brass-soft);
+  border-color: var(--brass-border);
+  margin-bottom: 8px;
+}
+
+.role-locked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.threads-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+}
+
+.threads-filter-select,
+.threads-filter-search,
+.wb-filter-select,
+.wb-filter-search {
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+}
+
+.threads-filter-search,
+.wb-filter-search {
+  flex: 1;
+  min-width: 180px;
+}
+
+.threads-feed-scroll {
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.threads-post-live {
+  background: var(--surface);
+}
+
+.threads-post-mine {
+  background: var(--brass-soft);
+}
+
+.thread-src-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.thread-src-badge.src-seed {
+  background: var(--charcoal-soft);
+  color: var(--ink-muted);
+}
+.thread-src-badge.src-teacher {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border: 1px solid var(--brass-border);
+}
+.thread-src-badge.src-boy {
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+.thread-src-badge.src-girl {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+}
+
+.thread-act-btn.reacted-chosen {
+  background: var(--navy);
+  color: #fff;
+  border-color: var(--navy);
+  font-weight: 800;
+  cursor: default;
+  opacity: 1;
+}
+
+.thread-act-btn.reacted-locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: var(--bg-subtle);
+}
+
+.thread-rx-done-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--sage);
+  margin-left: 4px;
+}
+
+/* ==========================================================================
+   白板 KPI 總覽 ＋ 班級 × 量刑階梯 互動熱力圖 ＋ 即時登入學生留言牆
+   ========================================================================== */
+.wb-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.wb-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 15px;
+  box-shadow: var(--shadow-sm);
+}
+
+.wb-kpi-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.03em;
+  margin-bottom: 4px;
+}
+
+.wb-kpi-val {
+  font-family: var(--font-mono);
+  font-size: 1.48rem;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.wb-kpi-unit {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.wb-kpi-sub {
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+  margin-top: 5px;
+}
+
+.heatmap-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.heatmap-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.heatmap-title {
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin: 0;
+}
+
+.heatmap-sub {
+  font-size: 0.79rem;
+  color: var(--ink-muted);
+  margin-top: 3px;
+}
+
+.heatmap-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hm-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.hm-legend-label {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin: 0 3px;
+}
+
+.hm-swatch {
+  width: 16px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(23, 32, 42, 0.12);
+}
+
+/* 六階量刑分布熱力卡 */
+.spectrum-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.spectrum-tier-tile {
+  text-align: left;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--tier-color, var(--brass));
+  border-radius: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+.spectrum-tier-tile:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+  border-color: var(--tier-color, var(--brass));
+}
+
+.spectrum-tier-tile.active {
+  background: var(--brass-soft);
+  box-shadow: 0 0 0 2px var(--tier-color, var(--brass));
+}
+
+.tier-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.tier-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tier-code {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tier-metrics {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  margin-bottom: 5px;
+}
+
+.tier-metrics strong {
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.tier-metrics span {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.tier-bar-track {
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.tier-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* 2D 熱力矩陣表格 */
+.heatmap-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.heatmap-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  background: var(--bg-subtle);
+  font-size: 0.82rem;
+  min-width: 660px;
+}
+
+.heatmap-table th {
+  background: var(--surface);
+  padding: 8px 6px;
+  text-align: center;
+  font-weight: 800;
+  color: var(--ink);
+  border-radius: 6px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hm-col-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+}
+
+.hm-th-class {
+  width: 84px;
+  text-align: left !important;
+  padding-left: 10px !important;
+}
+
+.hm-th-sub {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+.hm-th-meta {
+  width: 68px;
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+}
+
+.hm-td-class {
+  background: var(--surface);
+  font-weight: 800;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.hm-td-meta {
+  background: var(--surface);
+  text-align: center;
+  padding: 8px 6px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+}
+
+.hm-cell {
+  text-align: center;
+  padding: 7px 6px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  vertical-align: middle;
+}
+
+.hm-cell.hm-clickable {
+  cursor: pointer;
+}
+
+.hm-cell.hm-clickable:hover {
+  transform: scale(1.04);
+  box-shadow: 0 2px 8px rgba(23, 32, 42, 0.18);
+  z-index: 2;
+}
+
+.hm-cell.hm-active {
+  box-shadow: inset 0 0 0 2.5px var(--ink), 0 0 0 2px var(--brass);
+}
+
+.hm-count {
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hm-pct {
+  font-size: 0.67rem;
+  font-weight: 700;
+  opacity: 0.86;
+  margin-top: 1px;
+}
+
+.hm-zero {
+  font-size: 0.9rem;
+  opacity: 0.35;
+}
+
+/* 暖金 → 琥珀 → 珊瑚紅 感知熱度色階（亮色主題高對比） */
+.hm-lvl-0 { background: #fbf9f4; color: #8c96a0; }
+.hm-lvl-1 { background: #f8eccb; color: #5b4112; }
+.hm-lvl-2 { background: #f3d285; color: #4c2d07; }
+.hm-lvl-3 { background: #e9a24c; color: #341902; }
+.hm-lvl-4 { background: #d5653b; color: #ffffff; }
+.hm-lvl-5 { background: #a62b30; color: #ffffff; }
+
+/* 深色投影主題熱度色階（零紫光，高對比易讀） */
+[data-theme="dark"] .hm-lvl-0 { background: #1c2633; color: #5f6f80; }
+[data-theme="dark"] .hm-lvl-1 { background: #3b3320; color: #f0d799; }
+[data-theme="dark"] .hm-lvl-2 { background: #5e471b; color: #fde6a8; }
+[data-theme="dark"] .hm-lvl-3 { background: #8c5419; color: #fff4df; }
+[data-theme="dark"] .hm-lvl-4 { background: #b54829; color: #ffffff; }
+[data-theme="dark"] .hm-lvl-5 { background: #c8333a; color: #ffffff; }
+
+.hm-summary-row td {
+  border-top: 2px solid var(--brass);
+}
+
+.wb-gender-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.wb-gender-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+.wb-gender-metric {
+  margin-left: auto;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+/* 即時登入學生留言牆 */
+.wb-live-feed-panel {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+}
+
+.wb-feed-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.live-comments-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.wb-filter-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.wb-clear-chip {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border: 1px solid var(--brass-border);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.live-comments-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 11px;
+  max-height: 540px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.student-comment-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.student-comment-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.student-comment-card.is-mine {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+}
+
+.scc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.scc-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.scc-name {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.scc-mine-pill {
+  font-size: 0.67rem;
+  font-weight: 800;
+  background: var(--brass);
+  color: #fff;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.scc-changed-pill {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--amber);
+}
+
+.scc-verdict-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--pill-c, var(--navy));
+  white-space: nowrap;
+}
+
+.scc-body {
+  font-size: 0.87rem;
+  line-height: 1.58;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.scc-body.scc-empty {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.scc-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  border-top: 1px dashed var(--border);
+  padding-top: 6px;
+}
+
+/* 即時線上登入學生名單條 */
+.online-roster-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.online-roster-toggle {
+  width: 100%;
+  background: var(--surface-elevated);
+  border: none;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.online-roster-body {
+  padding: 12px 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.online-user-chip {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+.online-user-chip.voted {
+  background: var(--sage-soft);
+  color: var(--sage);
+  border-color: var(--sage-border);
+}
+.online-user-chip.pending {
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+}
+
+@media (max-width: 1024px) {
+  .wb-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .spectrum-tier-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .wb-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .spectrum-tier-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wb-gender-strip {
+    grid-template-columns: 1fr;
+  }
+}

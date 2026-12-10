@@ -38,6 +38,8 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
+<script src="sync-config.js"></script>
+<script src="realtime-sync.js"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
 <script src="students-auth.js"></script>
 <script src="social-sim.js"></script>
@@ -47,43 +49,7 @@ function showToast(msg) {
   if (!el) return;
   el.textContent = msg;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2500);
-}
-
-const payload = JSON.parse(localStorage.getItem("social_full_payload_v1") || "null");
-const params = new URLSearchParams(window.location.search);
-const urlTopic = params.get("topic");
-
-let cfg;
-if (payload && (!urlTopic || payload.topicKey === urlTopic)) {
-  cfg = payload;
-} else {
-  const c = CASES_DATA.find((x) => x.id === urlTopic) || CASES_DATA[0];
-  const seeds = buildCaseSocialSeeds(c);
-  const shortCat = c.catName.includes("：") ? c.catName.split("：")[1] : c.catName;
-  cfg = {
-    storagePrefix: "youth_court_social_v1",
-    topicKey: c.id,
-    topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
-    hashtag: `#${shortCat} #案號${c.id} #少年法庭模擬審判`,
-    roleId: "passerby",
-    seedThreads: seeds.threads
-  };
-}
-
-window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount", cfg.storagePrefix);
-window.fullSocialSim.isFullPage = true;
-window.fullSocialSim.roleId = cfg.roleId || "passerby";
-window.fullSocialSim.loadTopic(cfg);
-
-window.addEventListener("storage", (e) => {
-  if (e.key && e.key.startsWith(cfg.storagePrefix)) {
-    window.fullSocialSim.loadTopic(cfg);
-  }
-});
-
-function onStudentAuthChanged() {
-  window.fullSocialSim.render();
+  setTimeout(() => el.classList.remove("show"), 2600);
 }
 
 function initPreferences() {
@@ -109,6 +75,36 @@ function toggleFontSize() {
 
 initPreferences();
 initStudentAuthGate();
+
+const payload = JSON.parse(localStorage.getItem("social_full_payload_v1") || "null");
+const params = new URLSearchParams(window.location.search);
+const urlTopic = params.get("topic");
+
+let cfg;
+if (payload && (!urlTopic || payload.topicKey === urlTopic)) {
+  cfg = payload;
+} else {
+  const c = CASES_DATA.find((x) => x.id === urlTopic) || CASES_DATA[0];
+  const seeds = buildCaseSocialSeeds(c);
+  const shortCat = c.catName.includes("：") ? c.catName.split("：")[1] : c.catName;
+  cfg = {
+    storagePrefix: "youth_court_social_v1",
+    topicKey: c.id,
+    topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
+    hashtag: `#${shortCat} #案號${c.id} #少年法庭模擬審判`,
+    roleId: "passerby",
+    seedThreads: seeds.threads
+  };
+}
+
+window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount", cfg.storagePrefix);
+window.fullSocialSim.isFullPage = true;
+window.fullSocialSim.roleId = isTeacherUser() ? (cfg.roleId || "passerby") : "passerby";
+window.fullSocialSim.loadTopic(cfg);
+
+function onStudentAuthChanged() {
+  if (window.fullSocialSim) window.fullSocialSim.render();
+}
 </script>
 </body>
 </html>

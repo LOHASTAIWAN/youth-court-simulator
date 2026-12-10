@@ -178,12 +178,23 @@ function clearPreviousTabletData() {
   } catch (_) {}
 }
 
+function getUserSyncKey(user) {
+  if (!user) return "";
+  if (user.isTeacher) return "TEACHER";
+  const raw = `S_${user.classCode || "000"}_${user.seat || "0"}_${user.studentId || user.name || "anon"}`;
+  return raw.replace(/[.#$\[\]\/\s]+/g, "_").replace(/[^a-zA-Z0-9_\u4e00-\u9fff-]/g, "_").slice(0, 100);
+}
+
 function logoutStudent() {
   logoutAndClearMyRecords(false);
 }
 
 function logoutAndClearMyRecords(askConfirm = true) {
   if (askConfirm && !confirm("確定要登出並清除這台平板上您的登入與互動紀錄嗎？")) return;
+  const prevUser = getEffectiveUser();
+  if (prevUser && window.YouthCourtSync && typeof window.YouthCourtSync.clearPresence === "function") {
+    window.YouthCourtSync.clearPresence(prevUser);
+  }
   clearPreviousTabletData();
   if (window.CYHS_TEACHER_AUTH) window.CYHS_TEACHER_AUTH.logout();
   try { sessionStorage.removeItem(TABLET_SESSION_KEY); } catch (_) {}
@@ -281,6 +292,9 @@ function verifyTeacherPasscode() {
   setCurrentStudent(teacher);
   closeStudentGate();
   renderStudentPill();
+  if (window.YouthCourtSync && typeof window.YouthCourtSync.startPresenceHeartbeat === "function") {
+    window.YouthCourtSync.startPresenceHeartbeat();
+  }
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(teacher);
   if (typeof showToast === "function") showToast("教師密碼驗證通過！已開啟全站教師管理與投影模式（SSO）");
 }
@@ -396,6 +410,9 @@ function handleStudentAuthSubmit(e) {
   setCurrentStudent(res.student);
   closeStudentGate();
   renderStudentPill();
+  if (window.YouthCourtSync && typeof window.YouthCourtSync.startPresenceHeartbeat === "function") {
+    window.YouthCourtSync.startPresenceHeartbeat();
+  }
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(res.student);
   if (typeof showToast === "function") {
     showToast(`報到成功！歡迎 ${res.student.classLabel} ${res.student.seat}號 ${res.student.name}（${res.student.group}）`);
@@ -444,6 +461,9 @@ function initStudentAuthGate() {
     openStudentGate(true);
   } else {
     closeStudentGate();
+    if (window.YouthCourtSync && typeof window.YouthCourtSync.startPresenceHeartbeat === "function") {
+      window.YouthCourtSync.startPresenceHeartbeat();
+    }
   }
 }
 

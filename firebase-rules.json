@@ -1,0 +1,58 @@
+{
+  "rules": {
+    "rooms": {
+      "$roomId": {
+        "threads": {
+          "$topicId": {
+            "rev": {
+              ".read": true,
+              ".write": true
+            },
+            "posts": {
+              ".read": true,
+              ".write": true,
+              "$postId": {
+                ".validate": "!newData.exists() || (newData.hasChildren(['id', 'author', 'text', 'createdAt']) && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 400)"
+              }
+            },
+            "reactions": {
+              ".read": true,
+              ".write": true,
+              "$postId": {
+                "$userKey": {
+                  ".validate": "!newData.exists() || (!data.exists() && newData.hasChildren(['type', 'at']) && (newData.child('type').val() === 'likes' || newData.child('type').val() === 'reposts' || newData.child('type').val() === 'anger'))"
+                }
+              }
+            }
+          }
+        },
+        "whiteboard": {
+          "$boardId": {
+            "rev": {
+              ".read": true,
+              ".write": true
+            },
+            "votes": {
+              ".read": true,
+              ".write": true,
+              "$voterKey": {
+                ".validate": "!newData.exists() || (newData.hasChildren(['voterKey', 'name', 'updatedAt']) && (!newData.child('reason').exists() || newData.child('reason').val().length <= 200))"
+              }
+            }
+          }
+        },
+        "presence": {
+          ".read": true,
+          "$userKey": {
+            ".write": true,
+            ".validate": "!newData.exists() || newData.hasChildren(['userKey', 'name', 'lastSeen'])"
+          }
+        },
+        "courseConfig": {
+          ".read": true,
+          ".write": true
+        }
+      }
+    }
+  }
+}

@@ -100,6 +100,9 @@
       </div>
       <div id="a18TeacherPollControls" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
     </div>
+    <div class="ballot-reason-row" style="margin-bottom:12px;">
+      <input type="text" id="a18PollReasonInput" class="ballot-reason-input" maxlength="150" placeholder="選填：寫下你對 18 歲界線的想法與理由（點選下方立場即即時同步至熱力圖與留言牆，限 150 字）..." />
+    </div>
     <div class="verdict-options" id="age18PollButtons"></div>
     <div class="classroom-whiteboard" id="age18PollBoard" style="margin-top:14px;"></div>
   </section>
@@ -123,6 +126,9 @@
   少年法庭模擬審判工作台｜台灣 18 歲法律界線故事專頁 · 結合 2023 民法成年新制、Threads 輿論模擬與四方思辨白板
 </footer>
 
+<script src="sync-config.js"></script>
+<script src="realtime-sync.js"></script>
+<script src="whiteboard-ui.js"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
 <script src="students-auth.js"></script>
 <script src="social-sim.js"></script>
@@ -275,7 +281,7 @@ let activeStoryId = "s1";
 let a18HearingMode = "grid";
 let a18SpeakerIdx = 0;
 const quizAnswers = {};
-let a18VotesByStory = JSON.parse(localStorage.getItem("age18_poll_votes_v1") || "{}");
+let a18VotesByStory = {};
 
 window.age18SocialSim = new SocialSimController("age18SocialSim", "age18SocialSimMount", "age18_social_v1");
 
@@ -318,6 +324,21 @@ function setStoryMode(id, mode) {
   renderStories();
 }
 
+let a18PollUnsub = null;
+
+function subscribeA18Poll(storyId) {
+  if (a18PollUnsub) { a18PollUnsub(); a18PollUnsub = null; }
+  const targetId = storyId;
+  if (window.YouthCourtSync && typeof window.YouthCourtSync.subscribeWhiteboard === "function") {
+    a18PollUnsub = window.YouthCourtSync.subscribeWhiteboard(`poll_age18_${targetId}`, (payload) => {
+      if (activeStoryId !== targetId) return;
+      const map = (payload && payload.votes) || {};
+      a18VotesByStory[targetId] = Object.values(map).filter((v) => v && v.name && v.optId);
+      renderA18Poll();
+    });
+  }
+}
+
 function selectActiveStory(id, scroll = false) {
   activeStoryId = id;
   a18SpeakerIdx = 0;
@@ -330,6 +351,7 @@ function selectActiveStory(id, scroll = false) {
     seedThreads: s.seedThreads
   });
   renderA18Perspectives();
+  subscribeA18Poll(s.id);
   renderA18Poll();
   if (scroll) {
     document.getElementById("age18SocialSimMount").scrollIntoView({ behavior: "smooth" });
@@ -391,35 +413,43 @@ function renderA18Perspectives() {
   }
 }
 
-function castA18Vote(optId) {
-  const st = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-  if (!st) {
-    openStudentGate(true);
-    return;
+async function castA18Vote(optId) {
+  const st = requireVerifiedUser("參與 18 歲思辨投票");
+  if (!st) return;
+  const voterKey = getUserSyncKey(st);
+  const reasonInp = document.getElementById("a18PollReasonInput");
+  const reason = reasonInp ? reasonInp.value.trim().slice(0, 150) : "";
+  const entry = {
+    voterKey,
+    classCode: st.isTeacher ? "師" : String(st.classCode || ""),
+    seat: st.isTeacher ? "0" : String(st.seat || ""),
+    name: st.name,
+    gender: st.gender,
+    isTeacher: Boolean(st.isTeacher),
+    optId,
+    reason,
+    updatedAt: Date.now(),
+    timestamp: new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+  };
+  try {
+    await YouthCourtSync.submitWhiteboardVote(`poll_age18_${activeStoryId}`, voterKey, entry);
+    showToast(`${st.name} 的立場與留言已即時同步至 18 歲思辨熱力圖！`);
+  } catch (err) {
+    showToast(`送出失敗：${err.message}`);
   }
-  const list = a18VotesByStory[activeStoryId] || [];
-  const key = `${st.classCode}-${st.seat}-${st.name}`;
-  const idx = list.findIndex((v) => v.key === key);
-  const entry = { key, classCode: st.classCode, seat: st.seat, name: st.name, gender: st.gender, isTeacher: Boolean(st.isTeacher), optId };
-  if (idx >= 0) list[idx] = entry;
-  else list.push(entry);
-  a18VotesByStory[activeStoryId] = list;
-  localStorage.setItem("age18_poll_votes_v1", JSON.stringify(a18VotesByStory));
-  renderA18Poll();
-  showToast(`${st.name} 的立場磁鐵已貼上 18 歲思辨白板！`);
 }
 
-function clearA18Votes() {
+async function clearA18Votes() {
   if (typeof isTeacherUser === "function" && !isTeacherUser()) {
     showToast("僅教師模式可清空本題白板！");
     return;
   }
-  const list = a18VotesByStory[activeStoryId] || [];
-  if (!list.length) return;
-  if (confirm("確定要清空本則故事的立場白板嗎？")) {
-    a18VotesByStory[activeStoryId] = [];
-    localStorage.setItem("age18_poll_votes_v1", JSON.stringify(a18VotesByStory));
-    renderA18Poll();
+  if (!confirm("確定要清空本則故事的立場白板嗎？（所有連線平板將同步清空）")) return;
+  try {
+    await YouthCourtSync.clearWhiteboard(`poll_age18_${activeStoryId}`);
+    showToast("已同步清空本題白板！");
+  } catch (err) {
+    showToast(`清空失敗：${err.message}`);
   }
 }
 
@@ -429,11 +459,11 @@ function exportA18PollDocs() {
   const list = a18VotesByStory[activeStoryId] || [];
   if (!list.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
   const optMap = Object.fromEntries(A18_POLL_OPTIONS.map((o) => [o.id, o.label]));
-  const rowsHtml = list.map((v, i) => `<tr><td>${i + 1}</td><td>${escapeSimHtml(v.isTeacher ? "教師" : `${v.classCode} ${v.seat}號`)}</td><td><strong>${escapeSimHtml(v.name)}</strong></td><td>${escapeSimHtml(v.gender || "")}</td><td>${escapeSimHtml(optMap[v.optId] || v.optId)}</td></tr>`).join("");
+  const rowsHtml = list.map((v, i) => `<tr><td>${i + 1}</td><td>${escapeSimHtml(v.isTeacher ? "教師" : `${v.classCode} ${v.seat}號`)}</td><td><strong>${escapeSimHtml(v.name)}</strong></td><td>${escapeSimHtml(v.gender || "")}</td><td>${escapeSimHtml(optMap[v.optId] || v.optId)}</td><td>${escapeSimHtml(v.reason || "（未填寫）")}</td></tr>`).join("");
   const bodyHtml = `
     <h1>長億高中國中部｜台灣 18 歲界線思辨白板彙整</h1>
     <div class="meta"><div><strong>討論故事：</strong>${escapeSimHtml(s.short)}｜${escapeSimHtml(s.title)}</div><div><strong>總投票數：</strong>${list.length} 人 ｜ <strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</div></div>
-    <table><tr><th>#</th><th>班級座號</th><th>姓名</th><th>性別</th><th>選擇立場</th></tr>${rowsHtml}</table>
+    <table><tr><th>#</th><th>班級座號</th><th>姓名</th><th>性別</th><th>選擇立場</th><th>投票理由</th></tr>${rowsHtml}</table>
   `;
   cyhsExportGoogleDocs(`長億國中_18歲界線白板_${s.id}.doc`, `18歲界線_${s.short}`, bodyHtml);
   showToast("已下載 18 歲界線白板 Google Docs／Word 檔（.doc）！");
@@ -445,8 +475,8 @@ function exportA18PollSheets() {
   const list = a18VotesByStory[activeStoryId] || [];
   if (!list.length) { showToast("目前尚無白板投票資料可匯出！"); return; }
   const optMap = Object.fromEntries(A18_POLL_OPTIONS.map((o) => [o.id, o.label]));
-  const headers = ["故事編號", "故事標題", "序號", "班級", "座號", "姓名", "性別", "選擇立場"];
-  const rows = list.map((v, i) => [s.id, s.title, i + 1, v.isTeacher ? "教師" : v.classCode, v.isTeacher ? "0" : v.seat, v.name, v.gender || "", optMap[v.optId] || v.optId]);
+  const headers = ["故事編號", "故事標題", "序號", "班級", "座號", "姓名", "性別", "選擇立場", "投票理由"];
+  const rows = list.map((v, i) => [s.id, s.title, i + 1, v.isTeacher ? "教師" : v.classCode, v.isTeacher ? "0" : v.seat, v.name, v.gender || "", optMap[v.optId] || v.optId, v.reason || ""]);
   cyhsExportGoogleSheetsCsv(`長億國中_18歲界線白板_${s.id}.csv`, headers, rows);
   showToast("已下載 18 歲界線白板 Google Sheets 試算表檔（.csv）！");
 }
@@ -458,18 +488,19 @@ function renderA18TeacherControls() {
   box.innerHTML = teacher ? `
     <button class="btn btn-sm btn-primary" onclick="exportA18PollDocs()">📝 白板匯出 Docs</button>
     <button class="btn btn-sm btn-sage" onclick="exportA18PollSheets()">📊 白板匯出 Sheets</button>
+    <button class="btn btn-sm" onclick="YouthCourtSync.openCloudSyncModal()">☁️ 雲端同步</button>
     <button class="btn btn-danger btn-sm" onclick="clearA18Votes()">🔐 清空本題白板</button>
   ` : "";
 }
 
 function renderA18Poll() {
   const s = AGE_STORIES.find((x) => x.id === activeStoryId) || AGE_STORIES[0];
-  document.getElementById("age18PollSub").textContent = `目前白板故事：${s.short}｜${s.title}（實名投票，隨時可改票）`;
+  document.getElementById("age18PollSub").textContent = `目前白板故事：${s.short}｜${s.title}（即時同步熱力圖與學生留言）`;
   renderA18TeacherControls();
   const list = a18VotesByStory[activeStoryId] || [];
-  const st = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-  const myKey = st ? `${st.classCode}-${st.seat}-${st.name}` : "";
-  const myVote = list.find((v) => v.key === myKey);
+  const st = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const myKey = st ? getUserSyncKey(st) : "";
+  const myVote = list.find((v) => v.voterKey === myKey);
 
   document.getElementById("age18PollButtons").innerHTML = A18_POLL_OPTIONS.map((o) => `
     <button class="verdict-btn ${myVote && myVote.optId === o.id ? "chosen" : ""}" onclick="castA18Vote('${o.id}')">
@@ -478,32 +509,15 @@ function renderA18Poll() {
     </button>
   `).join("");
 
-  document.getElementById("age18PollBoard").innerHTML = `
-    <div class="wb-columns" style="margin-bottom:0;">
-      ${A18_POLL_OPTIONS.map((o, i) => {
-        const voters = list.filter((v) => v.optId === o.id);
-        const colCls = ["wb-col-heavy", "wb-col-mid", "wb-col-free", "wb-col-light"][i];
-        return `
-          <div class="wb-col ${colCls}">
-            <div class="wb-col-head">
-              <span>${o.label.slice(0, 11)}…</span>
-              <span>${voters.length} 人</span>
-            </div>
-            <div class="magnet-list">
-              ${voters.length ? voters.map((v) => `
-                <div class="name-magnet ${v.isTeacher ? "magnet-teacher" : (v.gender === "男" ? "magnet-boy" : "magnet-girl")}">
-                  <div class="magnet-top">
-                    <span class="magnet-class">${v.isTeacher ? "師" : v.classCode + "-" + v.seat}</span>
-                    <span>${escapeSimHtml(v.name)}</span>
-                  </div>
-                </div>
-              `).join("") : `<span style="font-size:0.75rem;color:var(--ink-muted);">尚無人選此立場</span>`}
-            </div>
-          </div>
-        `;
-      }).join("")}
-    </div>
-  `;
+  if (window.WhiteboardUI && typeof window.WhiteboardUI.renderPollWhiteboard === "function") {
+    window.WhiteboardUI.renderPollWhiteboard("age18PollBoard", A18_POLL_OPTIONS, list);
+  }
+}
+
+if (window.YouthCourtSync && typeof window.YouthCourtSync.onStatusChange === "function") {
+  window.YouthCourtSync.onStatusChange(() => {
+    renderA18Poll();
+  });
 }
 
 function renderQuiz() {

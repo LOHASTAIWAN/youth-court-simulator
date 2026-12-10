@@ -34,6 +34,7 @@
       <a href="age-law-guide.html" class="btn btn-primary" style="text-decoration:none;">📜 台灣年齡區分的適用法律與民事刑事</a>
       <button class="btn" onclick="openLawModal()" id="lawRefBtn">少事法 vs 刑法</button>
       <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 課程設定（三節課／自由瀏覽）</button>
+      <button class="btn btn-sage" onclick="YouthCourtSync.openCloudSyncModal()" id="cloudSyncBtn" style="display:none;">☁️ 雲端即時同步</button>
       <button class="btn btn-sage" id="jumpWhiteboardBtn" onclick="openFullWhiteboard()" title="新分頁開啟全版投票白板（免重新登入，可匯出 PDF／Docs）">↗ 全班投票白板 (0票)</button>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
@@ -358,6 +359,9 @@
 </footer>
 
 <script src="data.js"></script>
+<script src="sync-config.js"></script>
+<script src="realtime-sync.js"></script>
+<script src="whiteboard-ui.js"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
 <script src="students-auth.js"></script>
 <script src="social-sim.js"></script>
