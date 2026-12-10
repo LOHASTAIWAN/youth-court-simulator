@@ -59,24 +59,25 @@
     const isTeacher = typeof global.isTeacherUser === "function" && global.isTeacherUser();
     const timeStr = st.lastSyncAt ? formatClock(st.lastSyncAt, "--:--:--") : "--:--:--";
     const onlineStudents = (st.onlineUsers || []).filter((u) => !u.isTeacher).length;
+    const modeTag = st.transport === "ws" ? "Cloudflare 白板即時推播中" : "Cloudflare 白板雲端同步中";
 
     if (st.isCloud && st.connected) {
       return `
-        <span class="sync-pill sync-live"><span class="sync-dot"></span>白板雲端即時同步中｜線上登入學生 ${onlineStudents} 人</span>
+        <span class="sync-pill sync-live"><span class="sync-dot"></span>${modeTag}｜線上登入學生 ${onlineStudents} 人</span>
         <span class="sync-time">最後同步 ${timeStr}</span>
         <button type="button" class="btn btn-sm" style="padding:3px 9px;font-size:0.74rem;" onclick="${syncHandlerExpr}">↻ 立即同步</button>
       `;
     }
     if (st.isCloud && !st.connected) {
       return `
-        <span class="sync-pill sync-warn"><span class="sync-dot"></span>雲端連線中斷（${esc(st.lastError || "重試中")}）</span>
+        <span class="sync-pill sync-warn"><span class="sync-dot"></span>Cloudflare 連線重試中（${esc(st.lastError || "請稍候")}）</span>
         <button type="button" class="btn btn-sm" style="padding:3px 9px;font-size:0.74rem;" onclick="${syncHandlerExpr}">↻ 重試</button>
         ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" style="padding:3px 9px;font-size:0.74rem;" onclick="YouthCourtSync.openCloudSyncModal()">⚙️ 檢查設定</button>` : ""}
       `;
     }
     return `
-      <span class="sync-pill sync-local"><span class="sync-dot"></span>本機測試模式（尚未綁定 Firebase 雲端網址）</span>
-      ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" style="padding:3px 9px;font-size:0.74rem;" onclick="YouthCourtSync.openCloudSyncModal()">☁️ 教師綁定雲端同步（支援 300 人）</button>` : ""}
+      <span class="sync-pill sync-local"><span class="sync-dot"></span>本機模式（尚未設定 Cloudflare Worker 網址）</span>
+      ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" style="padding:3px 9px;font-size:0.74rem;" onclick="YouthCourtSync.openCloudSyncModal()">☁️ 設定 Cloudflare 即時同步</button>` : ""}
     `;
   }
 

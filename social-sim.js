@@ -1,6 +1,6 @@
 /* ==========================================================================
    共用互動模組：Threads 社群輿論即時模擬器 ＋ 輿論溫度計
-   - 支援 Firebase 跨裝置即時同步（300+ 位登入學生留言與互動即時更新）
+   - 支援 Cloudflare Workers + Durable Objects 跨裝置即時同步（300+ 位登入學生即時更新）
    - 規則 1：所有學生嚴格鎖定僅能扮演「路人甲」（教師模式保留示範角色切換）
    - 規則 2：每則串文（含自己、同學與預設貼文）之「認同／轉發／炎上」每人限三選一回應一次並鎖定
    - 規則 3：重置討論串與 Google Docs／Sheets 匯出僅教師模式可見與操作
@@ -594,23 +594,24 @@ class SocialSimController {
     const timeStr = st.lastSyncAt ? formatSimTime(st.lastSyncAt, "") : "--:--:--";
     const isTeacher = this._isTeacher();
     const studentOnlineCount = (st.onlineUsers || []).filter((u) => !u.isTeacher).length;
+    const modeTag = st.transport === "ws" ? "Cloudflare 即時推播中" : "Cloudflare 雲端同步中";
 
     if (st.isCloud && st.connected) {
       el.innerHTML = `
-        <span class="sync-pill sync-live"><span class="sync-dot"></span>雲端即時同步中（線上學生 ${studentOnlineCount} 人）</span>
+        <span class="sync-pill sync-live"><span class="sync-dot"></span>${modeTag}（線上學生 ${studentOnlineCount} 人）</span>
         <span class="sync-time">更新於 ${timeStr}</span>
         <button type="button" class="btn btn-sm" style="padding:3px 9px;font-size:0.74rem;" onclick="window.${this.instanceName}.manualRefresh()">↻ 立即同步</button>
       `;
     } else if (st.isCloud && !st.connected) {
       el.innerHTML = `
-        <span class="sync-pill sync-warn"><span class="sync-dot"></span>雲端連線異常（${escapeSimHtml(st.lastError || "重試中")}）</span>
+        <span class="sync-pill sync-warn"><span class="sync-dot"></span>Cloudflare 連線重試中（${escapeSimHtml(st.lastError || "請稍候")}）</span>
         <button type="button" class="btn btn-sm" style="padding:3px 9px;font-size:0.74rem;" onclick="window.${this.instanceName}.manualRefresh()">↻ 重試</button>
         ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" style="padding:3px 9px;font-size:0.74rem;" onclick="YouthCourtSync.openCloudSyncModal()">⚙️ 檢查設定</button>` : ""}
       `;
     } else {
       el.innerHTML = `
-        <span class="sync-pill sync-local"><span class="sync-dot"></span>本機測試模式（同裝置即時更新；尚未綁定跨平板雲端）</span>
-        ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" style="padding:3px 9px;font-size:0.74rem;" onclick="YouthCourtSync.openCloudSyncModal()">☁️ 教師綁定 Firebase（支援 300 人同步）</button>` : ""}
+        <span class="sync-pill sync-local"><span class="sync-dot"></span>本機模式（尚未設定 Cloudflare Worker 網址）</span>
+        ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" style="padding:3px 9px;font-size:0.74rem;" onclick="YouthCourtSync.openCloudSyncModal()">☁️ 設定 Cloudflare 即時同步</button>` : ""}
       `;
     }
   }

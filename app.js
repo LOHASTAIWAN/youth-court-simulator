@@ -1487,15 +1487,15 @@ function copyTabletSyncLink() {
   sp.set("cfg", btoa(encodeURIComponent(JSON.stringify(cfgObj))));
   if (window.YouthCourtSync) {
     const syncCfg = window.YouthCourtSync.getConfig();
-    if (syncCfg.firebaseUrl) {
-      sp.set("fb", syncCfg.firebaseUrl);
+    if (syncCfg.workerUrl) {
+      sp.set("cf", syncCfg.workerUrl);
       sp.set("room", syncCfg.roomId);
     }
   }
   const base = window.location.origin + window.location.pathname;
   const url = `${base}?${sp.toString()}`;
   navigator.clipboard.writeText(url).then(() => {
-    showToast("已複製全班平板同步連結！學生開啟此網址會自動套用 3 節課與雲端即時同步設定");
+    showToast("已複製全班平板同步連結！學生開啟此網址會自動套用 3 節課與 Cloudflare 即時同步設定");
   }).catch(() => {
     prompt("請複製以下全班平板同步連結：", url);
   });
