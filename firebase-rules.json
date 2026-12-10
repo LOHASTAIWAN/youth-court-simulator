@@ -4,6 +4,7 @@
       "$roomId": {
         "threads": {
           "$topicId": {
+            ".read": true,
             "rev": {
               ".read": true,
               ".write": true
@@ -28,6 +29,7 @@
         },
         "whiteboard": {
           "$boardId": {
+            ".read": true,
             "rev": {
               ".read": true,
               ".write": true
@@ -36,7 +38,7 @@
               ".read": true,
               ".write": true,
               "$voterKey": {
-                ".validate": "!newData.exists() || (newData.hasChildren(['voterKey', 'name', 'updatedAt']) && (!newData.child('reason').exists() || newData.child('reason').val().length <= 200))"
+                ".validate": "!newData.exists() || (newData.hasChildren(['voterKey', 'name', 'updatedAt']) && (!newData.child('reason').exists() || (newData.child('reason').isString() && newData.child('reason').val().length <= 200)))"
               }
             }
           }

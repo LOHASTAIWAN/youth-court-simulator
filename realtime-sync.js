@@ -72,6 +72,8 @@
     };
   }
 
+  const parentReadDenied = { threads: false, whiteboard: false };
+
   function setConfig(firebaseUrl, roomId) {
     const cleanUrl = normalizeFirebaseUrl(firebaseUrl);
     if (cleanUrl) localStorage.setItem(FB_URL_STORAGE_KEY, cleanUrl);
@@ -79,6 +81,8 @@
     if (roomId && String(roomId).trim()) {
       localStorage.setItem(ROOM_ID_STORAGE_KEY, safeKey(roomId));
     }
+    parentReadDenied.threads = false;
+    parentReadDenied.whiteboard = false;
     notifyStatusListeners();
     refreshAllSubscriptions(true);
     startPresenceHeartbeat();
@@ -88,7 +92,12 @@
   async function fbRequest(path, method = "GET", body = undefined) {
     const cfg = getConfig();
     if (!cfg.firebaseUrl) throw new Error("NO_CLOUD_CONFIG");
-    const cleanPath = String(path || "").replace(/^\/+/, "");
+    const cleanPath = String(path || "")
+      .replace(/^\/+/, "")
+      .split("/")
+      .filter(Boolean)
+      .map((seg) => encodeURIComponent(seg))
+      .join("/");
     const url = `${cfg.firebaseUrl}/rooms/${encodeURIComponent(cfg.roomId)}/${cleanPath}.json`;
     const opts = {
       method,
@@ -173,6 +182,22 @@
   // =========================================================================
   const subscriptions = new Map(); // key = `${channel}:${id}`
 
+  async function fetchChannelChildren(channel, basePath) {
+    if (channel === "threads") {
+      const [posts, reactions, rev] = await Promise.all([
+        fbRequest(`${basePath}/posts`, "GET"),
+        fbRequest(`${basePath}/reactions`, "GET"),
+        fbRequest(`${basePath}/rev`, "GET")
+      ]);
+      return { posts, reactions, rev };
+    }
+    const [votes, rev] = await Promise.all([
+      fbRequest(`${basePath}/votes`, "GET"),
+      fbRequest(`${basePath}/rev`, "GET")
+    ]);
+    return { votes, rev };
+  }
+
   function getSubState(channel, id) {
     return subscriptions.get(`${channel}:${safeKey(id)}`);
   }
@@ -236,7 +261,22 @@
       }
 
       if (shouldFetchFull) {
-        const raw = await fbRequest(basePath, "GET");
+        let raw;
+        if (parentReadDenied[sub.channel]) {
+          raw = await fetchChannelChildren(sub.channel, basePath);
+        } else {
+          try {
+            raw = await fbRequest(basePath, "GET");
+          } catch (parentErr) {
+            // 若 Firebase 規則僅開放子節點（rev/posts/reactions 或 rev/votes）讀取，記錄並自動改採平行讀取子節點
+            if (parentErr && /HTTP 401\b/.test(String(parentErr.message || ""))) {
+              parentReadDenied[sub.channel] = true;
+              raw = await fetchChannelChildren(sub.channel, basePath);
+            } else {
+              throw parentErr;
+            }
+          }
+        }
         const normalized = sub.channel === "threads"
           ? normalizeThreadsPayload(raw)
           : normalizeWhiteboardPayload(raw);
@@ -693,6 +733,7 @@
       "$roomId": {
         "threads": {
           "$topicId": {
+            ".read": true,
             "rev": { ".read": true, ".write": true },
             "posts": { ".read": true, ".write": true },
             "reactions": {
@@ -708,6 +749,7 @@
         },
         "whiteboard": {
           "$boardId": {
+            ".read": true,
             "rev": { ".read": true, ".write": true },
             "votes": { ".read": true, ".write": true }
           }
