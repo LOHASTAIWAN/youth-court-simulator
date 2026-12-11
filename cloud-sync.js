@@ -58,7 +58,7 @@ function getActiveClassCode() {
   }
   try {
     const saved = localStorage.getItem(YC_TEACHER_CLASS_KEY);
-    if (saved && /^3(0[1-9]|1[0-2])$/.test(saved)) return saved;
+    if (saved && /^(1(0[1-9]|1[0-1])|3(0[1-9]|1[0-2]))$/.test(saved)) return saved;
   } catch (_) {}
   return "301";
 }
