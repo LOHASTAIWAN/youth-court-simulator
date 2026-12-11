@@ -2832,3 +2832,10 @@ body.gate-locked .site-footer {
 @media (max-width: 900px) {
   .launch-hub-grid { grid-template-columns: 1fr; }
 }
+
+.brand-emoji {
+  -webkit-text-fill-color: initial;
+  color: initial;
+  margin-right: 4px;
+  display: inline-block;
+}

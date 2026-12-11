@@ -326,7 +326,7 @@ function ensureStudentGateDOM() {
   div.innerHTML = `
     <div class="auth-gate-card" role="dialog" aria-modal="true" aria-labelledby="authGateTitle">
       <div class="auth-gate-head">
-        <div class="auth-gate-kicker">長億高中國中部｜法庭模擬審判報到系統</div>
+        <div class="auth-gate-kicker">🌈🚨青少年法治教育與個人與法律界限｜學生報到系統</div>
         <h2 id="authGateTitle">請輸入個人學生基本資料驗證身分</h2>
         <p>已匯入中一 101–111（11班 318人）與中三 301–312（12班 319人），共 637 人。<strong>必須驗證通過才能看到案件、投票及加入 Threads／LINE 討論</strong>；系統將自動進入您所屬班級的專屬討論室（僅看得到同班同學紀錄）。</p>
       </div>
