@@ -1,15 +1,22 @@
 /* ==========================================================================
-   即時雲端資料庫同步引擎（cloud-sync.js v5.0）
-   - 嚴格以班級（301–312）隔離：學生僅能檢視與互動所屬班級紀錄
+   即時雲端資料庫同步引擎（cloud-sync.js v5.1）
+   後端引擎：Cloudflare Workers + SQLite Durable Objects + WebSocket Hibernation
+   預設端點：https://youth-court-sync.fruit-a1-english.workers.dev（免設定自動連線）
+   - 嚴格以班級（301–312）隔離：topicId = <班級>__<案號>__<平台>，boardId = <班級>__<案號>
    - 每案每人限 1 票、1 則發言（可隨時修改更新，禁止刪除或清除）
-   - 支援 Cloudflare Worker 即時雲端同步（2秒輪詢＋離線重送佇列）與跨分頁 BroadcastChannel 即時同步
    - 學生登出只清除個人登入身分，絕不刪除資料庫中的串文與投票紀錄
    ========================================================================== */
 
 const YC_API_URL_KEY = "youth_court_cloud_api_url_v5";
 const YC_TEACHER_CLASS_KEY = "youth_court_teacher_view_class_v5";
 const YC_OFFLINE_QUEUE_KEY = "youth_court_offline_queue_v5";
-const DEFAULT_CLOUD_API_URL = ""; // 部署 worker.js 後可填入 https://youth-court-backend.xxxx.workers.dev 或由教師後台設定
+
+const DEFAULT_CLOUD_API_URL =
+  (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.workerUrl) ||
+  "https://youth-court-sync.fruit-a1-english.workers.dev";
+const DEFAULT_ROOM_ID =
+  (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.roomId) ||
+  "cyhs-2026";
 
 const YC_CHANNEL = typeof BroadcastChannel !== "undefined"
   ? new BroadcastChannel("youth_court_realtime_v5")
@@ -31,6 +38,10 @@ function getCloudApiUrl() {
     if (saved) return saved.replace(/\/+$/, "");
   } catch (_) {}
   return DEFAULT_CLOUD_API_URL;
+}
+
+function getRoomId() {
+  return DEFAULT_ROOM_ID;
 }
 
 function setCloudApiUrl(url) {
@@ -66,7 +77,7 @@ function getActiveClassLabel(classCode) {
   return `${code} 班`;
 }
 
-// 依學號穩定配發 6 種高質感便利貼顏色（同一位學生永遠是同一張辨識色貼紙）
+// 依學號穩定配發 6 種高質感便利貼顏色
 const STICKY_COLORS = [
   { name: "butter", bg: "#fef3c7", border: "#f59e0b", ink: "#451a03" },
   { name: "sky", bg: "#e0f2fe", border: "#0284c7", ink: "#0c4a6e" },
@@ -87,7 +98,18 @@ function getStickyPalette(idx) {
   return STICKY_COLORS[Math.abs(Number(idx) || 0) % STICKY_COLORS.length];
 }
 
-// 本地持久儲存鍵（絕不因學生登出而刪除！）
+// 嚴格班級隔離的 Durable Object 頻道鍵
+function makeBoardId(classCode, caseId) {
+  return `${classCode}__${caseId}`;
+}
+function makeTopicId(classCode, topicKey, platform) {
+  return `${classCode}__${topicKey}__${platform}`;
+}
+function makeVerdictBoardId(classCode, caseId) {
+  return `verdict__${classCode}__${caseId}`;
+}
+
+// 本地持久快取鍵（絕不因學生登出而刪除！）
 function voteStoreKey(classCode, caseId) {
   return `yc_db_v5_votes_${classCode}_${caseId}`;
 }
@@ -119,28 +141,34 @@ function broadcastSyncEvent(payload) {
   }
 }
 
+function computeQuadrant(guilty, severity) {
+  const heavy = Number(severity) >= 6;
+  if (guilty && heavy) return "Q1";     // 右上：有罪＋重判／長刑期
+  if (!guilty && heavy) return "Q2";    // 左上：無罪／從輕＋長期輔導介入
+  if (!guilty && !heavy) return "Q3";   // 左下：無罪／不付審理＋輕度提醒
+  return "Q4";                          // 右下：有罪＋輕判／短刑期
+}
+
 // 離線補傳佇列
-function enqueueCloudWrite(payload) {
+function enqueueCloudRequest(url, method, body) {
   try {
     const q = JSON.parse(localStorage.getItem(YC_OFFLINE_QUEUE_KEY) || "[]");
-    q.push({ payload, ts: Date.now() });
+    q.push({ url, method, body, ts: Date.now() });
     localStorage.setItem(YC_OFFLINE_QUEUE_KEY, JSON.stringify(q.slice(-100)));
   } catch (_) {}
 }
 
 async function flushOfflineQueue() {
-  const api = getCloudApiUrl();
-  if (!api) return;
   let q = [];
   try { q = JSON.parse(localStorage.getItem(YC_OFFLINE_QUEUE_KEY) || "[]"); } catch (_) {}
   if (!q.length) return;
   const remaining = [];
   for (const item of q) {
     try {
-      const res = await fetch(api, {
-        method: "POST",
+      const res = await fetch(item.url, {
+        method: item.method || "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(item.payload)
+        body: JSON.stringify(item.body)
       });
       if (!res.ok) remaining.push(item);
     } catch (_) {
@@ -150,30 +178,87 @@ async function flushOfflineQueue() {
   localStorage.setItem(YC_OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
 }
 
-async function postToCloud(payload) {
+async function sendToWorker(path, method, body) {
   const api = getCloudApiUrl();
   if (!api) return { ok: true, mode: "local" };
+  const url = `${api}/api/room/${encodeURIComponent(getRoomId())}${path}`;
   try {
-    const headers = { "Content-Type": "application/json" };
-    if (typeof TEACHER_PASS_HASH !== "undefined" && typeof isTeacherUser === "function" && isTeacherUser()) {
-      headers["X-Teacher-Hash"] = TEACHER_PASS_HASH;
-    }
-    const res = await fetch(api, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(payload)
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: body !== undefined ? JSON.stringify(body) : undefined
     });
     const data = await res.json().catch(() => ({ ok: res.ok }));
     if (!res.ok) return { ok: false, status: res.status, error: data.error || "雲端寫入失敗" };
     return { ok: true, mode: "cloud", data };
   } catch (err) {
-    enqueueCloudWrite(payload);
+    enqueueCloudRequest(url, method, body);
     return { ok: true, mode: "queued", error: err.message };
   }
 }
 
 /* ==========================================================================
-   公開資料存取 API（班級隔離 ＋ 每人限1票／1則發言，可修改不可刪除）
+   將 Cloudflare Durable Object 的 threads_posts 轉為「每人限1則（取最新修改版）」
+   ========================================================================== */
+function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
+  const rawPosts = (data && data.posts) ? Object.values(data.posts) : [];
+  const rawReactions = (data && data.reactions) ? data.reactions : {};
+
+  // 先計算每個 post_id 的反應數
+  const rxCountByPost = {};
+  Object.keys(rawReactions).forEach((pid) => {
+    const counts = { likes: 0, reposts: 0, anger: 0 };
+    Object.values(rawReactions[pid] || {}).forEach((rx) => {
+      if (rx && counts[rx.type] !== undefined) counts[rx.type]++;
+    });
+    rxCountByPost[pid] = counts;
+  });
+
+  // 依 authorKey (studentId) 去重，保留最新 createdAt 的版本；若同人有超過 1 筆則標記 edited = true
+  const countByAuthor = {};
+  const latestByAuthor = {};
+  rawPosts.forEach((p) => {
+    const ak = String(p.authorKey || p.id || "");
+    if (!ak) return;
+    countByAuthor[ak] = (countByAuthor[ak] || 0) + 1;
+    const prev = latestByAuthor[ak];
+    if (!prev || (Number(p.createdAt) || 0) >= (Number(prev.createdAt) || 0)) {
+      latestByAuthor[ak] = p;
+    }
+  });
+
+  const normalizedMap = {};
+  Object.entries(latestByAuthor).forEach(([ak, p]) => {
+    const rx = rxCountByPost[p.id] || { likes: 0, reposts: 0, anger: 0 };
+    const ts = Number(p.createdAt) || Date.now();
+    // 兼容線上 Worker：利用 p.group 儲存扮演角色（perpetrator/victim/lawyer/passerby/troll）
+    const validRoles = ["perpetrator", "victim", "lawyer", "passerby", "troll"];
+    const resolvedRole = validRoles.includes(p.group) ? p.group : (validRoles.includes(p.roleId) ? p.roleId : "passerby");
+
+    normalizedMap[ak] = {
+      id: p.id,
+      studentId: ak,
+      classCode: p.classCode || classCode,
+      topicKey,
+      platform,
+      seat: String(p.seat || "0"),
+      author: p.author || `${p.classCode || classCode} ${p.seat || ""}號 ${p.name || ""}`,
+      roleId: resolvedRole,
+      text: p.text || "",
+      likes: rx.likes,
+      reposts: rx.reposts,
+      anger: rx.anger,
+      createdAt: ts,
+      updatedAt: ts,
+      edited: countByAuthor[ak] > 1,
+      time: new Date(ts).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
+    };
+  });
+  return normalizedMap;
+}
+
+/* ==========================================================================
+   公開資料存取 API（班級隔離 ＋ 每人限 1 票／1 則發言，可修改不可刪除）
    ========================================================================== */
 function getClassVotes(classCode, caseId) {
   const map = readLocalMap(voteStoreKey(classCode, caseId));
@@ -195,6 +280,7 @@ async function upsertClassVote(voteData) {
   const now = Date.now();
 
   const record = {
+    voterKey: studentId,
     studentId,
     classCode,
     caseId,
@@ -220,24 +306,15 @@ async function upsertClassVote(voteData) {
   writeLocalMap(key, map);
   broadcastSyncEvent({ type: "vote_updated", classCode, caseId });
 
-  const cloudRes = await postToCloud({ action: "upsert_vote", ...record });
+  const boardId = makeBoardId(classCode, caseId);
+  const cloudRes = await sendToWorker(`/whiteboard/${encodeURIComponent(boardId)}/vote`, "POST", record);
   return { record, cloudRes };
-}
-
-function computeQuadrant(guilty, severity) {
-  const heavy = Number(severity) >= 6;
-  if (guilty && heavy) return "Q1";     // 右上：有罪＋重判／長刑期
-  if (!guilty && heavy) return "Q2";    // 左上：無罪／從輕＋長期輔導介入
-  if (!guilty && !heavy) return "Q3";   // 左下：無罪／不付審理＋輕度提醒
-  return "Q4";                          // 右下：有罪＋輕判／短刑期
 }
 
 function getClassPosts(classCode, topicKey, platform) {
   const map = readLocalMap(postStoreKey(classCode, topicKey, platform));
   const arr = Object.values(map);
-  if (platform === "line") {
-    return arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-  }
+  if (platform === "line") return arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   return arr.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 }
 
@@ -255,9 +332,10 @@ async function upsertClassPost(postData) {
   const map = readLocalMap(key);
   const existing = map[studentId];
   const now = Date.now();
+  const postId = `p_${studentId}_${now}`;
 
   const record = {
-    id: `${classCode}_${topicKey}_${platform}_${studentId}`,
+    id: postId,
     studentId,
     classCode,
     topicKey,
@@ -266,9 +344,9 @@ async function upsertClassPost(postData) {
     author: String(postData.author || ""),
     roleId: String(postData.roleId || "passerby"),
     text: String(postData.text || "").trim().slice(0, 240),
-    likes: existing ? (existing.likes || 1) : 1,
+    likes: existing ? (existing.likes || 0) : 0,
     reposts: existing ? (existing.reposts || 0) : 0,
-    anger: existing ? (existing.anger || 0) : (postData.roleId === "troll" ? 2 : 0),
+    anger: existing ? (existing.anger || 0) : 0,
     createdAt: existing ? existing.createdAt : now,
     updatedAt: now,
     edited: Boolean(existing),
@@ -279,24 +357,44 @@ async function upsertClassPost(postData) {
   writeLocalMap(key, map);
   broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform });
 
-  const cloudRes = await postToCloud({ action: "upsert_post", ...record });
+  const topicId = makeTopicId(classCode, topicKey, platform);
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const cloudRes = await sendToWorker(`/threads/${encodeURIComponent(topicId)}/post`, "POST", {
+    id: postId,
+    roleId: record.roleId,
+    group: record.roleId, // 保留扮演角色於 SQLite grp 欄位
+    author: record.author,
+    authorKey: studentId,
+    classCode,
+    seat: record.seat,
+    name: user ? user.name : record.author,
+    gender: user ? (user.gender || "") : "",
+    isTeacher: Boolean(user && user.isTeacher),
+    text: record.text,
+    createdAt: now
+  });
   return { record, cloudRes };
 }
 
 async function reactClassPost(classCode, topicKey, targetStudentId, field) {
   const key = postStoreKey(classCode, topicKey, "threads");
   const map = readLocalMap(key);
-  if (map[targetStudentId]) {
-    map[targetStudentId][field] = (map[targetStudentId][field] || 0) + 1;
-    writeLocalMap(key, map);
-    broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform: "threads" });
-  }
-  return postToCloud({
-    action: "react_post",
-    classCode,
-    topicKey,
-    targetStudentId,
-    field
+  const target = map[targetStudentId];
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  if (!target || !user) return { ok: false };
+
+  target[field] = (target[field] || 0) + 1;
+  writeLocalMap(key, map);
+  broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform: "threads" });
+
+  const topicId = makeTopicId(classCode, topicKey, "threads");
+  return sendToWorker(`/threads/${encodeURIComponent(topicId)}/react`, "POST", {
+    postId: target.id,
+    userKey: String(user.studentId),
+    type: field,
+    byName: user.name,
+    classCode: user.classCode,
+    seat: user.seat
   });
 }
 
@@ -315,6 +413,8 @@ async function saveClassVerdict(verdictData) {
   const now = Date.now();
   const record = {
     ...verdictData,
+    voterKey: "class_verdict",
+    name: `${classCode}班合議庭`,
     classCode,
     caseId,
     updatedAt: now,
@@ -322,87 +422,189 @@ async function saveClassVerdict(verdictData) {
   };
   try { localStorage.setItem(verdictStoreKey(classCode, caseId), JSON.stringify(record)); } catch (_) {}
   broadcastSyncEvent({ type: "verdict_updated", classCode, caseId });
-  const cloudRes = await postToCloud({ action: "save_verdict", ...record });
+  const vBoardId = makeVerdictBoardId(classCode, caseId);
+  const cloudRes = await sendToWorker(`/whiteboard/${encodeURIComponent(vBoardId)}/vote`, "POST", record);
   return { record, cloudRes };
 }
 
-// 從雲端拉取指定班級＋案件的最新即時狀態並合併到本地持久快取
-let lastSyncDigest = "";
+async function saveCourseConfigCloud(config) {
+  return sendToWorker(`/course-config`, "PUT", config);
+}
+
+/* ==========================================================================
+   從 Cloudflare Durable Objects 拉取指定班級最新資料（HTTP + WebSocket 推播）
+   ========================================================================== */
+function mergeRemoteWhiteboard(classCode, caseId, data) {
+  const votesObj = (data && data.votes) ? data.votes : {};
+  const key = voteStoreKey(classCode, caseId);
+  const local = readLocalMap(key);
+  let changed = false;
+  Object.values(votesObj).forEach((rv) => {
+    const sid = String(rv.studentId || rv.voterKey || "");
+    if (!sid) return;
+    const lv = local[sid];
+    if (!lv || (rv.updatedAt || 0) > (lv.updatedAt || 0)) {
+      local[sid] = { ...rv, studentId: sid, voterKey: sid };
+      changed = true;
+    }
+  });
+  if (changed) writeLocalMap(key, local);
+  return changed;
+}
+
+function mergeRemoteThreads(classCode, topicKey, platform, data) {
+  const remoteMap = normalizeCloudThreadsPayload(data, classCode, topicKey, platform);
+  const key = postStoreKey(classCode, topicKey, platform);
+  const local = readLocalMap(key);
+  let changed = false;
+  Object.entries(remoteMap).forEach(([sid, rp]) => {
+    const lp = local[sid];
+    if (
+      !lp ||
+      (rp.updatedAt || 0) > (lp.updatedAt || 0) ||
+      rp.likes !== lp.likes ||
+      rp.reposts !== lp.reposts ||
+      rp.anger !== lp.anger
+    ) {
+      local[sid] = rp;
+      changed = true;
+    }
+  });
+  if (changed) writeLocalMap(key, local);
+  return changed;
+}
+
 async function pullClassRealtimeSync(classCode, caseId, topicKey) {
   const api = getCloudApiUrl();
-  if (!api || !classCode) return { synced: false, mode: "local" };
+  if (!api || !classCode) return { synced: false, changed: false, mode: "local" };
 
   await flushOfflineQueue();
 
+  const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
+  const boardId = makeBoardId(classCode, caseId);
+  const tTopicId = makeTopicId(classCode, topicKey || caseId, "threads");
+  const lTopicId = makeTopicId(classCode, topicKey || caseId, "line");
+  const vBoardId = makeVerdictBoardId(classCode, caseId);
+
   try {
-    const url = `${api}/api/sync?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(caseId)}&topic=${encodeURIComponent(topicKey || caseId)}`;
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return { synced: false, mode: "error" };
-    const data = await res.json();
-    if (!data || !data.ok) return { synced: false, mode: "error" };
+    const [wbRes, tRes, lRes, vdRes, cfgRes] = await Promise.all([
+      fetch(`${roomBase}/whiteboard/${encodeURIComponent(boardId)}`, { cache: "no-store" }),
+      fetch(`${roomBase}/threads/${encodeURIComponent(tTopicId)}`, { cache: "no-store" }),
+      fetch(`${roomBase}/threads/${encodeURIComponent(lTopicId)}`, { cache: "no-store" }),
+      fetch(`${roomBase}/whiteboard/${encodeURIComponent(vBoardId)}`, { cache: "no-store" }),
+      fetch(`${roomBase}/course-config`, { cache: "no-store" })
+    ]);
 
-    // 合併 votes（以 studentId 為鍵，較新 updatedAt 勝出，確保零遺失）
-    const vKey = voteStoreKey(classCode, caseId);
-    const localVotes = readLocalMap(vKey);
-    (data.votes || []).forEach((rv) => {
-      const lv = localVotes[rv.studentId];
-      if (!lv || (rv.updatedAt || 0) >= (lv.updatedAt || 0)) {
-        localVotes[rv.studentId] = rv;
+    let changed = false;
+    if (wbRes.ok) changed = mergeRemoteWhiteboard(classCode, caseId, await wbRes.json()) || changed;
+    if (tRes.ok) changed = mergeRemoteThreads(classCode, topicKey || caseId, "threads", await tRes.json()) || changed;
+    if (lRes.ok) changed = mergeRemoteThreads(classCode, topicKey || caseId, "line", await lRes.json()) || changed;
+
+    if (vdRes.ok) {
+      const vd = await vdRes.json();
+      const cv = vd && vd.votes && vd.votes.class_verdict;
+      if (cv) {
+        const cur = getClassVerdict(classCode, caseId);
+        if (!cur || (cv.updatedAt || 0) > (cur.updatedAt || 0)) {
+          localStorage.setItem(verdictStoreKey(classCode, caseId), JSON.stringify(cv));
+          changed = true;
+        }
       }
-    });
-    writeLocalMap(vKey, localVotes);
-
-    // 合併 threads posts
-    const tKey = postStoreKey(classCode, topicKey || caseId, "threads");
-    const localT = readLocalMap(tKey);
-    (data.threadsPosts || []).forEach((rp) => {
-      const lp = localT[rp.studentId];
-      if (!lp || (rp.updatedAt || 0) >= (lp.updatedAt || 0)) {
-        localT[rp.studentId] = rp;
-      }
-    });
-    writeLocalMap(tKey, localT);
-
-    // 合併 line messages
-    const lKey = postStoreKey(classCode, topicKey || caseId, "line");
-    const localL = readLocalMap(lKey);
-    (data.lineMessages || []).forEach((rp) => {
-      const lp = localL[rp.studentId];
-      if (!lp || (rp.updatedAt || 0) >= (lp.updatedAt || 0)) {
-        localL[rp.studentId] = rp;
-      }
-    });
-    writeLocalMap(lKey, localL);
-
-    if (data.verdict) {
-      try { localStorage.setItem(verdictStoreKey(classCode, caseId), JSON.stringify(data.verdict)); } catch (_) {}
     }
 
-    if (data.courseConfig && data.courseConfig.lessons) {
-      try { localStorage.setItem("youth_court_course_config_v1", JSON.stringify(data.courseConfig)); } catch (_) {}
+    if (cfgRes.ok) {
+      const remoteCfg = await cfgRes.json();
+      if (remoteCfg && remoteCfg.lessons) {
+        localStorage.setItem("youth_court_course_config_v1", JSON.stringify(remoteCfg));
+      }
     }
 
-    const digest = JSON.stringify({
-      v: Object.keys(localVotes).length,
-      vu: Object.values(localVotes).reduce((s, x) => s + (x.updatedAt || 0), 0),
-      t: Object.keys(localT).length,
-      tu: Object.values(localT).reduce((s, x) => s + (x.updatedAt || 0) + (x.likes || 0) + (x.anger || 0), 0),
-      l: Object.keys(localL).length,
-      lu: Object.values(localL).reduce((s, x) => s + (x.updatedAt || 0), 0),
-      vd: data.verdict ? data.verdict.updatedAt : 0
-    });
-    const changed = digest !== lastSyncDigest;
-    lastSyncDigest = digest;
-    return { synced: true, changed, mode: "cloud", serverTime: data.serverTime };
+    return { synced: true, changed, mode: "cloud" };
   } catch (_) {
-    return { synced: false, mode: "offline" };
+    return { synced: false, changed: false, mode: "offline" };
   }
 }
 
-// 啟動 2 秒即時同步輪詢器（分頁隱藏時自動暫停省電）
-function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 2000) {
+// 啟動 Cloudflare WebSocket 即時推播 ＋ HTTP 備援輪詢
+function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
+  let ws = null;
+  let subscribedSig = "";
+  let closed = false;
+  let pingTimer = null;
+
+  function subscribeChannels() {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const p = getParamsFn();
+    if (!p || !p.classCode) return;
+    const sig = `${p.classCode}|${p.caseId}|${p.topicKey}`;
+    if (sig === subscribedSig) return;
+    subscribedSig = sig;
+    const tk = p.topicKey || p.caseId;
+    ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeBoardId(p.classCode, p.caseId) }));
+    ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeVerdictBoardId(p.classCode, p.caseId) }));
+    ws.send(JSON.stringify({ type: "subscribe", channel: "threads", id: makeTopicId(p.classCode, tk, "threads") }));
+    ws.send(JSON.stringify({ type: "subscribe", channel: "threads", id: makeTopicId(p.classCode, tk, "line") }));
+  }
+
+  function connectWs() {
+    const api = getCloudApiUrl();
+    if (!api || typeof WebSocket === "undefined" || closed) return;
+    try {
+      const wsUrl = api.replace(/^http/i, "ws") + `/ws?room=${encodeURIComponent(getRoomId())}`;
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        subscribedSig = "";
+        subscribeChannels();
+        clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) ws.send("ping");
+        }, 25000);
+      };
+      ws.onmessage = (evt) => {
+        if (evt.data === "pong") return;
+        let msg;
+        try { msg = JSON.parse(evt.data); } catch (_) { return; }
+        const p = getParamsFn();
+        if (!p || !p.classCode) return;
+        const tk = p.topicKey || p.caseId;
+        let updated = false;
+
+        if (msg.event === "whiteboard_full" && msg.boardId === makeBoardId(p.classCode, p.caseId)) {
+          updated = mergeRemoteWhiteboard(p.classCode, p.caseId, msg.data);
+        } else if (msg.event === "whiteboard_vote" && msg.boardId === makeBoardId(p.classCode, p.caseId) && msg.vote) {
+          updated = mergeRemoteWhiteboard(p.classCode, p.caseId, { votes: { [msg.voterKey]: msg.vote } });
+        } else if (msg.event === "whiteboard_vote" && msg.boardId === makeVerdictBoardId(p.classCode, p.caseId) && msg.vote) {
+          localStorage.setItem(verdictStoreKey(p.classCode, p.caseId), JSON.stringify(msg.vote));
+          updated = true;
+        } else if (msg.event === "threads_full") {
+          if (msg.topicId === makeTopicId(p.classCode, tk, "threads")) {
+            updated = mergeRemoteThreads(p.classCode, tk, "threads", msg.data);
+          } else if (msg.topicId === makeTopicId(p.classCode, tk, "line")) {
+            updated = mergeRemoteThreads(p.classCode, tk, "line", msg.data);
+          }
+        } else if (msg.event === "threads_post" || msg.event === "threads_react") {
+          pullClassRealtimeSync(p.classCode, p.caseId, tk).then((r) => {
+            if (r.changed && typeof onUpdateFn === "function") onUpdateFn(r);
+          });
+          return;
+        }
+
+        if (updated && typeof onUpdateFn === "function") {
+          onUpdateFn({ synced: true, changed: true, mode: "websocket" });
+        }
+      };
+      ws.onclose = () => {
+        clearInterval(pingTimer);
+        if (!closed) setTimeout(connectWs, 3500);
+      };
+    } catch (_) {}
+  }
+
+  connectWs();
+
   let busy = false;
   const tick = async () => {
+    subscribeChannels();
     if (busy || document.hidden) return;
     const p = getParamsFn();
     if (!p || !p.classCode) return;
@@ -429,5 +631,11 @@ function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 2000) {
       if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "storage" });
     }
   });
-  return () => clearInterval(timer);
+
+  return () => {
+    closed = true;
+    clearInterval(timer);
+    clearInterval(pingTimer);
+    if (ws) try { ws.close(); } catch (_) {}
+  };
 }

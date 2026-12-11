@@ -995,7 +995,7 @@ async function saveCourseSettings() {
   if (!teacherDraftConfig) return;
   courseConfig = sanitizeCourseConfig(teacherDraftConfig);
   localStorage.setItem(COURSE_CONFIG_KEY, JSON.stringify(courseConfig));
-  await postToCloud({ action: "save_course_config", config: courseConfig });
+  await saveCourseConfigCloud(courseConfig);
   closeCourseSettingsModal();
 
   const pool = getAllowedCasesPool();

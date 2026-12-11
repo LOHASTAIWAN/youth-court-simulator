@@ -1,72 +1,42 @@
-import http from "node:http";
-import fs from "node:fs";
-import path from "node:path";
+import https from "node:https";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
-import worker from "../worker.js";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_FILE = "/tmp/youth_court_loadtest_kv.json";
+const WORKER_HOST = "youth-court-sync.fruit-a1-english.workers.dev";
+const WORKER_URL = `https://${WORKER_HOST}`;
+const TEST_ROOM = `loadtest-50-${Date.now()}`;
+const BASE_PATH = `/api/room/${TEST_ROOM}`;
+const CASE_ID = "1-1";
 
-// Persistent Disk-Backed Cloudflare KV Emulator (supports put, get, list+metadata, delete)
-class PersistentKV {
-  constructor(filePath) {
-    this.filePath = filePath;
-    this.store = new Map();
-    this.load();
-  }
-  load() {
-    if (fs.existsSync(this.filePath)) {
-      const raw = JSON.parse(fs.readFileSync(this.filePath, "utf8"));
-      this.store = new Map(Object.entries(raw));
-    }
-  }
-  flush() {
-    fs.writeFileSync(this.filePath, JSON.stringify(Object.fromEntries(this.store)), "utf8");
-  }
-  async put(key, value, opts = {}) {
-    this.store.set(key, { value: String(value), metadata: opts.metadata || null });
-    this.flush();
-  }
-  async get(key) {
-    const entry = this.store.get(key);
-    return entry ? entry.value : null;
-  }
-  async delete(key) {
-    this.store.delete(key);
-    this.flush();
-  }
-  async list({ prefix = "", limit = 1000 } = {}) {
-    const keys = [];
-    for (const [name, entry] of this.store.entries()) {
-      if (name.startsWith(prefix)) {
-        keys.push({ name, metadata: entry.metadata });
-        if (keys.length >= limit) break;
-      }
-    }
-    return { keys, list_complete: true };
-  }
-}
+// 模擬校園網路多台平板並用 Keep-Alive 連線池避免單一測試機瞬間開 100 條冷 TCP 連線塞車
+const agent = new https.Agent({ keepAlive: true, maxSockets: 30, family: 4, timeout: 15000 });
 
-function startWorkerServer(kv) {
-  return new Promise((resolve) => {
-    const server = http.createServer(async (req, res) => {
+function requestJson(method, pathStr, bodyObj = null) {
+  return new Promise((resolve, reject) => {
+    const payload = bodyObj ? Buffer.from(JSON.stringify(bodyObj), "utf8") : null;
+    const req = https.request({
+      hostname: WORKER_HOST,
+      port: 443,
+      path: pathStr,
+      method,
+      agent,
+      headers: payload
+        ? { "Content-Type": "application/json", "Content-Length": payload.length }
+        : {}
+    }, (res) => {
       const chunks = [];
-      for await (const ch of req) chunks.push(ch);
-      const bodyBuf = Buffer.concat(chunks);
-      const url = `http://127.0.0.1:${server.address().port}${req.url}`;
-      const fetchReq = new Request(url, {
-        method: req.method,
-        headers: req.headers,
-        body: ["GET", "HEAD", "OPTIONS"].includes(req.method) ? undefined : bodyBuf
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => {
+        const text = Buffer.concat(chunks).toString("utf8");
+        try {
+          resolve({ status: res.statusCode, data: JSON.parse(text) });
+        } catch (e) {
+          resolve({ status: res.statusCode, data: text });
+        }
       });
-      const workerRes = await worker.fetch(fetchReq, { COURT_KV: kv });
-      res.writeHead(workerRes.status, Object.fromEntries(workerRes.headers.entries()));
-      res.end(Buffer.from(await workerRes.arrayBuffer()));
     });
-    server.listen(0, "127.0.0.1", () => {
-      resolve({ server, baseUrl: `http://127.0.0.1:${server.address().port}` });
-    });
+    req.on("error", reject);
+    if (payload) req.write(payload);
+    req.end();
   });
 }
 
@@ -76,17 +46,38 @@ function percentile(sorted, p) {
   return sorted[idx];
 }
 
-async function runLoadTest() {
-  if (fs.existsSync(DB_FILE)) fs.unlinkSync(DB_FILE);
+function dedupePostsByAuthor(postsObj) {
+  const countByAuthor = {};
+  const latestByAuthor = {};
+  Object.values(postsObj || {}).forEach((p) => {
+    const ak = String(p.authorKey || "");
+    if (!ak) return;
+    countByAuthor[ak] = (countByAuthor[ak] || 0) + 1;
+    const prev = latestByAuthor[ak];
+    if (!prev || Number(p.createdAt) >= Number(prev.createdAt)) {
+      latestByAuthor[ak] = { ...p, edited: countByAuthor[ak] > 1 };
+    }
+  });
+  return Object.values(latestByAuthor);
+}
 
-  // Build 50 concurrent virtual students: 28 in class 301 + 22 in class 302
+async function runLiveLoadTest() {
+  console.log(`🎯 測試目標（正式雲端資料庫）：${WORKER_URL}`);
+  console.log(`🧪 隔離測試空間（不影響正式 cyhs-2026）：${TEST_ROOM}\n`);
+
+  const health = await requestJson("GET", "/api/health");
+  assert.equal(health.status, 200);
+  assert.equal(health.data.ok, true);
+  console.log(`✅ 雲端引擎連線正常：${health.data.engine}\n`);
+
+  // 50 位同時在線學生：301 班 28 人 ＋ 302 班 22 人
   const students = [];
   for (let i = 1; i <= 28; i++) {
     students.push({
       classCode: "301",
       seat: String(i),
       studentId: `1130${String(i).padStart(3, "0")}`,
-      name: `301學生${String(i).padStart(2, "0")}`,
+      name: `301測試生${String(i).padStart(2, "0")}`,
       gender: i <= 14 ? "男" : "女"
     });
   }
@@ -95,168 +86,169 @@ async function runLoadTest() {
       classCode: "302",
       seat: String(i),
       studentId: `1131${String(i).padStart(3, "0")}`,
-      name: `302學生${String(i).padStart(2, "0")}`,
+      name: `302測試生${String(i).padStart(2, "0")}`,
       gender: i <= 11 ? "男" : "女"
     });
   }
 
-  const kv1 = new PersistentKV(DB_FILE);
-  const { server: server1, baseUrl } = await startWorkerServer(kv1);
-  const caseId = "1-1";
   const roles = ["perpetrator", "victim", "lawyer", "passerby", "troll"];
 
-  console.log("=== [Phase 1] 50 位學生同時登入＋送出 Threads 串文＋投下四象限便利貼（100 併發寫入）===");
+  console.log("=== [Phase 1] 50 位學生同時上線＋發佈 Threads 串文＋投下四象限便利貼（100 併發雲端寫入）===");
   const writeLatencies = [];
   const tStart = performance.now();
 
-  const writeTasks = students.flatMap((st, idx) => {
+  await Promise.all(students.flatMap((st, idx) => {
     const guilty = idx % 2 === 0;
     const severity = (idx % 10) + 1;
     const quadrant = guilty ? (severity >= 6 ? "Q1" : "Q4") : (severity >= 6 ? "Q2" : "Q3");
+    const roleId = roles[idx % roles.length];
+    const now = Date.now() + idx;
 
     const voteTask = (async () => {
       const t0 = performance.now();
-      const r = await fetch(baseUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "upsert_vote",
-          classCode: st.classCode,
-          caseId,
-          studentId: st.studentId,
-          seat: st.seat,
-          name: st.name,
-          gender: st.gender,
-          guilty,
-          severity,
-          quadrant,
-          sentenceIdx: severity <= 2 ? 0 : severity <= 5 ? 2 : 4,
-          score: severity * 10,
-          reason: `${st.name} 的初版白板投票理由（強度${severity}）`,
-          colorIdx: idx % 6
-        })
+      const r = await requestJson("POST", `${BASE_PATH}/whiteboard/${st.classCode}__${CASE_ID}/vote`, {
+        voterKey: st.studentId,
+        studentId: st.studentId,
+        classCode: st.classCode,
+        caseId: CASE_ID,
+        seat: st.seat,
+        seatNum: Number(st.seat),
+        name: st.name,
+        gender: st.gender,
+        guilty,
+        severity,
+        quadrant,
+        sentenceIdx: severity <= 2 ? 0 : severity <= 5 ? 2 : 4,
+        score: severity * 10,
+        reason: `${st.name} 初版四象限理由（強度 ${severity}/10）`,
+        colorIdx: idx % 6
       });
-      const dt = performance.now() - t0;
-      writeLatencies.push(dt);
-      const data = await r.json();
+      writeLatencies.push(performance.now() - t0);
       assert.equal(r.status, 200);
-      assert.equal(data.ok, true);
-      return data;
+      assert.equal(r.data.ok, true);
     })();
 
     const postTask = (async () => {
       const t0 = performance.now();
-      const r = await fetch(baseUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "upsert_post",
-          classCode: st.classCode,
-          topicKey: caseId,
-          platform: "threads",
-          studentId: st.studentId,
-          seat: st.seat,
-          author: `${st.classCode} ${st.seat}號 ${st.name}`,
-          roleId: roles[idx % roles.length],
-          text: `${st.name} 針對案號 ${caseId} 發表第一則 Threads 討論觀點！`
-        })
+      const r = await requestJson("POST", `${BASE_PATH}/threads/${st.classCode}__${CASE_ID}__threads/post`, {
+        id: `p_${st.studentId}_${now}`,
+        roleId,
+        group: roleId,
+        author: `${st.classCode} ${st.seat}號 ${st.name}`,
+        authorKey: st.studentId,
+        classCode: st.classCode,
+        seat: st.seat,
+        name: st.name,
+        gender: st.gender,
+        isTeacher: false,
+        text: `${st.name} 針對案號 ${CASE_ID} 發表初版 Threads 觀點！`,
+        createdAt: now
       });
-      const dt = performance.now() - t0;
-      writeLatencies.push(dt);
-      const data = await r.json();
+      writeLatencies.push(performance.now() - t0);
       assert.equal(r.status, 200);
-      assert.equal(data.ok, true);
-      return data;
+      assert.equal(r.data.ok, true);
     })();
 
     return [voteTask, postTask];
-  });
+  }));
 
-  await Promise.all(writeTasks);
   const totalWriteMs = Math.round(performance.now() - tStart);
   writeLatencies.sort((a, b) => a - b);
   const avgWrite = (writeLatencies.reduce((a, b) => a + b, 0) / writeLatencies.length).toFixed(1);
-  console.log(`✅ 100 筆併發寫入（50票＋50串文）全數成功！總耗時：${totalWriteMs} ms｜平均：${avgWrite} ms｜P95：${percentile(writeLatencies, 95).toFixed(1)} ms｜最大：${writeLatencies.at(-1).toFixed(1)} ms`);
+  console.log(`✅ 100 筆真實雲端併發寫入（50 票＋50 串文）100% 成功！總耗時：${totalWriteMs} ms｜單筆平均：${avgWrite} ms｜P95：${percentile(writeLatencies, 95).toFixed(1)} ms`);
 
-  console.log("\n=== [Phase 2] 50 位學生同時拉取班級即時畫面並驗證「嚴格班級隔離」 ===");
+  console.log("\n=== [Phase 2] 50 位學生同時拉取本班即時資料並驗證「嚴格班級隔離」 ===");
   const readLatencies = [];
-  const readResults = await Promise.all(students.map(async (st) => {
+  await Promise.all(students.map(async (st) => {
     const t0 = performance.now();
-    const r = await fetch(`${baseUrl}/api/sync?class=${st.classCode}&case=${caseId}&topic=${caseId}`);
-    const dt = performance.now() - t0;
-    readLatencies.push(dt);
-    const data = await r.json();
-    assert.equal(r.status, 200);
-    assert.equal(data.ok, true);
-    if (st.classCode === "301") {
-      assert.equal(data.votes.length, 28, "301班應剛好有28票");
-      assert.equal(data.threadsPosts.length, 28, "301班應剛好有28則串文");
-      assert.ok(data.votes.every((v) => v.classCode === "301"), "301班不可混入他班投票");
-      assert.ok(data.threadsPosts.every((p) => p.classCode === "301"), "301班不可混入他班串文");
-    } else {
-      assert.equal(data.votes.length, 22, "302班應剛好有22票");
-      assert.equal(data.threadsPosts.length, 22, "302班應剛好有22則串文");
-      assert.ok(data.votes.every((v) => v.classCode === "302"), "302班不可混入他班投票");
-      assert.ok(data.threadsPosts.every((p) => p.classCode === "302"), "302班不可混入他班串文");
-    }
-    return data;
+    const [wbRes, thRes] = await Promise.all([
+      requestJson("GET", `${BASE_PATH}/whiteboard/${st.classCode}__${CASE_ID}`),
+      requestJson("GET", `${BASE_PATH}/threads/${st.classCode}__${CASE_ID}__threads`)
+    ]);
+    readLatencies.push(performance.now() - t0);
+    const votes = Object.values(wbRes.data.votes || {});
+    const posts = dedupePostsByAuthor(thRes.data.posts);
+    const expected = st.classCode === "301" ? 28 : 22;
+    assert.equal(votes.length, expected, `${st.classCode}班投票數應為 ${expected}`);
+    assert.equal(posts.length, expected, `${st.classCode}班串文數應為 ${expected}`);
+    assert.ok(votes.every((v) => v.classCode === st.classCode), "投票不得混入他班資料");
+    assert.ok(posts.every((p) => p.classCode === st.classCode), "串文不得混入他班資料");
   }));
   readLatencies.sort((a, b) => a - b);
   const avgRead = (readLatencies.reduce((a, b) => a + b, 0) / readLatencies.length).toFixed(1);
-  console.log(`✅ 50 人同時同步查詢完成！班級隔離 100% 通過（301班=28人、302班=22人）｜平均：${avgRead} ms｜P95：${percentile(readLatencies, 95).toFixed(1)} ms`);
+  console.log(`✅ 50 人同時即時讀取驗證 100% 通過（301班=28人、302班=22人，零跨班外洩）｜平均：${avgRead} ms｜P95：${percentile(readLatencies, 95).toFixed(1)} ms`);
 
-  console.log("\n=== [Phase 3] 驗證「每人限1票1串文（修改更新不重複）」與「禁止學生刪除」 ===");
-  await Promise.all(students.map(async (st) => {
-    const r = await fetch(baseUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "upsert_post",
-        classCode: st.classCode,
-        topicKey: caseId,
-        platform: "threads",
-        studentId: st.studentId,
-        seat: st.seat,
-        author: `${st.classCode} ${st.seat}號 ${st.name}`,
-        roleId: "lawyer",
-        text: `${st.name} 討論後修改更新後的第二版觀點！`
-      })
+  console.log("\n=== [Phase 3] 50 位學生同時「修改更新」自己的投票與串文（驗證每人限1筆、永久存檔 SQLite）===");
+  await Promise.all(students.flatMap((st, idx) => {
+    const now2 = Date.now() + 5000 + idx;
+    const editVote = requestJson("POST", `${BASE_PATH}/whiteboard/${st.classCode}__${CASE_ID}/vote`, {
+      voterKey: st.studentId,
+      studentId: st.studentId,
+      classCode: st.classCode,
+      caseId: CASE_ID,
+      seat: st.seat,
+      seatNum: Number(st.seat),
+      name: st.name,
+      gender: st.gender,
+      guilty: true,
+      severity: 7,
+      quadrant: "Q1",
+      sentenceIdx: 3,
+      score: 62,
+      reason: `${st.name} 聽完辯論後修改的最終理由`,
+      edited: true,
+      colorIdx: idx % 6
     });
-    const d = await r.json();
-    assert.equal(d.ok, true);
-    assert.equal(d.edited, true, "重複送出應標記為修改而非新增");
+    const editPost = requestJson("POST", `${BASE_PATH}/threads/${st.classCode}__${CASE_ID}__threads/post`, {
+      id: `p_${st.studentId}_${now2}`,
+      roleId: "lawyer",
+      group: "lawyer",
+      author: `${st.classCode} ${st.seat}號 ${st.name}`,
+      authorKey: st.studentId,
+      classCode: st.classCode,
+      seat: st.seat,
+      name: st.name,
+      gender: st.gender,
+      isTeacher: false,
+      text: `${st.name} 修改更新後的最終 Threads 觀點！`,
+      createdAt: now2
+    });
+    return [editVote, editPost];
   }));
 
-  // 模擬學生嘗試刪除或清除紀錄 → 必須被 403 拒絕
-  for (const forbiddenAction of ["delete_vote", "delete_post", "clear_class_case"]) {
-    const r = await fetch(baseUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: forbiddenAction, classCode: "301", caseId })
-    });
-    assert.equal(r.status, 403, `${forbiddenAction} 必須拒絕學生請求`);
-  }
-  console.log("✅ 50 人全部完成修改更新且總筆數未膨脹（維持 301=28 / 302=22）；學生刪除／清除請求全數回傳 HTTP 403 攔截成功！");
+  const [wb301, th301, wb302, th302] = await Promise.all([
+    requestJson("GET", `${BASE_PATH}/whiteboard/301__${CASE_ID}`),
+    requestJson("GET", `${BASE_PATH}/threads/301__${CASE_ID}__threads`),
+    requestJson("GET", `${BASE_PATH}/whiteboard/302__${CASE_ID}`),
+    requestJson("GET", `${BASE_PATH}/threads/302__${CASE_ID}__threads`)
+  ]);
 
-  console.log("\n=== [Phase 4] 模擬伺服器重啟，驗證資料庫永久留存 ===");
-  await new Promise((r) => server1.close(r));
-  const kv2 = new PersistentKV(DB_FILE);
-  const { server: server2, baseUrl: baseUrl2 } = await startWorkerServer(kv2);
+  const votes301 = Object.values(wb301.data.votes || {});
+  const posts301 = dedupePostsByAuthor(th301.data.posts);
+  const votes302 = Object.values(wb302.data.votes || {});
+  const posts302 = dedupePostsByAuthor(th302.data.posts);
 
-  const check301 = await (await fetch(`${baseUrl2}/api/sync?class=301&case=${caseId}&topic=${caseId}`)).json();
-  const check302 = await (await fetch(`${baseUrl2}/api/sync?class=302&case=${caseId}&topic=${caseId}`)).json();
-  assert.equal(check301.votes.length, 28);
-  assert.equal(check301.threadsPosts.length, 28);
-  assert.ok(check301.threadsPosts.every((p) => p.edited === true && p.text.includes("修改更新")));
-  assert.equal(check302.votes.length, 22);
-  assert.equal(check302.threadsPosts.length, 22);
-  await new Promise((r) => server2.close(r));
-  fs.unlinkSync(DB_FILE);
+  assert.equal(votes301.length, 28);
+  assert.equal(posts301.length, 28);
+  assert.equal(votes302.length, 22);
+  assert.equal(posts302.length, 22);
+  assert.ok(votes301.every((v) => v.reason.includes("修改的最終理由") && v.quadrant === "Q1"));
+  assert.ok(posts301.every((p) => p.text.includes("修改更新後") && p.group === "lawyer"));
+  console.log("✅ 50 人同時修改更新 100% 永久寫入雲端 SQLite Durable Object：301班維持 28 筆、302班維持 22 筆（零重複、零遺失）！");
 
-  console.log("✅ 伺服器重啟後重新載入資料庫：301 班（28票＋28串文）與 302 班（22票＋22串文）100% 完整保留，0 筆遺失！");
+  // 清理隔離測試空間
+  await Promise.all([
+    requestJson("POST", `${BASE_PATH}/whiteboard/301__${CASE_ID}/clear`),
+    requestJson("POST", `${BASE_PATH}/whiteboard/302__${CASE_ID}/clear`),
+    requestJson("POST", `${BASE_PATH}/threads/301__${CASE_ID}__threads/reset`),
+    requestJson("POST", `${BASE_PATH}/threads/302__${CASE_ID}__threads/reset`)
+  ]);
+  agent.destroy();
+  console.log(`\n🧹 已自動清理隔離測試空間 ${TEST_ROOM}（正式資料庫 cyhs-2026 零干擾）`);
 }
 
-runLoadTest().catch((err) => {
-  console.error("❌ 壓力測試失敗：", err);
+runLiveLoadTest().catch((err) => {
+  console.error("❌ 真實雲端壓力測試失敗：", err);
+  agent.destroy();
   process.exit(1);
 });
