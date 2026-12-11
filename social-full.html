@@ -3,30 +3,49 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Threads／LINE 社群輿論模擬現場（全版）｜長億高中國中部法庭模擬審判工作台</title>
+  <title>Threads／LINE 班級即時輿論討論室（全版）｜長億高中國中部法庭模擬審判工作台</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    .home-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      transition: transform 0.15s ease;
+    }
+    .home-back-btn:hover { transform: translateX(-2px); }
+  </style>
 </head>
 <body class="gate-locked">
 
 <header class="site-header">
   <div class="header-inner">
-    <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
-      <div class="brand-seal" aria-hidden="true">💬</div>
-      <div>
-        <h1 class="neon-brand-title">長億高中國中部法庭模擬審判工作台</h1>
-        <p class="brand-sub-drama">Threads／LINE 社群輿論模擬現場｜全版討論模式</p>
-      </div>
-    </a>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <a href="index.html" class="home-back-btn" title="回首頁（免重新登入）">← 回首頁</a>
+      <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
+        <div>
+          <h1 class="neon-brand-title" style="font-size:1.15rem;">長億高中國中部法庭模擬審判工作台</h1>
+          <p class="brand-sub-drama" style="font-size:0.78rem;">Threads／LINE 班級專屬輿論現場｜全版模式</p>
+        </div>
+      </a>
+    </div>
 
     <div class="toolbar">
+      <select id="socialCasePicker" class="btn" onchange="switchSocialCase(this.value)" aria-label="切換案件"></select>
       <div id="studentStatusPill"></div>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色投影">深色</button>
-      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="登出並清除這台平板上我的登入與互動紀錄">🚪 登出清除我的紀錄</button>
-      <a href="index.html" class="btn btn-sm">返回主工作台</a>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="僅清除個人登入資料，保留串文與投票">🚪 登出清除登入</button>
     </div>
   </div>
 </header>
@@ -40,6 +59,7 @@
 <script src="data.js"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
 <script src="students-auth.js"></script>
+<script src="cloud-sync.js"></script>
 <script src="social-sim.js"></script>
 <script>
 function showToast(msg) {
@@ -47,45 +67,71 @@ function showToast(msg) {
   if (!el) return;
   el.textContent = msg;
   el.classList.add("show");
-  setTimeout(() => el.classList.remove("show"), 2500);
+  setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-const payload = JSON.parse(localStorage.getItem("social_full_payload_v1") || "null");
 const params = new URLSearchParams(window.location.search);
-const urlTopic = params.get("topic");
+let currentTopicKey = params.get("topic") || CASES_DATA[0].id;
+const payload = JSON.parse(localStorage.getItem("social_full_payload_v1") || "null");
 
-let cfg;
-if (payload && (!urlTopic || payload.topicKey === urlTopic)) {
-  cfg = payload;
-} else {
-  const c = CASES_DATA.find((x) => x.id === urlTopic) || CASES_DATA[0];
-  const seeds = buildCaseSocialSeeds(c);
-  const shortCat = c.catName.includes("：") ? c.catName.split("：")[1] : c.catName;
-  cfg = {
-    storagePrefix: "youth_court_social_v1",
-    topicKey: c.id,
-    topicTitle: `案號 ${c.id}｜${c.title}（${c.age}歲）`,
-    hashtag: `#${shortCat} #案號${c.id} #少年法庭模擬審判`,
-    platform: "threads",
-    roleId: "passerby",
-    seedThreads: seeds.threads,
-    seedLine: seeds.line
-  };
+window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount");
+window.fullSocialSim.isFullPage = true;
+
+function populateCasePicker() {
+  const picker = document.getElementById("socialCasePicker");
+  const isCaseTopic = CASES_DATA.some((c) => c.id === currentTopicKey);
+  if (!isCaseTopic) {
+    picker.style.display = "none";
+    return;
+  }
+  picker.style.display = "";
+  picker.innerHTML = CASES_DATA.map((c) =>
+    `<option value="${c.id}" ${c.id === currentTopicKey ? "selected" : ""}>#${c.seq} 案號 ${c.id}｜${c.title}</option>`
+  ).join("");
 }
 
-window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount", cfg.storagePrefix);
-window.fullSocialSim.isFullPage = true;
-window.fullSocialSim.platform = cfg.platform || "threads";
-window.fullSocialSim.roleId = cfg.roleId || "passerby";
-window.fullSocialSim.loadTopic(cfg);
-
-window.addEventListener("storage", (e) => {
-  if (e.key && e.key.startsWith(cfg.storagePrefix)) {
-    window.fullSocialSim.loadTopic(cfg);
+function loadCurrentTopic() {
+  const matchedCase = CASES_DATA.find((x) => x.id === currentTopicKey);
+  if (matchedCase) {
+    const seeds = buildCaseSocialSeeds(matchedCase);
+    const shortCat = matchedCase.catName.includes("：") ? matchedCase.catName.split("：")[1] : matchedCase.catName;
+    window.fullSocialSim.loadTopic({
+      topicKey: matchedCase.id,
+      topicTitle: `編號 #${matchedCase.seq}｜${matchedCase.title}（${matchedCase.age}歲）`,
+      hashtag: `#${shortCat} #案號${matchedCase.id}`,
+      seedThreads: seeds.threads,
+      seedLine: seeds.line
+    });
+  } else if (payload && payload.topicKey === currentTopicKey) {
+    window.fullSocialSim.loadTopic(payload);
+  } else {
+    const c = CASES_DATA[0];
+    currentTopicKey = c.id;
+    const seeds = buildCaseSocialSeeds(c);
+    window.fullSocialSim.loadTopic({
+      topicKey: c.id,
+      topicTitle: `編號 #${c.seq}｜${c.title}（${c.age}歲）`,
+      hashtag: `#${c.catName}`,
+      seedThreads: seeds.threads,
+      seedLine: seeds.line
+    });
   }
-});
+}
+
+function switchSocialCase(id) {
+  currentTopicKey = id;
+  loadCurrentTopic();
+  pullClassRealtimeSync(getActiveClassCode(), currentTopicKey, currentTopicKey).then((r) => {
+    if (r.synced) window.fullSocialSim.render();
+  });
+}
 
 function onStudentAuthChanged() {
+  window.fullSocialSim.loadedExistingForKey = "";
+  window.fullSocialSim.render();
+}
+function onTeacherClassChanged() {
+  window.fullSocialSim.loadedExistingForKey = "";
   window.fullSocialSim.render();
 }
 
@@ -112,6 +158,13 @@ function toggleFontSize() {
 
 initPreferences();
 initStudentAuthGate();
+populateCasePicker();
+loadCurrentTopic();
+startRealtimePolling(
+  () => ({ classCode: getActiveClassCode(), caseId: currentTopicKey, topicKey: currentTopicKey }),
+  () => window.fullSocialSim.render(),
+  2000
+);
 </script>
 </body>
 </html>

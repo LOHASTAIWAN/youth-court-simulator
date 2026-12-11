@@ -152,30 +152,10 @@ function setCurrentStudent(student) {
 const TABLET_SESSION_KEY = "youth_court_tablet_session_v1";
 
 function clearPreviousTabletData() {
-  // 清空前一位平板使用者的登入資料、個人投票、合議庭草稿與社群發言紀錄
-  // （保留老師的課程設定 youth_court_course_config_v1 與顯示主題設定）
-  const keysToClear = [
-    STUDENT_SESSION_KEY,
-    "cyhs_teacher_sso_v1",
-    "youth_court_jury_votes_2026",
-    "youth_court_verdicts_v2",
-    "age18_poll_votes_v1",
-    "bu_poll_votes_v1",
-    "bu_threads_posts_v1",
-    "bu_line_msgs_v1",
-    "social_full_payload_v1"
-  ];
-  keysToClear.forEach((k) => {
-    try { localStorage.removeItem(k); } catch (_) {}
-  });
-  try {
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (k && (k.startsWith("youth_court_social_v1_") || k.startsWith("age18_social_v1_") || k.startsWith("bu_social_full_v1_"))) {
-        localStorage.removeItem(k);
-      }
-    }
-  } catch (_) {}
+  // 僅清除前一位學生登入的個人班級、座號、學號、姓名資料
+  // 絕對保留資料庫中的 Threads／LINE 串文模擬、白板投票與班級合議庭紀錄，供日後課堂持續討論！
+  try { localStorage.removeItem(STUDENT_SESSION_KEY); } catch (_) {}
+  try { localStorage.removeItem("cyhs_teacher_sso_v1"); } catch (_) {}
 }
 
 function logoutStudent() {
@@ -183,7 +163,7 @@ function logoutStudent() {
 }
 
 function logoutAndClearMyRecords(askConfirm = true) {
-  if (askConfirm && !confirm("確定要登出並清除這台平板上您的登入與互動紀錄嗎？")) return;
+  if (askConfirm && !confirm("確定要登出並清除這台平板上的個人登入資料（班級、座號、學號、姓名）嗎？\n\n※ 放心：您已發表的 Threads／LINE 留言與白板投票紀錄皆會完整保留在資料庫中！")) return;
   clearPreviousTabletData();
   if (window.CYHS_TEACHER_AUTH) window.CYHS_TEACHER_AUTH.logout();
   try { sessionStorage.removeItem(TABLET_SESSION_KEY); } catch (_) {}
@@ -195,7 +175,7 @@ function logoutAndClearMyRecords(askConfirm = true) {
   renderStudentPill();
   openStudentGate(true);
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(null);
-  if (typeof showToast === "function") showToast("已登出並清除本機所有個人紀錄，可交由下一位同學使用！");
+  if (typeof showToast === "function") showToast("已登出並清除個人登入資料（您的串文與投票紀錄已安全留存）！");
 }
 
 const TEACHER_PASS_HASH = "4cfd9d60e534cc2e69b0c245"; // Fallback hash if offline
@@ -288,22 +268,38 @@ function verifyTeacherPasscode() {
 function renderStudentPill() {
   const pill = document.getElementById("studentStatusPill");
   if (!pill) return;
-  const s = getCurrentStudent();
+  const s = getEffectiveUser();
   if (!s) {
     pill.innerHTML = `<button class="btn btn-sm btn-primary" onclick="openStudentGate(true)">學生報到登入</button>`;
     return;
   }
-  const badge = s.isTeacher
-    ? `<span class="student-chip-tag tag-teacher">🔐 教師模式</span>`
-    : `<span class="student-chip-tag ${s.gender === "男" ? "tag-boy" : "tag-girl"}">${s.group}</span>`;
-  const info = s.isTeacher ? "指導老師" : `${s.classCode} ${s.seat}號 ${s.name}`;
+  if (s.isTeacher) {
+    const curCls = typeof getActiveClassCode === "function" ? getActiveClassCode() : "301";
+    pill.innerHTML = `
+      <div class="student-status-chip">
+        <span class="student-chip-tag tag-teacher">🔐 教師模式</span>
+        <select class="teacher-class-select" aria-label="教師切換檢視班級" onchange="handleTeacherClassSwitch(this.value)">
+          ${CLASS_OPTIONS.map((c) => `<option value="${c.code}" ${c.code === curCls ? "selected" : ""}>檢視 ${c.label}（${c.code}）</option>`).join("")}
+        </select>
+        <button class="btn-link-sm" onclick="logoutStudent()" title="登出教師模式">登出</button>
+      </div>
+    `;
+    return;
+  }
   pill.innerHTML = `
     <div class="student-status-chip">
-      ${badge}
-      <span class="student-chip-name">${info}</span>
-      <button class="btn-link-sm" onclick="logoutStudent()" title="切換其他學生或登出">切換</button>
+      <span class="student-chip-tag tag-boy">${s.classCode}班</span>
+      <span class="student-chip-name">${s.seat}號 ${s.name}</span>
+      <button class="btn-link-sm" onclick="logoutStudent()" title="切換其他學生">切換</button>
     </div>
   `;
+}
+
+function handleTeacherClassSwitch(code) {
+  if (typeof setTeacherViewClass === "function") setTeacherViewClass(code);
+  if (typeof onTeacherClassChanged === "function") onTeacherClassChanged(code);
+  else if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(getEffectiveUser());
+  if (typeof showToast === "function") showToast(`已切換檢視：${CLASS_CODE_TO_LABEL[code] || code}（${code}）的專屬留言與投票紀錄`);
 }
 
 function ensureStudentGateDOM() {
@@ -316,7 +312,7 @@ function ensureStudentGateDOM() {
       <div class="auth-gate-head">
         <div class="auth-gate-kicker">長億高中國中部｜法庭模擬審判報到系統</div>
         <h2 id="authGateTitle">請輸入個人學生基本資料驗證身分</h2>
-        <p>已匯入 301–312 班學生名單（319人）。<strong>必須驗證通過才能投票及加入 Threads／LINE 討論</strong>；系統將自動配對「男生組／女生組」。</p>
+        <p>已匯入 301–312 班學生名單（319人）。<strong>必須驗證通過才能看到案件、投票及加入 Threads／LINE 討論</strong>；系統將自動進入您所屬班級的專屬討論室（僅看得到同班同學紀錄）。</p>
       </div>
       <form id="studentAuthForm" class="auth-form" onsubmit="handleStudentAuthSubmit(event)">
         <div class="auth-grid">

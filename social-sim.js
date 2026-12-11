@@ -1,6 +1,8 @@
 /* ==========================================================================
-   共用互動模組：5 大角色扮演 × Threads／LINE 雙平台社群輿論模擬器 ＋ 輿論溫度計
-   可供 index.html（30案動態對應）與 age18.html（18歲界線故事）直接掛載使用
+   共用互動模組：5 大角色扮演 × Threads／LINE 班級專屬即時輿論模擬器 (v5.0)
+   - 嚴格班級隔離：僅顯示自己班級（301–312）同學的發言紀錄
+   - 每案每人限發 1 則（可隨時修改更新，禁止刪除或清除）
+   - 即時寫入雲端資料庫（cloud-sync.js）並 2 秒自動同步全班新留言
    ========================================================================== */
 
 const SOCIAL_SIM_ROLES = [
@@ -58,7 +60,7 @@ const SOCIAL_SIM_ROLES = [
     avatar: "魔",
     avClass: "av-troll",
     heatDelta: 12,
-    guide: "【角色心境】習慣在鍵盤後方用最激烈的字眼宣洩情緒，主張「不用管背景一律重罰」，並喜歡號召網友轉發、出征與肉搜。",
+    guide: "【角色心境】習慣在鍵盤後方用最激烈的字眼宣洩情緒，主張「不用管背景一律重罰」，並喜歡號召網友出征、肉搜與轉發。",
     quickLines: [
       "笑死，每次出事就拿「未滿18歲」當免死金牌！台灣法律太輕了啦，直接全部抓去關才對！#恐龍法官",
       "幫這種人講話的根本都是聖母吧？大家快轉發這篇，把學校跟家裡住址都肉搜出來讓社會教訓他！"
@@ -77,137 +79,87 @@ function getSimRole(id) {
   return SOCIAL_SIM_ROLES.find((r) => r.id === id) || SOCIAL_SIM_ROLES[3];
 }
 
-// 針對少年法庭 30 案自動生成貼合案情的 Threads / LINE 初始討論串
 function buildCaseSocialSeeds(c) {
   const shortCat = c.catName.includes("：") ? c.catName.split("：")[1] : c.catName;
   const agePhrase = c.isAdult ? `剛滿${c.age}歲就犯法` : `才${c.age}歲就敢這樣`;
   const threads = [
     {
-      id: `${c.id}-t1`,
-      roleId: "troll",
-      author: "正義鍵盤俠_007",
-      time: "24 分鐘前",
-      text: `剛剛看到新聞快氣死！【${c.title}】${agePhrase}，還有人在喊要給機會？${shortCat}就是判太輕才會一直發生啦，支持一律重罰！ #${shortCat} #法律太輕`,
-      likes: 284,
-      reposts: 92,
-      anger: 196
+      id: `${c.id}-seed-t1`, isSeed: true, roleId: "troll", author: "情境引導｜正義鍵盤俠", time: "新聞熱議",
+      text: `剛看到新聞快氣死！【${c.title}】${agePhrase}，還有人喊要給機會？${shortCat}就是判太輕才會一直發生啦，支持一律重罰！ #${shortCat}`,
+      likes: 128, reposts: 42, anger: 96
     },
     {
-      id: `${c.id}-t2`,
-      roleId: "victim",
-      author: "被害人親友發聲",
-      time: "18 分鐘前",
-      text: `${c.victim} 請問網路上喊著「他還小」的人，有想過我們現在每天過得有多痛苦嗎？`,
-      likes: 430,
-      reposts: 115,
-      anger: 88
+      id: `${c.id}-seed-t2`, isSeed: true, roleId: "victim", author: "情境引導｜被害方親友", time: "新聞熱議",
+      text: `${c.victim} 請問網路上喊著「他還小」的人，有想過我們每天過得有多痛苦嗎？`,
+      likes: 215, reposts: 58, anger: 44
     },
     {
-      id: `${c.id}-t3`,
-      roleId: "perpetrator",
-      author: "當事人／家屬（匿名）",
-      time: "12 分鐘前",
-      text: `${c.youth} 我們沒有要逃避責任，只希望社會能看清楚前因後果，不要直接把一個${c.age}歲的孩子宣判社會性死亡。`,
-      likes: 119,
-      reposts: 27,
-      anger: 164
-    },
-    {
-      id: `${c.id}-t4`,
-      roleId: "lawyer",
-      author: "少年法治觀察律師",
-      time: "7 分鐘前",
-      text: `本案適用「${c.lawTag}」。${c.officer} 法院必須在「被害人正義」與「防止再犯」之間做專業權衡，不能只靠網路風向判案。`,
-      likes: 195,
-      reposts: 48,
-      anger: 72
-    },
-    {
-      id: `${c.id}-t5`,
-      roleId: "passerby",
-      author: "吃瓜路人小安",
-      time: "3 分鐘前",
-      text: `滑完這串留言完全陷入兩難……一邊覺得被害人太無辜，一邊又覺得${c.age}歲的成長背景好複雜，如果我是法官真的不知道怎麼判。`,
-      likes: 142,
-      reposts: 19,
-      anger: 11
+      id: `${c.id}-seed-t3`, isSeed: true, roleId: "lawyer", author: "情境引導｜少年法治律師", time: "新聞熱議",
+      text: `本案適用「${c.lawTag}」。${c.officer} 法院必須在被害人正義與防止再犯之間做專業權衡，不能只靠網路風向判案。`,
+      likes: 98, reposts: 26, anger: 31
     }
   ];
-
   const line = [
     {
-      id: `${c.id}-l1`,
-      roleId: "troll",
-      author: "社區熱心張大哥",
-      time: "19:42",
-      text: `【轉發新聞】大家快看！《${c.title}》現在年輕人真的太誇張了，${agePhrase}！這種不重罰以後還得了？`
+      id: `${c.id}-seed-l1`, isSeed: true, roleId: "troll", author: "情境引導｜社區張大哥", time: "19:42",
+      text: `【轉發新聞】大家快看《${c.title}》，${agePhrase}！這種不重罰以後還得了？`
     },
     {
-      id: `${c.id}-l2`,
-      roleId: "passerby",
-      author: "班群同學阿宏",
-      time: "19:44",
-      text: `我剛剛也有看到這則！可是點進去看詳細報導，好像背後原因沒那麼簡單耶……`
-    },
-    {
-      id: `${c.id}-l3`,
-      roleId: "victim",
-      author: "受害方鄰居阿姨",
-      time: "19:46",
-      text: `${c.victim} 換作是我們自己家人遇到，真的會氣到睡不著。`
-    },
-    {
-      id: `${c.id}-l4`,
-      roleId: "lawyer",
-      author: "公民課老師／法律顧問",
-      time: "19:48",
-      text: `提醒大家，${c.lawTag}。轉傳未查證資訊或肉搜未成年人可能觸法，我們明天上課可以從四方立場客觀討論！`
-    },
-    {
-      id: `${c.id}-l5`,
-      roleId: "perpetrator",
-      author: "當事人同學（悄悄回）",
-      time: "19:50",
-      text: `其實他平常不是壞人…${c.youth} 大家先不要一直轉傳罵他家人好嗎。`
+      id: `${c.id}-seed-l2`, isSeed: true, roleId: "passerby", author: "情境引導｜隔壁同學", time: "19:44",
+      text: `我剛剛也有看到！可是點進去看完整案情，背後原因好像沒那麼簡單耶……大家怎麼看？`
     }
   ];
-
   return { threads, line };
 }
 
 class SocialSimController {
-  constructor(instanceName, containerId, storagePrefix) {
+  constructor(instanceName, containerId) {
     this.instanceName = instanceName;
     this.containerId = containerId;
-    this.storagePrefix = storagePrefix;
     this.platform = "threads";
     this.roleId = "passerby";
-    this.topicKey = "";
+    this.topicKey = "1-1";
     this.topicTitle = "";
     this.hashtag = "";
     this.seedThreads = [];
     this.seedLine = [];
-    this.threadsPosts = [];
-    this.lineMessages = [];
+    this.isFullPage = false;
+    this.draftText = "";
+    this.loadedExistingForKey = "";
   }
 
   loadTopic({ topicKey, topicTitle, hashtag, seedThreads, seedLine }) {
     this.topicKey = topicKey;
     this.topicTitle = topicTitle;
     this.hashtag = hashtag || "#法治思辨";
-    this.seedThreads = seedThreads;
-    this.seedLine = seedLine;
-
-    const tKey = `${this.storagePrefix}_threads_${topicKey}`;
-    const lKey = `${this.storagePrefix}_line_${topicKey}`;
-    this.threadsPosts = JSON.parse(localStorage.getItem(tKey) || "null") || seedThreads.map((x) => ({ ...x }));
-    this.lineMessages = JSON.parse(localStorage.getItem(lKey) || "null") || seedLine.map((x) => ({ ...x }));
+    this.seedThreads = seedThreads || [];
+    this.seedLine = seedLine || [];
+    this.loadedExistingForKey = "";
+    this.prefillMyExistingPost();
     this.render();
   }
 
-  save() {
-    localStorage.setItem(`${this.storagePrefix}_threads_${this.topicKey}`, JSON.stringify(this.threadsPosts));
-    localStorage.setItem(`${this.storagePrefix}_line_${this.topicKey}`, JSON.stringify(this.lineMessages));
+  getClassCode() {
+    return typeof getActiveClassCode === "function" ? getActiveClassCode() : "301";
+  }
+
+  getMyPost() {
+    const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+    if (!user || typeof getStudentPost !== "function") return null;
+    return getStudentPost(this.getClassCode(), this.topicKey, this.platform, user.studentId);
+  }
+
+  prefillMyExistingPost() {
+    const keySig = `${this.getClassCode()}|${this.topicKey}|${this.platform}`;
+    if (this.loadedExistingForKey === keySig) return;
+    this.loadedExistingForKey = keySig;
+    const mine = this.getMyPost();
+    if (mine) {
+      this.draftText = mine.text;
+      this.roleId = mine.roleId || this.roleId;
+    } else {
+      this.draftText = "";
+    }
   }
 
   setRole(id) {
@@ -217,110 +169,89 @@ class SocialSimController {
 
   setPlatform(plat) {
     this.platform = plat;
-    this.render();
-  }
-
-  react(idx, field) {
-    if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("按讚或互動")) return;
-    if (!this.threadsPosts[idx]) return;
-    this.threadsPosts[idx][field]++;
-    this.save();
+    this.loadedExistingForKey = "";
+    this.prefillMyExistingPost();
     this.render();
   }
 
   fillQuickLine(idx) {
     const r = getSimRole(this.roleId);
+    if (r.quickLines[idx]) {
+      this.draftText = r.quickLines[idx];
+      const input = document.getElementById(`${this.containerId}_input`);
+      if (input) {
+        input.value = this.draftText;
+        input.focus();
+      }
+    }
+  }
+
+  async react(targetStudentId, field) {
+    if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("按讚或互動")) return;
+    if (typeof reactClassPost === "function") {
+      await reactClassPost(this.getClassCode(), this.topicKey, targetStudentId, field);
+    }
+    this.render();
+  }
+
+  async submit(e) {
+    e.preventDefault();
+    const student = typeof requireVerifiedUser === "function"
+      ? requireVerifiedUser("在 Threads／LINE 發言討論")
+      : (typeof getEffectiveUser === "function" ? getEffectiveUser() : null);
+    if (!student) return;
+
     const input = document.getElementById(`${this.containerId}_input`);
-    if (input && r.quickLines[idx]) {
-      input.value = r.quickLines[idx];
-      input.focus();
+    const text = (input ? input.value : this.draftText).trim();
+    if (!text) return;
+
+    const classCode = this.getClassCode();
+    const role = getSimRole(this.roleId);
+    const displayName = student.isTeacher
+      ? `指導老師（${classCode}班）`
+      : `${student.classCode} ${student.seat}號 ${student.name}`;
+
+    const res = await upsertClassPost({
+      classCode,
+      topicKey: this.topicKey,
+      platform: this.platform,
+      studentId: student.studentId,
+      seat: student.seat,
+      author: displayName,
+      roleId: this.roleId,
+      text
+    });
+
+    this.draftText = text;
+    this.loadedExistingForKey = `${classCode}|${this.topicKey}|${this.platform}`;
+    this.render();
+
+    if (typeof showToast === "function") {
+      const modeTag = res.cloudRes && res.cloudRes.mode === "cloud" ? "（已即時存檔至雲端資料庫）" : "（已即時存檔）";
+      showToast(res.record.edited
+        ? `已修改更新您在 ${classCode} 班的發言！${modeTag}`
+        : `已成功以「${role.name}」在 ${classCode} 班發表發言！${modeTag}`);
     }
   }
 
   openFullPage() {
     const payload = {
-      storagePrefix: this.storagePrefix,
       topicKey: this.topicKey,
       topicTitle: this.topicTitle,
       hashtag: this.hashtag,
       platform: this.platform,
-      roleId: this.roleId,
       seedThreads: this.seedThreads,
       seedLine: this.seedLine
     };
-    localStorage.setItem("social_full_payload_v1", JSON.stringify(payload));
+    try { localStorage.setItem("social_full_payload_v1", JSON.stringify(payload)); } catch (_) {}
     window.open(`social-full.html?topic=${encodeURIComponent(this.topicKey)}`, "_blank", "noopener");
   }
 
-  submit(e) {
-    e.preventDefault();
-    const student = typeof requireVerifiedUser === "function"
-      ? requireVerifiedUser("在 Threads／LINE 發言討論")
-      : (typeof getCurrentStudent === "function" ? getCurrentStudent() : null);
-    if (!student) return;
-
-    const input = document.getElementById(`${this.containerId}_input`);
-    if (!input) return;
-    const text = input.value.trim();
-    if (!text) return;
-
-    const role = getSimRole(this.roleId);
-    const displayName = student.isTeacher
-      ? `指導老師（飾 ${role.name}）`
-      : `${student.classCode} ${student.seat}號 ${student.name}`;
-    const now = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
-
-    if (this.platform === "threads") {
-      this.threadsPosts.unshift({
-        id: "t-" + Date.now(),
-        roleId: this.roleId,
-        author: displayName,
-        time: "剛剛",
-        text,
-        likes: 1,
-        reposts: 0,
-        anger: this.roleId === "troll" ? 3 : 0
-      });
-    } else {
-      this.lineMessages.push({
-        id: "l-" + Date.now(),
-        roleId: this.roleId,
-        author: displayName,
-        time: now,
-        text,
-        isMine: true
-      });
-    }
-
-    this.save();
-    this.render();
-    if (typeof showToast === "function") {
-      showToast(`已以「${role.name}」身分發佈至 ${this.platform === "threads" ? "Threads" : "LINE 群組"}！`);
-    }
-  }
-
-  reset() {
-    if (typeof isTeacherUser === "function" && !isTeacherUser()) {
-      if (typeof showToast === "function") showToast("僅教師模式可重置討論串！");
-      return;
-    }
-    if (!confirm("確定要將這個案件的 Threads 與 LINE 模擬討論串重置回初始訊息嗎？")) return;
-    localStorage.removeItem(`${this.storagePrefix}_threads_${this.topicKey}`);
-    localStorage.removeItem(`${this.storagePrefix}_line_${this.topicKey}`);
-    this.threadsPosts = this.seedThreads.map((x) => ({ ...x }));
-    this.lineMessages = this.seedLine.map((x) => ({ ...x }));
-    this.render();
-    if (typeof showToast === "function") showToast("已重置社群討論串");
-  }
-
-  computeHeat() {
-    let score = 56;
-    this.threadsPosts.forEach((p) => {
-      score += getSimRole(p.roleId).heatDelta * 0.45;
-      if (p.anger > p.likes) score += 2;
-    });
-    this.lineMessages.forEach((m) => {
-      score += getSimRole(m.roleId).heatDelta * 0.35;
+  computeHeat(classPosts) {
+    let score = 54;
+    classPosts.forEach((p) => {
+      score += getSimRole(p.roleId).heatDelta * 0.65;
+      if ((p.anger || 0) > (p.likes || 0)) score += 2;
     });
     return Math.max(10, Math.min(96, Math.round(score)));
   }
@@ -329,46 +260,85 @@ class SocialSimController {
     const mount = document.getElementById(this.containerId);
     if (!mount) return;
 
+    // 保留正在輸入的草稿游標內容
+    const existingInput = document.getElementById(`${this.containerId}_input`);
+    if (existingInput && document.activeElement === existingInput) {
+      this.draftText = existingInput.value;
+    }
+
+    this.prefillMyExistingPost();
+
     const inst = this.instanceName;
+    const classCode = this.getClassCode();
+    const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
+    const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+    const myStudentId = user ? String(user.studentId) : "";
     const role = getSimRole(this.roleId);
-    const heat = this.computeHeat();
+
+    const studentThreads = typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : [];
+    const studentLine = typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "line") : [];
+    const myPost = this.getMyPost();
+
+    const allThreads = [...studentThreads, ...this.seedThreads];
+    const allLine = [...this.seedLine, ...studentLine];
+    const heat = this.computeHeat([...studentThreads, ...studentLine]);
     const heatTitle = heat >= 72
       ? `🔥 高度炎上公審（輿論熱度 ${heat}°）`
       : (heat >= 45 ? `⚡ 立場激烈拉鋸（輿論熱度 ${heat}°）` : `🌿 趨向理性對話（輿論熱度 ${heat}°）`);
 
+    const syncStatus = typeof getCloudApiUrl === "function" && getCloudApiUrl()
+      ? `<span class="sync-badge sync-online">● 雲端資料庫即時同步中</span>`
+      : `<span class="sync-badge sync-local">● 本機即時同步（教師可於設定連結 Cloudflare 雲端）</span>`;
+
+    const submitLabel = myPost
+      ? (this.platform === "threads" ? "✏️ 修改我的唯一串文" : "✏️ 修改我的唯一留言")
+      : (this.platform === "threads" ? "發佈串文（限 1 則）" : "傳送留言（限 1 則）");
+
+    const composerHint = myPost
+      ? `✅ 您已在本案發表 1 則留言（最後更新 ${myPost.time}），可隨時修改內容或角色，但<strong>不可刪除或清除</strong>。`
+      : `📢 規則：每案每人限發表 <strong>1 則</strong>，送出後可隨時修改更新（不可刪除），全班 <strong>${classLabel}</strong> 即時可見！`;
+
     const feedHtml = this.platform === "threads"
       ? `
         <div class="platform-topbar">
-          <strong>🌀 Threads 公開串文｜${escapeSimHtml(this.hashtag)}</strong>
-          <span style="font-size:0.78rem;color:var(--ink-muted);">共 ${this.threadsPosts.length} 則串文</span>
+          <strong>🌀 Threads 串文｜${escapeSimHtml(classLabel)} 專屬討論室</strong>
+          <span style="font-size:0.8rem;color:var(--ink-muted);">本班已有 <strong>${studentThreads.length}</strong> 位同學發言</span>
         </div>
         <form class="composer-box" onsubmit="window.${inst}.submit(event)">
-          <div style="font-size:0.78rem;color:var(--ink-muted);">
-            目前正以 <strong>${role.name}</strong> 立場在 Threads 發言（實名顯示）：
+          <div style="font-size:0.82rem;color:var(--ink-secondary);line-height:1.5;">
+            目前扮演 <strong>${role.name}</strong> ｜ ${composerHint}
           </div>
           <div class="composer-row">
-            <input type="text" id="${this.containerId}_input" class="composer-input" placeholder="寫下這個角色會在 Threads 上發表的看法..." required />
-            <button type="submit" class="btn btn-primary">發佈串文</button>
+            <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="240"
+              value="${escapeSimHtml(this.draftText)}"
+              oninput="window.${inst}.draftText = this.value"
+              placeholder="寫下你扮演「${role.name}」的觀點（最多240字）..." required />
+            <button type="submit" class="btn btn-primary">${submitLabel}</button>
           </div>
         </form>
         <div>
-          ${this.threadsPosts.map((p, idx) => {
+          ${allThreads.map((p) => {
             const r = getSimRole(p.roleId);
+            const isMine = !p.isSeed && String(p.studentId) === myStudentId;
             return `
-              <div class="threads-post">
+              <div class="threads-post ${isMine ? "my-post-highlight" : ""}">
                 <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
                 <div>
                   <div class="thread-head">
                     <span class="thread-author">${escapeSimHtml(p.author)}</span>
                     <span class="thread-role-tag">${r.name}</span>
-                    <span class="thread-time">${escapeSimHtml(p.time)}</span>
+                    ${isMine ? `<span class="badge badge-brass" style="padding:1px 7px;font-size:0.7rem;">我的發言</span>` : ""}
+                    ${p.edited ? `<span style="font-size:0.72rem;color:var(--brass);font-weight:700;">（已修改）</span>` : ""}
+                    <span class="thread-time">${escapeSimHtml(p.time || "")}</span>
                   </div>
                   <div class="thread-body">${escapeSimHtml(p.text)}</div>
-                  <div class="thread-actions">
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'likes')">🤍 認同 ${p.likes}</button>
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'reposts')">🔁 轉發 ${p.reposts}</button>
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react(${idx}, 'anger')">🔥 炎上 ${p.anger}</button>
-                  </div>
+                  ${p.isSeed ? `<div class="thread-actions"><span>📰 情境範例串文（點上方發表您的觀點）</span></div>` : `
+                    <div class="thread-actions">
+                      <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(p.studentId)}', 'likes')">🤍 認同 ${p.likes || 0}</button>
+                      <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(p.studentId)}', 'reposts')">🔁 轉發 ${p.reposts || 0}</button>
+                      <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(p.studentId)}', 'anger')">🔥 炎上 ${p.anger || 0}</button>
+                    </div>
+                  `}
                 </div>
               </div>
             `;
@@ -377,50 +347,61 @@ class SocialSimController {
       `
       : `
         <div class="platform-topbar">
-          <strong>💚 LINE 社區／班級群組｜熱議中（32）</strong>
-          <span style="font-size:0.78rem;color:var(--ink-muted);">即時群組訊息模擬</span>
+          <strong>💚 LINE 群組｜${escapeSimHtml(classLabel)} 專屬討論室</strong>
+          <span style="font-size:0.8rem;color:var(--ink-muted);">本班已有 <strong>${studentLine.length}</strong> 位同學留言</span>
         </div>
         <div class="line-room" id="${this.containerId}_lineScroll">
-          ${this.lineMessages.map((m) => {
+          ${allLine.map((m) => {
             const r = getSimRole(m.roleId);
+            const isMine = !m.isSeed && String(m.studentId) === myStudentId;
             return `
-              <div class="line-msg-row ${m.isMine ? "mine" : ""}">
-                <div class="thread-avatar ${r.avClass}" style="width:34px;height:34px;font-size:0.78rem;flex-shrink:0;">${r.avatar}</div>
+              <div class="line-msg-row ${isMine ? "mine" : ""}">
+                <div class="thread-avatar ${r.avClass}" style="width:36px;height:36px;font-size:0.8rem;flex-shrink:0;">${r.avatar}</div>
                 <div class="line-bubble-wrap">
-                  <div class="line-sender">${escapeSimHtml(m.author)} · ${r.name}</div>
+                  <div class="line-sender">${escapeSimHtml(m.author)} · ${r.name}${m.edited ? " (已修改)" : ""}</div>
                   <div class="line-bubble">${escapeSimHtml(m.text)}</div>
                 </div>
-                <div class="line-meta">已讀 28<br/>${escapeSimHtml(m.time)}</div>
+                <div class="line-meta">${m.isSeed ? "情境" : "已存檔"}<br/>${escapeSimHtml(m.time || "")}</div>
               </div>
             `;
           }).join("")}
         </div>
         <form class="composer-box" onsubmit="window.${inst}.submit(event)">
-          <div style="font-size:0.78rem;color:var(--ink-muted);">
-            目前正以 <strong>${role.name}</strong> 身分在 LINE 群組傳送訊息：
+          <div style="font-size:0.82rem;color:var(--ink-secondary);line-height:1.5;">
+            目前扮演 <strong>${role.name}</strong> ｜ ${composerHint}
           </div>
           <div class="composer-row">
-            <input type="text" id="${this.containerId}_input" class="composer-input" placeholder="輸入 LINE 群組訊息..." required />
-            <button type="submit" class="btn btn-sage">傳送</button>
+            <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="240"
+              value="${escapeSimHtml(this.draftText)}"
+              oninput="window.${inst}.draftText = this.value"
+              placeholder="輸入「${role.name}」在 LINE 群組的留言（限1則，可修改）..." required />
+            <button type="submit" class="btn btn-sage">${submitLabel}</button>
           </div>
         </form>
       `;
 
-    const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
     const fullPageBtn = this.isFullPage
       ? ""
-      : `<button type="button" class="btn btn-sm btn-primary" onclick="window.${inst}.openFullPage()" title="在新分頁開啟全版社群輿論討論區">↗ 新開全版討論區</button>`;
+      : `<button type="button" class="btn btn-sm btn-primary" onclick="window.${inst}.openFullPage()">↗ 新分頁全版討論</button>`;
 
     mount.innerHTML = `
+      <div class="class-room-banner">
+        <div>
+          <strong>🏫 ${escapeSimHtml(classLabel)} 專屬 Threads／LINE 討論室</strong>
+          <span>本區資料依班級獨立存檔，僅同班同學可見；每人每案限發言 1 則（可修改、不可刪除）。</span>
+        </div>
+        ${syncStatus}
+      </div>
+
       <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
         <div>
-          <h2 style="font-family:var(--font-serif);font-size:1.28rem;">💬 5 大角色扮演 × Threads／LINE 社群輿論模擬現場</h2>
-          <p style="font-size:0.85rem;color:var(--ink-muted);">目前討論主題：<strong>${escapeSimHtml(this.topicTitle)}</strong>（須實名驗證通過才能發言互動，觀察輿論溫度如何牽動判決！）</p>
+          <h2 style="font-family:var(--font-serif);font-size:1.32rem;">💬 5 大角色扮演 × Threads／LINE 輿論現場</h2>
+          <p style="font-size:0.88rem;color:var(--ink-muted);">討論案件：<strong>${escapeSimHtml(this.topicTitle)}</strong></p>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
           <div class="segmented" role="tablist" aria-label="切換社群平台">
-            <button class="${this.platform === "threads" ? "active" : ""}" onclick="window.${inst}.setPlatform('threads')">🌀 Threads 公開串文</button>
-            <button class="${this.platform === "line" ? "active" : ""}" onclick="window.${inst}.setPlatform('line')">💚 LINE 群組</button>
+            <button class="${this.platform === "threads" ? "active" : ""}" onclick="window.${inst}.setPlatform('threads')">🌀 Threads 串文 (${studentThreads.length})</button>
+            <button class="${this.platform === "line" ? "active" : ""}" onclick="window.${inst}.setPlatform('line')">💚 LINE 群組 (${studentLine.length})</button>
           </div>
           ${fullPageBtn}
         </div>
@@ -438,32 +419,30 @@ class SocialSimController {
         <div class="threads-shell">${feedHtml}</div>
 
         <aside class="heat-panel">
-          <div class="section-label">社群輿論即時溫度計</div>
-          <div style="font-family:var(--font-serif);font-size:1.05rem;font-weight:700;">${heatTitle}</div>
+          <div class="section-label">本班輿論即時溫度計</div>
+          <div style="font-family:var(--font-serif);font-size:1.08rem;font-weight:700;">${heatTitle}</div>
           <div class="heat-meter-track">
             <div class="heat-needle" style="left:${heat}%;"></div>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--ink-muted);margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--ink-muted);margin-bottom:14px;">
             <span>🟢 理性對話</span>
             <span>🟡 分歧拉鋸</span>
             <span>🔴 網路公審炎上</span>
           </div>
 
-          <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:0.83rem;line-height:1.65;">
+          <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:13px 15px;margin-bottom:14px;font-size:0.86rem;line-height:1.68;">
             <div style="font-weight:800;margin-bottom:4px;color:var(--brass);">目前扮演角色：${role.name}</div>
             <div>${role.guide}</div>
           </div>
 
-          <div style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">點選下方靈感句，快速代入角色發言：</div>
-          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;">
+          <div style="font-size:0.8rem;font-weight:700;color:var(--ink-muted);margin-bottom:6px;">點選下方靈感句，快速代入發言：</div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
             ${role.quickLines.map((line, i) => `
-              <button type="button" class="prompt-chip" style="text-align:left;padding:7px 10px;line-height:1.45;" onclick="window.${inst}.fillQuickLine(${i})">
+              <button type="button" class="prompt-chip" style="text-align:left;padding:8px 11px;line-height:1.5;font-size:0.8rem;" onclick="window.${inst}.fillQuickLine(${i})">
                 「${escapeSimHtml(line)}」
               </button>
             `).join("")}
           </div>
-
-          ${isTeacher ? `<button type="button" class="btn btn-sm btn-danger" style="width:100%;" onclick="window.${inst}.reset()">🔐 教師管理：重置本題討論串</button>` : ""}
         </aside>
       </div>
     `;

@@ -124,6 +124,7 @@
 
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
 <script src="students-auth.js"></script>
+<script src="cloud-sync.js"></script>
 <script src="social-sim.js"></script>
 <script>
 const AGE_STORIES = [
@@ -294,7 +295,7 @@ let a18SpeakerIdx = 0;
 const quizAnswers = {};
 let a18VotesByStory = JSON.parse(localStorage.getItem("age18_poll_votes_v1") || "{}");
 
-window.age18SocialSim = new SocialSimController("age18SocialSim", "age18SocialSimMount", "age18_social_v1");
+window.age18SocialSim = new SocialSimController("age18SocialSim", "age18SocialSimMount");
 
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -545,9 +546,8 @@ function toggleFontSize() {
   }
 }
 
-function onStudentAuthChanged() {
-  renderA18Poll();
-}
+function onStudentAuthChanged() { renderA18Poll(); window.age18SocialSim.loadedExistingForKey=""; window.age18SocialSim.render(); }
+function onTeacherClassChanged() { renderA18Poll(); window.age18SocialSim.loadedExistingForKey=""; window.age18SocialSim.render(); }
 
 initPreferences();
 initStudentAuthGate();

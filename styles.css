@@ -2668,3 +2668,167 @@ body.gate-locked .site-footer {
   height: 16px;
   accent-color: var(--brass);
 }
+
+/* ==========================================================================
+   v5.0 Big-Screen & Tablet Typography, Class Room Banner, & Launch Hub Cards
+   ========================================================================== */
+.fact-dossier {
+  padding: 22px 26px;
+}
+
+.fact-dossier .fact-para {
+  font-size: 1.06rem;
+  line-height: 1.92;
+  letter-spacing: 0.015em;
+  margin-bottom: 14px;
+}
+
+.fact-dateline {
+  font-size: 0.94rem;
+  padding: 10px 15px;
+  margin-bottom: 16px;
+  border-left: 4px solid var(--brass);
+}
+
+.bench-header h2 {
+  font-size: 1.62rem;
+  line-height: 1.38;
+}
+
+.role-card p {
+  font-size: 0.96rem;
+  line-height: 1.78;
+}
+
+.case-card h4 {
+  font-size: 1.02rem;
+}
+
+.case-card p {
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.btn {
+  min-height: 38px;
+}
+
+.teacher-class-select {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.class-room-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--navy-soft);
+  border: 1px solid var(--navy-border);
+  border-left: 4px solid var(--navy);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+
+.class-room-banner strong {
+  display: block;
+  color: var(--navy);
+  font-size: 0.96rem;
+}
+
+.class-room-banner span {
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.sync-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 4px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.sync-online {
+  background: var(--sage-soft);
+  color: var(--sage);
+  border: 1px solid var(--sage-border);
+}
+
+.sync-local {
+  background: var(--brass-soft);
+  color: var(--brass);
+  border: 1px solid var(--brass-border);
+}
+
+.my-post-highlight {
+  background: color-mix(in srgb, var(--brass-soft) 55%, var(--surface));
+  border-left: 4px solid var(--brass);
+}
+
+/* Full-Page Launch Hub Cards (Default New-Tab Launch for Threads & Whiteboard) */
+.launch-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.launch-card {
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.launch-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brass);
+}
+
+.launch-card-social { border-top: 5px solid var(--brass); }
+.launch-card-board { border-top: 5px solid var(--navy); }
+
+.launch-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  margin-bottom: 6px;
+}
+
+.launch-card p {
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  line-height: 1.65;
+}
+
+.launch-stat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.launch-cta-btn {
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .launch-hub-grid { grid-template-columns: 1fr; }
+}

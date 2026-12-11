@@ -1,0 +1,11 @@
+name = "youth-court-backend"
+main = "worker.js"
+compatibility_date = "2024-05-01"
+
+# 請執行 `npx wrangler kv namespace create COURT_KV` 後將取得的 id 貼至下方
+# [[kv_namespaces]]
+# binding = "COURT_KV"
+# id = "請貼上您的KV_ID"
+
+[vars]
+ENVIRONMENT = "production"

@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>長億高中國中部法庭模擬審判工作台｜我們與惡的距離</title>
-  <meta name="description" content="長億高中國中部法治教育互動工作台：301–312學生實名報到、30個真實兩難案例、男生組與女生組合議庭、全班一人一票白板姓名牆、台灣18歲界線故事與我們與惡的距離輿論模擬。" />
+  <meta name="description" content="長億高中國中部法治教育互動工作台：301–312學生實名報到、台灣前十大未成年犯罪類型精選10大經典兩難案例、班級專屬 Threads／LINE 討論與四象限便利貼大白板。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="gate-locked">
@@ -32,20 +32,20 @@
 
     <div class="toolbar">
       <a href="age-law-guide.html" class="btn btn-primary" style="text-decoration:none;">📜 台灣年齡區分的適用法律與民事刑事</a>
-      <button class="btn" onclick="openLawModal()" id="lawRefBtn">少事法 vs 刑法</button>
-      <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 課程設定（三節課／自由瀏覽）</button>
-      <button class="btn btn-sage" id="jumpWhiteboardBtn" onclick="openFullWhiteboard()" title="新分頁開啟全版投票白板（免重新登入，可匯出 PDF／Docs）">↗ 全班投票白板 (0票)</button>
+      <button class="btn" onclick="openFullSocial()" id="topSocialBtn" title="新分頁開啟本班 Threads／LINE 討論（免重登）">↗ Threads 討論 (0)</button>
+      <button class="btn btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="新分頁開啟四象限便利貼大白板（免重登）">↗ 四象限白板 (0)</button>
+      <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 教師課程／雲端設定</button>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
-      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" id="logoutClearBtn" title="登出並清除這台平板上我的登入與互動紀錄">🚪 登出清除我的紀錄</button>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" id="logoutClearBtn" title="僅清除個人登入資料（班級座號學號姓名），完整保留已發表的串文與白板投票">🚪 登出清除我的紀錄</button>
     </div>
   </div>
 
-  <!-- 四大主題分頁導覽列 + 學生報到狀態 -->
+  <!-- 四大主題分頁導覽列 + 學生報到狀態（教師可於此切換檢視班級） -->
   <nav class="sub-nav" aria-label="主題導覽">
     <div class="sub-nav-inner">
       <div class="nav-tabs">
-        <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判（10大經典案）</a>
         <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
         <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
@@ -56,55 +56,26 @@
 </header>
 
 <main class="container">
-  <!-- 指定三節課課程選擇列 ＋ 自由瀏覽開關（僅當老師開啟且學生回首頁／重整後顯示） -->
+  <!-- 指定三節課課程選擇列 ＋ 自由瀏覽開關 -->
   <section class="course-bar" id="courseLessonBar" aria-label="指定課程與自由瀏覽切換"></section>
-  <!-- 可收合兩節課教學節奏導覽 -->
-  <section class="lesson-panel" id="lessonPanel" aria-label="兩節課教學流程">
-    <button class="lesson-toggle-bar" onclick="toggleLessonGuide()" aria-expanded="true" id="lessonToggleBtn">
-      <span>兩節課教學節奏導覽（實名報到 → 卷宗拆解 → 男女合議庭對決 → 全班一人一票白板思辨）</span>
-      <span id="lessonToggleIcon" style="font-size:0.78rem;color:var(--ink-muted);">收合 ▲</span>
-    </button>
-    <div class="lesson-steps">
-      <div class="lesson-step">
-        <div class="lesson-time">第一節 00–15 分｜實名報到與分組</div>
-        <h3>301–312 驗證入場</h3>
-        <p>輸入班級座號學號姓名核對身分，系統自動分派「男生組」或「女生組」。</p>
-      </div>
-      <div class="lesson-step">
-        <div class="lesson-time">第一節 15–45 分｜卷宗拆解</div>
-        <h3>中立報導與四方立場盤點</h3>
-        <p>從少年輔佐人、被害家屬、少年調查官、檢察官視角拆解案情衝突。</p>
-      </div>
-      <div class="lesson-step">
-        <div class="lesson-time">第二節 00–25 分｜男女合議庭</div>
-        <h3>男生組 vs 女生組模擬評議</h3>
-        <p>兩組各自討論主文處分與修復條件，並登錄至全班司法光譜進行比較。</p>
-      </div>
-      <div class="lesson-step">
-        <div class="lesson-time">第二節 25–45 分｜全班一人一票</div>
-        <h3>白板姓名牆與輿論思辨</h3>
-        <p>每位同學投下有罪／無罪與量刑，即時觀察全班意向分布與人性拉鋸。</p>
-      </div>
-    </div>
-  </section>
 
-  <!-- 十大犯罪類型、年齡邊界與關鍵字檢索 -->
-  <section class="filter-section" aria-label="案類與年齡篩選">
+  <!-- 台灣前十大未成年犯罪類型（精選10大經典案例） -->
+  <section class="filter-section" aria-label="台灣前十大未成年犯罪類型">
     <div class="filter-header">
-      <h2 class="filter-title">台灣前十大未成年犯罪類型（點擊切換案類）</h2>
+      <h2 class="filter-title">台灣前十大未成年犯罪類型（每類精選 1 個最經典兩難案例，點擊切換）</h2>
       <div class="filter-controls">
         <input
           type="search"
           class="search-input"
           id="caseSearchInput"
-          placeholder="搜尋案名、關鍵字或案號..."
+          placeholder="搜尋編號、案名或關鍵字..."
           oninput="handleSearch(this.value)"
           aria-label="搜尋案例"
         />
         <div class="segmented" role="group" aria-label="年齡邊界篩選">
-          <button onclick="filterAge('all')" id="age-all" class="active">全部 (30案)</button>
-          <button onclick="filterAge('minor')" id="age-minor">15–17歲 少事法 (26)</button>
-          <button onclick="filterAge('adult')" id="age-adult">18歲成年邊界 (4)</button>
+          <button onclick="filterAge('all')" id="age-all" class="active">全部 (10案)</button>
+          <button onclick="filterAge('minor')" id="age-minor">15–17歲 少事法 (9)</button>
+          <button onclick="filterAge('adult')" id="age-adult">18歲成年邊界 (1)</button>
         </div>
       </div>
     </div>
@@ -114,15 +85,15 @@
   <!-- 左側案件列表收合／全版切換列 -->
   <div class="sidebar-toggle-bar">
     <button type="button" class="btn btn-sm" id="sidebarToggleBtn" onclick="toggleCaseSidebar()">◀ 收合左側案件列表（右方案情全版）</button>
-    <span style="font-size:0.78rem;color:var(--ink-muted);">提示：課堂投影討論時可收合左側案卷，讓右方案情與四方立場全版呈現</span>
+    <span style="font-size:0.8rem;color:var(--ink-muted);">平板或大螢幕投影討論時，可點此收合左側列表讓案情卷宗全版呈現</span>
   </div>
 
-  <!-- 主工作區：左側案卷列表 + 右側審判席 -->
+  <!-- 主工作區：左側案卷列表 + 右側審判席（含單一簡化合議庭） -->
   <section class="workspace" id="mainWorkspace" aria-label="案件卷宗與模擬審判席">
     <aside class="case-list-wrap">
       <div class="case-list-meta">
-        <span id="caseCountLabel">顯示 3 筆案件</span>
-        <span id="filterStatusLabel">第1類：詐欺罪</span>
+        <span id="caseCountLabel">顯示 4 筆案件</span>
+        <span id="filterStatusLabel">第一節課指定案件</span>
       </div>
       <div id="caseList"></div>
     </aside>
@@ -130,161 +101,39 @@
     <article class="court-bench" id="courtBench"></article>
   </section>
 
-  <!-- 5 大角色扮演 × Threads／LINE 社群輿論模擬現場（動態對應目前審理案件） -->
-  <section id="caseSocialSimMount" style="margin-bottom:28px;" aria-label="本案社群輿論模擬現場"></section>
+  <!-- 預設新分頁全版入口：Threads／LINE 班級討論室 ＋ 四象限便利貼大白板 -->
+  <section class="launch-hub-grid" id="launchHubSection" aria-label="班級即時討論與四象限大白板入口"></section>
 
-  <!-- 全班同學每人一票投票站 ＋ 課堂互動白板（顯示學生姓名與投票意向） -->
-  <section class="whiteboard-section" id="whiteboardSection" aria-label="全班一人一票投票白板">
-    <div class="summary-header">
-      <div>
-        <h2>🗳️ 全班陪審團每人一票｜課堂即時投票白板</h2>
-        <p id="whiteboardCaseSubtitle">目前投票案件：載入中...（須實名驗證通過才能投票，聽完辯論後亦可隨時改票）</p>
-      </div>
-      <div class="summary-actions">
-        <button class="btn btn-primary" onclick="openFullWhiteboard()">↗ 新開全版投票白板</button>
-        <button class="btn" id="demoWbBtn" onclick="loadDemoWhiteboardVotes()">✨ 模擬全班投票（12人示範）</button>
-        <button class="btn btn-danger" id="clearWbBtn" onclick="clearCaseVotes()">清空本案白板</button>
-      </div>
-    </div>
-
-    <!-- 個人投票箱 -->
-    <div class="vote-ballot-box" id="voteBallotBox"></div>
-
-    <!-- 課堂互動磁性白板 -->
-    <div class="classroom-whiteboard" id="classroomWhiteboard"></div>
-  </section>
-
-  <!-- 男生組 vs 女生組 合議庭判決結果匯總與司法光譜分析面板 -->
-  <section class="class-summary-section" id="classSummarySection" aria-label="男生組與女生組判決結果匯總">
-    <div class="summary-header">
-      <div>
-        <h2>⚖️ 男生組 vs 女生組合議庭判決匯總與司法光譜</h2>
-        <p>彙整男生組、女生組兩組最終裁判主文與理由，視覺化比較「修復保護」與「嚴懲防衛」立場</p>
-      </div>
-      <div class="summary-actions">
-        <button class="btn" onclick="loadDemoVerdicts()" id="loadDemoBtn">載入男女對比示範</button>
-        <button class="btn btn-primary" onclick="exportAllVerdicts()" id="exportReportBtn">複製判決比較報告</button>
-        <button class="btn" onclick="window.print()">列印 / 存為 PDF</button>
-        <button class="btn btn-danger" onclick="clearAllVerdicts()">清空紀錄</button>
-      </div>
-    </div>
-
-    <div class="spectrum-card">
-      <div class="spectrum-title-row">
-        <h3>合議庭司法光譜：修復保護派 ◀━━━▶ 嚴懲防衛派</h3>
-        <span class="spectrum-score-pill" id="spectrumAvgLabel">尚無登錄判決（請男生組、女生組於上方裁量器登錄）</span>
-      </div>
-
-      <div class="spectrum-track-wrap">
-        <div class="spectrum-track" id="spectrumTrack">
-          <div class="spectrum-needle" id="spectrumNeedle" style="left: 50%;">
-            <span class="spectrum-needle-label" id="needleScoreText">平均 50 分</span>
-          </div>
-          <div id="groupPinsLayer"></div>
-        </div>
-        <div class="spectrum-labels">
-          <span>0分｜極度修復保護（轉介輔導／訓誡）</span>
-          <span>50分｜情理法折衷（保護管束＋賠償）</span>
-          <span>100分｜嚴懲與社會防衛（感化／刑法）</span>
-        </div>
-      </div>
-
-      <div class="camp-ratio-bar" aria-label="三派比例條">
-        <div class="ratio-seg ratio-restorative" id="ratioRestorative" style="width:0%"></div>
-        <div class="ratio-seg ratio-balanced" id="ratioBalanced" style="width:0%"></div>
-        <div class="ratio-seg ratio-punitive" id="ratioPunitive" style="width:0%"></div>
-      </div>
-
-      <div class="camp-stats">
-        <div class="camp-box">
-          <div>
-            <div class="camp-box-title" style="color:var(--sage);">修復保護派（0–35分）</div>
-            <div class="camp-box-desc">重視家庭創傷、教育輔導與修復和解</div>
-          </div>
-          <span class="camp-count" id="countRestorative" style="color:var(--sage);">0 組</span>
-        </div>
-        <div class="camp-box">
-          <div>
-            <div class="camp-box-title" style="color:var(--amber);">折衷平衡派（36–69分）</div>
-            <div class="camp-box-desc">保護管束／安置搭配勞動服務與賠償</div>
-          </div>
-          <span class="camp-count" id="countBalanced" style="color:var(--amber);">0 組</span>
-        </div>
-        <div class="camp-box">
-          <div>
-            <div class="camp-box-title" style="color:var(--crimson);">嚴懲防衛派（70–100分）</div>
-            <div class="camp-box-desc">強調一般預防、被害人正義與高度隔離</div>
-          </div>
-          <span class="camp-count" id="countPunitive" style="color:var(--crimson);">0 組</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="group-grid" id="groupVerdictsGrid"></div>
-  </section>
+  <!-- 本班單一合議庭歷案裁定紀錄總覽 -->
+  <section class="class-summary-section" id="classSummarySection" aria-label="本班單一合議庭裁定紀錄"></section>
 </main>
 
-<!-- 少事法 vs 刑法 法律對照參考視窗 -->
-<div class="modal-backdrop" id="lawModal" onclick="if(event.target === this) closeLawModal()">
-  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="lawModalTitle">
-    <div class="modal-head">
-      <h3 id="lawModalTitle">台灣少年法制速查：15–17歲《少事法》 vs 滿18歲《刑法》</h3>
-      <button class="btn btn-sm" onclick="closeLawModal()">關閉 ✕</button>
-    </div>
-    <table class="law-table">
-      <thead>
-        <tr>
-          <th style="width:20%;">比較面向</th>
-          <th style="width:40%;">14–17歲（限制責任能力）</th>
-          <th style="width:40%;">滿18歲（完全刑事責任能力）</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><strong>主要適用法律</strong></td>
-          <td>《少年事件處理法》（以保護優先、健全自我成長為核心）</td>
-          <td>一般《刑法》與《刑事訴訟法》（由地檢署偵查、地方法院審理）</td>
-        </tr>
-        <tr>
-          <td><strong>審理機關與公開性</strong></td>
-          <td>少年法院（庭）審理，採<strong>不公開原則</strong>，保護少年隱私與避免標籤效應。</td>
-          <td>普通法院審理，原則<strong>公開審判</strong>。</td>
-        </tr>
-        <tr>
-          <td><strong>處分與刑罰結果</strong></td>
-          <td>多採<strong>保護處分</strong>（訓誡假日輔導、保護管束、安置輔導、感化教育）；僅犯最輕本刑5年以上重罪等少數情形依第27條移送檢察官，且刑法第18條規定<strong>得減輕其刑</strong>。</td>
-          <td>依法判處拘役、罰金、有期徒刑等刑罰（無刑法第18條減刑與兩小無猜條款適用），但初犯輕罪可爭取緩起訴或緩刑。</td>
-        </tr>
-        <tr>
-          <td><strong>前科紀錄塗銷</strong></td>
-          <td>保護處分執行完畢滿 3 年後，依少事法第83條之1<strong>塗銷前案紀錄</strong>，助其重返社會。</td>
-          <td>留下刑事判決前科紀錄（俗稱良民證／警察刑事紀錄證明受影響）。</td>
-        </tr>
-        <tr>
-          <td><strong>民事連帶賠償</strong></td>
-          <td>依《民法》第187條，未成年人不法侵害他人權利，<strong>法定代理人（父母）負連帶損害賠償責任</strong>。</td>
-          <td>行為人已成年，須自行承擔全部民事損害賠償責任。</td>
-        </tr>
-      </tbody>
-    </table>
-    <p style="font-size:0.8rem;color:var(--ink-muted);">
-      想看更生動的「17歲364天 vs 18歲生日隔天」故事比較？請點擊上方導覽列的「<strong>🚧 台灣 18 歲的界線</strong>」專頁！
-    </p>
-  </div>
-</div>
-
-<!-- 教師專用：三節課指定案件（每節最多5案）與自由瀏覽開關設定視窗 -->
+<!-- 教師專用：三節課指定案件（每節最多5案）＋ 自由瀏覽開關 ＋ 雲端資料庫連線設定 -->
 <div class="modal-backdrop" id="courseSettingsModal" onclick="if(event.target === this) closeCourseSettingsModal()">
-  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="courseModalTitle" style="max-width:860px;">
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="courseModalTitle" style="max-width:880px;">
     <div class="modal-head">
-      <h3 id="courseModalTitle">⚙️ 教師課程設定：三節課指定案件（每節最多 5 案）與自由瀏覽開關</h3>
+      <h3 id="courseModalTitle">⚙️ 教師管理中心：三節課指定案件・自由瀏覽開關・雲端即時資料庫</h3>
       <button class="btn btn-sm" onclick="closeCourseSettingsModal()">關閉 ✕</button>
     </div>
 
+    <!-- 雲端即時資料庫連線設定 -->
+    <div style="background:var(--navy-soft);border:1px solid var(--navy-border);border-radius:10px;padding:12px 15px;margin-bottom:14px;">
+      <div style="font-weight:800;color:var(--navy);font-size:0.9rem;margin-bottom:4px;">☁️ 跨平板即時雲端資料庫（Cloudflare Worker）</div>
+      <div style="font-size:0.78rem;color:var(--ink-secondary);margin-bottom:8px;">
+        部署本專案內的 <code>worker.js</code> 後貼上 Worker 網址，全班 50 台平板即可零延遲即時同步並永久留存各班串文與白板紀錄。
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <input type="url" id="cloudApiInput" class="composer-input" placeholder="例如：https://youth-court-backend.xxxx.workers.dev" />
+        <button type="button" class="btn btn-sm" onclick="testCloudApiConnection()">測試連線</button>
+        <button type="button" class="btn btn-sm btn-primary" onclick="saveCloudApiFromModal()">儲存網址</button>
+      </div>
+    </div>
+
+    <!-- 自由瀏覽開關 -->
     <div style="background:var(--sage-soft);border:1px solid var(--sage-border);border-radius:10px;padding:12px 15px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
       <div>
         <div style="font-weight:800;color:var(--sage);font-size:0.92rem;">🌐 開放學生「自由瀏覽」選項開關</div>
-        <div style="font-size:0.79rem;color:var(--ink-secondary);">打開後，學生須點擊左上角圖示回首頁或重新整理首頁，才會看到「自由瀏覽全部 30 案」的開關。</div>
+        <div style="font-size:0.79rem;color:var(--ink-secondary);">打開後，學生須點擊左上角圖示回首頁或重新整理首頁，才會看到「自由瀏覽全部 10 案」的開關。</div>
       </div>
       <label class="free-browse-switch">
         <input type="checkbox" id="teacherFreeBrowseToggle" />
@@ -292,6 +141,7 @@
       </label>
     </div>
 
+    <!-- 三節課指定案件挑選器 -->
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <div class="segmented" id="teacherLessonTabs">
         <button type="button" class="active" onclick="switchTeacherEditLesson(1)" id="tLessonTab1">第一節課 (0/5)</button>
@@ -304,7 +154,7 @@
     <div class="teacher-case-picker" id="teacherCasePickerGrid"></div>
 
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:12px;">
-      <button type="button" class="btn" onclick="copyTabletSyncLink()">🔗 複製全班平板同步連結</button>
+      <button type="button" class="btn" onclick="copyTabletSyncLink()">🔗 複製全班平板同步連結（含課程與雲端網址）</button>
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn" onclick="resetCourseConfigDefault()">還原預設 3 節課</button>
         <button type="button" class="btn btn-primary" onclick="saveCourseSettings()">💾 儲存課程設定</button>
@@ -316,12 +166,13 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <footer class="site-footer">
-  少年法庭模擬審判工作台｜台灣法治教育思辨教案工具 · 支援 301–312 實名報到、全班投票白板與課堂投影模式
+  長億高中國中部法庭模擬審判工作台｜我們與惡的距離 · 10大經典兩難案件 × 班級專屬即時討論與四象限便利貼大白板
 </footer>
 
 <script src="data.js"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
 <script src="students-auth.js"></script>
+<script src="cloud-sync.js"></script>
 <script src="social-sim.js"></script>
 <script src="app.js"></script>
 </body>
