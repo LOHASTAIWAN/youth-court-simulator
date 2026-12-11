@@ -35,7 +35,7 @@
       <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
         <div>
           <h1 class="neon-brand-title" style="font-size:1.15rem;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
-          <p class="brand-sub-drama" style="font-size:0.78rem;">Threads／LINE 班級專屬輿論現場｜全版模式</p>
+          <p class="brand-sub-drama" style="font-size:0.78rem;">Threads／LINE 班級專屬輿論現場｜全版模式（每人每案限 2 則留言）</p>
         </div>
       </a>
     </div>
@@ -85,8 +85,12 @@ function populateCasePicker() {
     picker.style.display = "none";
     return;
   }
+  const visible = typeof getVisibleCasesForPicker === "function" ? getVisibleCasesForPicker() : CASES_DATA;
+  if (visible.length && !visible.some((c) => c.id === currentTopicKey)) {
+    currentTopicKey = visible[0].id;
+  }
   picker.style.display = "";
-  picker.innerHTML = CASES_DATA.map((c) =>
+  picker.innerHTML = visible.map((c) =>
     `<option value="${c.id}" ${c.id === currentTopicKey ? "selected" : ""}>#${c.seq} 案號 ${c.id}｜${c.title}</option>`
   ).join("");
 }
@@ -128,10 +132,13 @@ function switchSocialCase(id) {
 }
 
 function onStudentAuthChanged() {
+  populateCasePicker();
+  loadCurrentTopic();
   window.fullSocialSim.loadedExistingForKey = "";
   window.fullSocialSim.render();
 }
 function onTeacherClassChanged() {
+  populateCasePicker();
   window.fullSocialSim.loadedExistingForKey = "";
   window.fullSocialSim.render();
 }

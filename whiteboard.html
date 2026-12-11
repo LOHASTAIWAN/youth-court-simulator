@@ -273,7 +273,11 @@ function severityToSentenceIdx(guilty, sev) {
 
 function populateCasePicker() {
   const picker = document.getElementById("wbCasePicker");
-  picker.innerHTML = CASES_DATA.map((c) =>
+  const visible = typeof getVisibleCasesForPicker === "function" ? getVisibleCasesForPicker() : CASES_DATA;
+  if (visible.length && !visible.some((c) => c.id === selectedCaseId)) {
+    selectedCaseId = visible[0].id;
+  }
+  picker.innerHTML = visible.map((c) =>
     `<option value="${c.id}" ${c.id === selectedCaseId ? "selected" : ""}>#${c.seq} 案號 ${c.id}｜${c.title}（${c.age}歲）</option>`
   ).join("");
 }
@@ -666,8 +670,8 @@ function copyWhiteboardDocsText() {
   navigator.clipboard.writeText(txt).then(() => showToast("已複製全班四象限意見彙整文字，可直接貼上 Google Docs！"));
 }
 
-function onStudentAuthChanged() { loadedKeySig = ""; loadMyExistingVote(); renderAll(); }
-function onTeacherClassChanged() { loadedKeySig = ""; loadMyExistingVote(); renderAll(); }
+function onStudentAuthChanged() { populateCasePicker(); loadedKeySig = ""; loadMyExistingVote(); renderAll(); }
+function onTeacherClassChanged() { populateCasePicker(); loadedKeySig = ""; loadMyExistingVote(); renderAll(); }
 
 function initPreferences() {
   const t = localStorage.getItem("youth_court_theme") || "light";

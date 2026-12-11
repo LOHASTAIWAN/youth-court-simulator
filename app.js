@@ -6,7 +6,7 @@
    - 預設新分頁全版啟動：Threads／LINE 班級討論室 ＋ 四象限便利貼大白板（免重登）
    ========================================================================== */
 
-let currentCat = 1;
+let currentCat = 0;
 let currentAgeFilter = "all";
 let searchQuery = "";
 let selectedCaseId = CASES_DATA[0].id;
@@ -80,7 +80,7 @@ function toggleTheme() {
 }
 
 function toggleFontSize() {
-  const isLarge = document.documentElement.getAttribute("data-font") === "large";
+  const isLarge = document.getElementById("fontToggleBtn") && document.documentElement.getAttribute("data-font") === "large";
   if (isLarge) {
     document.documentElement.removeAttribute("data-font");
     localStorage.setItem("youth_court_font", "normal");
@@ -113,14 +113,16 @@ document.addEventListener("keydown", (e) => {
 
 /* ==========================================================================
    三節課指定案件（每節最多 5 案）× 自由瀏覽開關（重整首頁才顯現）
+   預設：第一節課唯一優先案件為「楊承勳命案（0-1）」，其餘案件先隱藏（教師可設定開放）
    ========================================================================== */
-const COURSE_CONFIG_KEY = "youth_court_course_config_v1";
+const COURSE_CONFIG_KEY = "youth_court_course_config_v2";
 const VALID_CASE_IDS = new Set(CASES_DATA.map((c) => c.id));
 const DEFAULT_COURSE_CONFIG = {
+  version: 2,
   lessons: {
-    1: ["1-1", "2-1", "3-1", "4-1"],
-    2: ["5-1", "6-1", "7-3"],
-    3: ["8-1", "9-1", "10-1"]
+    1: ["0-1"],
+    2: [],
+    3: []
   },
   freeBrowseAllowed: false
 };
@@ -130,9 +132,10 @@ function sanitizeCourseConfig(rawCfg) {
   const cleanLessons = {};
   [1, 2, 3].forEach((n) => {
     const arr = Array.isArray(rawCfg.lessons[n]) ? rawCfg.lessons[n].filter((id) => VALID_CASE_IDS.has(id)).slice(0, 5) : [];
-    cleanLessons[n] = arr.length ? arr : [...DEFAULT_COURSE_CONFIG.lessons[n]];
+    cleanLessons[n] = (n === 1 && !arr.length) ? ["0-1"] : arr;
   });
   return {
+    version: 2,
     lessons: cleanLessons,
     freeBrowseAllowed: Boolean(rawCfg.freeBrowseAllowed)
   };
@@ -152,9 +155,12 @@ function loadCourseConfig() {
   try {
     const raw = localStorage.getItem(COURSE_CONFIG_KEY);
     if (raw) {
-      const clean = sanitizeCourseConfig(JSON.parse(raw));
-      localStorage.setItem(COURSE_CONFIG_KEY, JSON.stringify(clean));
-      return clean;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.version >= 2) {
+        const clean = sanitizeCourseConfig(parsed);
+        localStorage.setItem(COURSE_CONFIG_KEY, JSON.stringify(clean));
+        return clean;
+      }
     }
   } catch (_) {}
   return JSON.parse(JSON.stringify(DEFAULT_COURSE_CONFIG));
@@ -177,10 +183,15 @@ function getAllowedCasesPool() {
   if (isFreeBrowseActive()) return CASES_DATA;
   const ids = (courseConfig.lessons && courseConfig.lessons[activeLesson]) || [];
   const pool = CASES_DATA.filter((c) => ids.includes(c.id));
-  return pool.length ? pool : CASES_DATA.slice(0, 4);
+  return pool.length ? pool : [CASES_DATA[0]];
 }
 
 function selectActiveLesson(lessonNum) {
+  const ids = (courseConfig.lessons && courseConfig.lessons[lessonNum]) || [];
+  if (!ids.length && !(typeof isTeacherUser === "function" && isTeacherUser())) {
+    showToast("此節課目前由教師設定暫時隱藏，尚未開放案件！");
+    return;
+  }
   activeLesson = lessonNum;
   studentFreeBrowseOn = false;
   currentAgeFilter = "all";
@@ -208,7 +219,7 @@ function toggleStudentFreeBrowse(checked) {
     loadSavedVerdictIntoDraft();
   }
   renderAllHome();
-  showToast(studentFreeBrowseOn ? "已開啟自由瀏覽：可瀏覽全部 10 大經典案件" : `已切回「第${["","一","二","三"][activeLesson]}節課」指定案件`);
+  showToast(studentFreeBrowseOn ? `已開啟自由瀏覽：可瀏覽全部 ${CASES_DATA.length} 案` : `已切回「第${["","一","二","三"][activeLesson]}節課」指定案件`);
 }
 
 function renderCourseLessonBar() {
@@ -218,48 +229,103 @@ function renderCourseLessonBar() {
   const canSeeFreeSwitch = teacher || pageLoadedFreeBrowseAllowed;
   const lessonNames = { 1: "第一節課", 2: "第二節課", 3: "第三節課" };
 
+  // 學生只看到已有開放案件的節次（預設僅第一節課：楊承勳命案）；其餘節次隱藏直到教師設定開放
+  const visibleLessons = [1, 2, 3].filter((n) => {
+    const cnt = ((courseConfig.lessons && courseConfig.lessons[n]) || []).length;
+    return n === 1 || cnt > 0;
+  });
+
   bar.innerHTML = `
     <div class="course-tabs">
       <span style="font-weight:800;font-size:0.88rem;color:var(--navy);">📚 指定課程：</span>
-      ${[1, 2, 3].map((n) => {
+      ${visibleLessons.map((n) => {
         const cnt = ((courseConfig.lessons && courseConfig.lessons[n]) || []).length;
         const active = !isFreeBrowseActive() && activeLesson === n;
-        return `<button type="button" class="course-tab-btn ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${lessonNames[n]}（${cnt} 案）</button>`;
+        const label = n === 1 && cnt === 1 && courseConfig.lessons[1][0] === "0-1"
+          ? `第一節課：🚨 楊承勳命案（唯一優先）`
+          : `${lessonNames[n]}（${cnt} 案）`;
+        return `<button type="button" class="course-tab-btn ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${label}</button>`;
       }).join("")}
+      <a href="yang-case.html" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 進入《楊承勳命案》專題網頁 →</a>
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
       ${canSeeFreeSwitch ? `
-        <label class="free-browse-switch" title="切換是否自由瀏覽全部 10 大經典案件">
+        <label class="free-browse-switch" title="切換是否自由瀏覽全部 ${CASES_DATA.length} 案">
           <input type="checkbox" ${studentFreeBrowseOn ? "checked" : ""} onchange="toggleStudentFreeBrowse(this.checked)" />
-          <span>🌐 自由瀏覽全部 10 案${studentFreeBrowseOn ? "（開啟中）" : ""}</span>
+          <span>🌐 自由瀏覽全部 ${CASES_DATA.length} 案${studentFreeBrowseOn ? "（開啟中）" : ""}</span>
         </label>
       ` : `
-        <span style="font-size:0.8rem;color:var(--ink-muted);">目前僅開放指定課程（老師開放自由瀏覽後，點左上角圖示回首頁或重整即顯示開關）</span>
+        <span style="font-size:0.8rem;color:var(--ink-muted);">目前僅開放本節指定案件（其他 10 大案件暫時隱藏，老師開放後點左上角回首頁即顯示）</span>
       `}
-      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 修改 3 節課／雲端設定</button>` : ""}
+      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定（開放其他案件／3節課）</button>` : ""}
     </div>
   `;
 }
 
 /* ==========================================================================
-   十大案類篩選、搜尋與左側案卷清單
+   案件分類顯示（預設隱藏未開放案件；僅顯示本節已開放案件或自由瀏覽全部）
    ========================================================================== */
 function renderCategories() {
   const grid = document.getElementById("categoryGrid");
+  const titleEl = document.getElementById("filterSectionTitle");
+  const controlsWrap = document.getElementById("filterControlsWrap");
   const pool = getAllowedCasesPool();
   const freeMode = isFreeBrowseActive();
   const activeCase = CASES_DATA.find((x) => x.id === selectedCaseId);
 
-  grid.innerHTML = CATEGORIES.map((c) => {
+  // 若目前僅開放唯一優先特案（楊承勳命案），隱藏其餘 10 大案並呈現專題導引橫幅
+  if (!freeMode && pool.length === 1 && pool[0].id === "0-1") {
+    if (titleEl) titleEl.textContent = "🚨 第一節課最優先唯一討論案件：楊承勳命案（其他案件暫時隱藏，教師可於設定開放）";
+    if (controlsWrap) controlsWrap.style.display = "none";
+    grid.style.display = "block";
+    grid.innerHTML = `
+      <div style="background:linear-gradient(135deg, var(--crimson-soft) 0%, var(--amber-soft) 100%);border:2px solid var(--crimson-border);border-radius:14px;padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+        <div style="max-width:760px;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+            <span class="badge age-adult">第一節課唯一優先特案</span>
+            <span class="badge badge-brass">刑事二審定讞 12年／11年 · 民事二審判賠 1,782 萬</span>
+            <span class="badge age-minor">Threads 限 2 則留言 · 白板限 1 票</span>
+          </div>
+          <h3 style="font-family:var(--font-serif);font-size:1.22rem;margin-bottom:4px;color:var(--ink);">
+            新北校園割頸案（楊承勳命案）：少年事件處理法、假釋門檻與公平正義之辯
+          </h3>
+          <p style="font-size:0.88rem;color:var(--ink-secondary);line-height:1.65;">
+            完整整理案件始末、社會輿論與網友激辯、受害家屬不滿、《少事法》爭議、量刑過輕 vs 教化機會、民事賠償 1,782 萬合理性、一二審判決主文與假釋 1/3 規定，並整合班級即時 Threads 串文模擬（限 2 則）、四象限白板（限 1 票）與合議庭判決書！
+          </p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <a href="yang-case.html" class="btn btn-danger" style="text-decoration:none;padding:12px 20px;font-size:0.95rem;font-weight:900;">
+            🔥 進入「楊承勳命案」獨立專題網頁 →
+          </a>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (controlsWrap) controlsWrap.style.display = "";
+  grid.style.display = "";
+  if (titleEl) {
+    titleEl.textContent = freeMode
+      ? "開放自由瀏覽：楊承勳命案 ＋ 台灣前十大未成年犯罪類型（點擊切換）"
+      : `第${["","一","二","三"][activeLesson]}節課開放案件分類（共 ${pool.length} 案，其餘未指定案件已隱藏）`;
+  }
+
+  // 只渲染「已開放」的分類，隱藏未開放的案件類別
+  const visibleCats = freeMode
+    ? CATEGORIES
+    : CATEGORIES.filter((c) => pool.some((item) => item.catId === c.id));
+
+  grid.innerHTML = visibleCats.map((c) => {
     const matchInPool = pool.find((item) => item.catId === c.id);
-    const locked = !freeMode && !matchInPool;
-    const active = activeCase && activeCase.catId === c.id && !locked;
+    const active = activeCase && activeCase.catId === c.id;
     const barWidth = Math.min(100, Math.round((c.weight / 24) * 100));
-    const rightText = freeMode ? `#${String(c.id).padStart(2, "0")} · ${c.pct}` : (matchInPool ? `本節 #${matchInPool.seq}` : "本節未開放");
+    const rightText = c.isSpecial ? "最優先特案" : (freeMode ? `#${String(c.id).padStart(2, "0")} · ${c.pct}` : `本節 #${matchInPool.seq}`);
+    const prefix = c.isSpecial ? "🚨 " : `${c.id}. `;
     return `
-      <button class="cat-pill ${active ? "active" : ""} ${locked ? "cat-locked" : ""}" onclick="selectCategory(${c.id})">
+      <button class="cat-pill ${active ? "active" : ""}" onclick="selectCategory(${c.id})">
         <div class="cat-pill-top">
-          <span class="cat-name">${c.id}. ${c.name}</span>
+          <span class="cat-name">${prefix}${c.name}</span>
           <span class="cat-pct">${rightText}</span>
         </div>
         <div class="cat-bar-track">
@@ -272,21 +338,19 @@ function renderCategories() {
 
 function selectCategory(catId) {
   const pool = getAllowedCasesPool();
-  const freeMode = isFreeBrowseActive();
   const match = pool.find((c) => c.catId === catId);
-  if (!freeMode && !match) {
-    showToast(`此案類未排入「第${["","一","二","三"][activeLesson]}節課」指定案件，請切換其他節次或本節開放的類別！`);
+  if (!match) {
+    showToast(`此案類目前尚未開放！`);
     return;
   }
   currentCat = catId;
   currentAgeFilter = "all";
   searchQuery = "";
-  document.getElementById("caseSearchInput").value = "";
+  const searchEl = document.getElementById("caseSearchInput");
+  if (searchEl) searchEl.value = "";
   updateAgeButtons();
-  if (match) {
-    selectedCaseId = match.id;
-    loadSavedVerdictIntoDraft();
-  }
+  selectedCaseId = match.id;
+  loadSavedVerdictIntoDraft();
   renderAllHome();
 }
 
@@ -568,6 +632,16 @@ function renderBench() {
     </div>
   `;
 
+  const dedicatedCtaHtml = c.dedicatedUrl ? `
+    <div style="margin-top:12px;background:var(--crimson-soft);border:1.5px solid var(--crimson-border);border-radius:10px;padding:12px 15px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="font-size:0.88rem;color:var(--ink);">
+        <strong style="color:var(--crimson);">🚨 本案設有獨立深度專題網頁：</strong>
+        完整收錄「案件始末時間軸、社會輿論與網友激辯、家屬不滿、少事法爭議、量刑 vs 教化、1,782萬民事賠償、一二審主文摘要與 1/3 假釋規定」。
+      </div>
+      <a href="${c.dedicatedUrl}" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 開啟《楊承勳命案》專題網頁 →</a>
+    </div>
+  ` : "";
+
   bench.innerHTML = `
     <div class="bench-header">
       <div class="bench-meta-row">
@@ -580,6 +654,7 @@ function renderBench() {
         <span style="font-size:0.8rem;color:var(--ink-muted);font-family:var(--font-mono);">${c.rank}</span>
       </div>
       <h2>${c.title}</h2>
+      ${dedicatedCtaHtml}
       ${lawCardHtml}
     </div>
 
@@ -765,11 +840,11 @@ function renderLaunchHub() {
         <h3>💬 Threads／LINE 5 大角色扮演輿論現場</h3>
         <p>
           針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點。
-          每人每案限發 <strong>1 則</strong>（可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
+          全網即時同步，每人每案限發 <strong>2 則留言</strong>（可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
         </p>
       </div>
       <button type="button" class="btn btn-primary launch-cta-btn" onclick="openFullSocial()">
-        ↗ 新分頁開啟全版 Threads／LINE 討論（免重登）
+        ↗ 新分頁開啟全版 Threads／LINE 討論（限 2 則・免重登）
       </button>
     </div>
 
@@ -781,7 +856,7 @@ function renderLaunchHub() {
         </div>
         <h3>🗳️ 四象限彩色便利貼大白板（有罪／無罪 × 刑期長短）</h3>
         <p>
-          每位同學以專屬顏色便利貼標出「<strong>有罪／無罪</strong>」、「<strong>刑期輕重 1–10 級</strong>」與「<strong>我的理由</strong>」，
+          每人每案限投 <strong>1 票</strong>！以專屬顏色便利貼標出「<strong>有罪／無罪</strong>」、「<strong>刑期輕重 1–10 級</strong>」與「<strong>我的理由</strong>」，
           即時呈現在四象限大白板上（可修改、不可刪除），並支援一鍵匯出 <strong>PDF 與 Google Docs</strong> 全班意見總表！
         </p>
         <div style="margin-top:10px;">
@@ -796,7 +871,7 @@ function renderLaunchHub() {
         </div>
       </div>
       <button type="button" class="btn btn-sage launch-cta-btn" onclick="openFullWhiteboard()">
-        ↗ 新分頁開啟四象限便利貼大白板（免重登）
+        ↗ 新分頁開啟四象限便利貼大白板（限 1 票・免重登）
       </button>
     </div>
   `;
@@ -988,7 +1063,7 @@ function resetCourseConfigDefault() {
   if (toggle) toggle.checked = false;
   if (label) label.textContent = "目前：關閉";
   renderTeacherCoursePicker();
-  showToast("已還原預設三節課（10案），請按「儲存課程設定」生效");
+  showToast("已還原預設（第一節課僅開放楊承勳命案，其餘隱藏），請按「儲存課程設定」生效");
 }
 
 async function saveCourseSettings() {

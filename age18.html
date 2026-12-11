@@ -41,9 +41,10 @@
     <div class="sub-nav-inner">
       <div class="nav-tabs">
         <a class="nav-tab" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab" href="yang-case.html">🚨 楊承勳命案（第一節課優先）</a>
         <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
         <a class="nav-tab active" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
-        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（Threads／LINE 輿論法庭）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
       </div>
       <div id="studentStatusPill"></div>
     </div>
@@ -95,9 +96,8 @@
     <div class="summary-header" style="margin-bottom:16px;padding-bottom:14px;">
       <div>
         <h2>🧭 思辨白板：看完社群輿論與四方立場後，你對「18歲界線」的看法？</h2>
-        <p id="age18PollSub">每位實名報到同學可投一票，觀察全班對本則 18 歲案例的立場分布</p>
+        <p id="age18PollSub">班級專屬即時同步｜每人每則故事限投 1 票（可修改、不可刪除）</p>
       </div>
-      <button class="btn btn-danger btn-sm" onclick="clearA18Votes()">清空本題白板</button>
     </div>
     <div class="verdict-options" id="age18PollButtons"></div>
     <div class="classroom-whiteboard" id="age18PollBoard" style="margin-top:14px;"></div>
@@ -411,44 +411,44 @@ function renderA18Perspectives() {
   }
 }
 
-function castA18Vote(optId) {
-  const st = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-  if (!st) {
-    openStudentGate(true);
-    return;
-  }
-  const list = a18VotesByStory[activeStoryId] || [];
-  const key = `${st.classCode}-${st.seat}-${st.name}`;
-  const idx = list.findIndex((v) => v.key === key);
-  const entry = { key, classCode: st.classCode, seat: st.seat, name: st.name, gender: st.gender, isTeacher: Boolean(st.isTeacher), optId };
-  if (idx >= 0) list[idx] = entry;
-  else list.push(entry);
-  a18VotesByStory[activeStoryId] = list;
-  localStorage.setItem("age18_poll_votes_v1", JSON.stringify(a18VotesByStory));
+async function castA18Vote(optId) {
+  const st = requireVerifiedUser("在 18 歲思辨白板投票");
+  if (!st) return;
+  const optIdx = A18_POLL_OPTIONS.findIndex((o) => o.id === optId);
+  const opt = A18_POLL_OPTIONS[optIdx >= 0 ? optIdx : 0];
+  const classCode = getActiveClassCode();
+  const storyBoardKey = `age18-${activeStoryId}`;
+  const res = await upsertClassVote({
+    classCode,
+    caseId: storyBoardKey,
+    studentId: st.studentId,
+    seat: st.seat,
+    name: st.name,
+    gender: st.gender,
+    isTeacher: Boolean(st.isTeacher),
+    guilty: optIdx <= 1,
+    severity: [9, 6, 3, 5][optIdx >= 0 ? optIdx : 0],
+    sentenceIdx: optIdx >= 0 ? optIdx : 0,
+    reason: opt.label
+  });
   renderA18Poll();
-  showToast(`${st.name} 的立場磁鐵已貼上 18 歲思辨白板！`);
-}
-
-function clearA18Votes() {
-  const list = a18VotesByStory[activeStoryId] || [];
-  if (!list.length) return;
-  if (confirm("確定要清空本則故事的立場白板嗎？")) {
-    a18VotesByStory[activeStoryId] = [];
-    localStorage.setItem("age18_poll_votes_v1", JSON.stringify(a18VotesByStory));
-    renderA18Poll();
-  }
+  const modeTag = res.cloudRes && res.cloudRes.mode === "cloud" ? "（已雲端即時同步）" : "";
+  showToast(`${st.name} 的唯一立場投票已同步至 ${getActiveClassLabel(classCode)} 白板！${modeTag}`);
 }
 
 function renderA18Poll() {
   const s = AGE_STORIES.find((x) => x.id === activeStoryId) || AGE_STORIES[0];
-  document.getElementById("age18PollSub").textContent = `目前白板故事：${s.short}｜${s.title}（實名投票，隨時可改票）`;
-  const list = a18VotesByStory[activeStoryId] || [];
-  const st = typeof getCurrentStudent === "function" ? getCurrentStudent() : null;
-  const myKey = st ? `${st.classCode}-${st.seat}-${st.name}` : "";
-  const myVote = list.find((v) => v.key === myKey);
+  const classCode = getActiveClassCode();
+  const classLabel = getActiveClassLabel(classCode);
+  const storyBoardKey = `age18-${activeStoryId}`;
+  const list = getClassVotes(classCode, storyBoardKey);
+  const st = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const myVote = st ? getStudentVote(classCode, storyBoardKey, st.studentId) : null;
 
-  document.getElementById("age18PollButtons").innerHTML = A18_POLL_OPTIONS.map((o) => `
-    <button class="verdict-btn ${myVote && myVote.optId === o.id ? "chosen" : ""}" onclick="castA18Vote('${o.id}')">
+  document.getElementById("age18PollSub").textContent = `🏫 ${classLabel}｜目前白板故事：${s.short}《${s.title}》（${list.length} 人已投，每人限 1 票，可修改不可刪除）`;
+
+  document.getElementById("age18PollButtons").innerHTML = A18_POLL_OPTIONS.map((o, idx) => `
+    <button class="verdict-btn ${myVote && myVote.sentenceIdx === idx ? "chosen" : ""}" onclick="castA18Vote('${o.id}')">
       <div class="verdict-title">${o.label}</div>
       <div class="verdict-meta"><span>${o.desc}</span></div>
     </button>
@@ -457,7 +457,7 @@ function renderA18Poll() {
   document.getElementById("age18PollBoard").innerHTML = `
     <div class="wb-columns" style="margin-bottom:0;">
       ${A18_POLL_OPTIONS.map((o, i) => {
-        const voters = list.filter((v) => v.optId === o.id);
+        const voters = list.filter((v) => v.sentenceIdx === i);
         const colCls = ["wb-col-heavy", "wb-col-mid", "wb-col-free", "wb-col-light"][i];
         return `
           <div class="wb-col ${colCls}">
@@ -555,6 +555,18 @@ initStudentAuthGate();
 renderStories();
 selectActiveStory("s1");
 renderQuiz();
+startRealtimePolling(
+  () => ({
+    classCode: getActiveClassCode(),
+    caseId: `age18-${activeStoryId}`,
+    topicKey: `age18-${activeStoryId}`
+  }),
+  () => {
+    renderA18Poll();
+    window.age18SocialSim.render();
+  },
+  2500
+);
 </script>
 </body>
 </html>

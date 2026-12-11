@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>楊承勳命案專題思辨｜🌈🚨青少年法治教育與個人與法律界限</title>
+  <meta name="description" content="第一節課最優先專題：新北校園割頸案（楊承勳命案）完整始末、社會輿論與網友激辯、被害人家屬心聲、少年事件處理法爭議、一二審與最高法院判決主文、民事賠償1782萬合理性、1/3假釋規定、本班合議庭判決書及即時 Threads（限2則）與四象限白板（限1票）。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .yang-hero {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--crimson-soft) 72%, var(--surface)) 0%, var(--surface) 58%, color-mix(in srgb, var(--amber-soft) 68%, var(--surface)) 100%);
+      border: 2px solid var(--crimson-border);
+      border-radius: var(--radius-lg);
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .yang-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 4px 12px;
+      border-radius: 99px;
+      background: var(--crimson);
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+    .yang-hero h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.38rem, 2.6vw, 1.9rem);
+      line-height: 1.32;
+      margin-bottom: 10px;
+      color: var(--ink);
+    }
+    .yang-hero-lead {
+      font-size: 0.96rem;
+      line-height: 1.8;
+      color: var(--ink-secondary);
+      margin-bottom: 16px;
+    }
+    .yang-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .yang-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .yang-kpi span {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+    .yang-kpi strong {
+      font-size: 0.95rem;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    /* Timeline */
+    .timeline-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      margin-bottom: 22px;
+    }
+    .timeline-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .tl-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--brass);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .tl-item.tl-crime { border-left-color: var(--crimson); }
+    .tl-item.tl-court { border-left-color: var(--navy); }
+    .tl-item.tl-civil { border-left-color: var(--sage); }
+    .tl-date {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--brass);
+      margin-bottom: 3px;
+    }
+    .tl-item.tl-crime .tl-date { color: var(--crimson); }
+    .tl-item.tl-court .tl-date { color: var(--navy); }
+    .tl-item.tl-civil .tl-date { color: var(--sage); }
+    .tl-title {
+      font-weight: 800;
+      font-size: 0.93rem;
+      margin-bottom: 4px;
+      color: var(--ink);
+    }
+    .tl-desc {
+      font-size: 0.84rem;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+    }
+
+    /* Verdict & Parole Cards */
+    .verdict-compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .court-doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-top: 4px solid var(--navy);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .court-doc-card.doc-second { border-top-color: var(--crimson); }
+    .court-doc-card.doc-civil { border-top-color: var(--sage); }
+    .court-doc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .court-doc-card h3 {
+      font-family: var(--font-serif);
+      font-size: 1.08rem;
+    }
+    .ruling-highlight {
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--ink);
+    }
+    .court-doc-card p {
+      font-size: 0.86rem;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+    }
+
+    /* Parole Visual Section */
+    .parole-panel {
+      background: var(--surface);
+      border: 2px solid var(--amber-border);
+      border-radius: var(--radius-md);
+      padding: 20px 22px;
+      margin-bottom: 22px;
+    }
+    .parole-bars {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .parole-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .parole-track {
+      height: 18px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 8px 0;
+      display: flex;
+    }
+    .parole-fill-minor {
+      width: 33.33%;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+    .parole-fill-adult {
+      width: 50%;
+      background: linear-gradient(90deg, #1e3a8a, #2563eb);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+
+    /* 6-Topic Controversy Tabs */
+    .debate-section {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      margin-bottom: 24px;
+    }
+    .debate-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+    .debate-tab-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--ink);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .debate-tab-btn:hover { border-color: var(--brass); }
+    .debate-tab-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+    .debate-card-body {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .pro-con-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .pro-box, .con-box {
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      line-height: 1.7;
+    }
+    .pro-box { border-top: 4px solid var(--crimson); }
+    .con-box { border-top: 4px solid var(--sage); }
+
+    .ref-links-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem;
+    }
+    .ref-links-bar a {
+      color: var(--navy);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="gate-locked">
+
+<header class="site-header">
+  <div class="header-inner">
+    <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
+      <div class="brand-seal" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v18"/>
+          <path d="M5 7h14"/>
+          <path d="M5 7l-2.5 6a3.5 3.5 0 0 0 5 0L5 7Z"/>
+          <path d="M19 7l-2.5 6a3.5 3.5 0 0 0 5 0L19 7Z"/>
+          <path d="M8 21h8"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="neon-brand-title"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
+        <p class="brand-sub-drama">第一節課最優先專題｜楊承勳命案（新北校園割頸案）深度思辨</p>
+      </div>
+    </a>
+
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openYangFullSocial()" id="yangTopSocialBtn" title="新分頁開啟本班 Threads／LINE 討論（每人限2則，免重登）">↗ Threads 討論 (0)</button>
+      <button class="btn btn-sage" onclick="openYangFullWhiteboard()" id="yangTopWbBtn" title="新分頁開啟四象限便利貼大白板（每人限1票，免重登）">↗ 四象限白板 (0)</button>
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="僅清除個人登入資料（班級座號學號姓名），完整保留已發表的串文與白板投票">🚪 登出清除我的紀錄</button>
+    </div>
+  </div>
+
+  <nav class="sub-nav" aria-label="主題導覽">
+    <div class="sub-nav-inner">
+      <div class="nav-tabs">
+        <a class="nav-tab" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab active" href="yang-case.html">🚨 楊承勳命案（第一節課優先）</a>
+        <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
+        <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
+        <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
+      </div>
+      <div id="studentStatusPill"></div>
+    </div>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- 專題導讀 Hero -->
+  <section class="yang-hero">
+    <div class="yang-kicker">📌 第一節課唯一優先專題・真實社會震撼案例</div>
+    <h2>楊承勳命案（新北校園割頸案）：當 15 歲少年在校園持刀奪命，法律該如何兼顧正義、教化與安全？</h2>
+    <p class="yang-hero-lead">
+      2023 年耶誕節中午，新北市一所國中的教室外走廊發生震驚全台的校園割頸命案，15 歲國三生<strong>楊承勳</strong>僅因提醒隔壁班女同學愛惜班級公物，竟遭對方找來「乾哥」郭姓少年持預藏彈簧刀連刺 10 刀身亡。
+      全案歷經一審、二審至 2026 年 2 月最高法院定讞，以及 2026 年 11 月民事二審改判連帶賠償 1,782 萬餘元，不只讓無數家長與國中生感到震撼，更把台灣<strong>《少年事件處理法》、假釋門檻、校園安全網、民事求償執行與網路肉搜界線</strong>一次推上全民思辨的焦點。
+    </p>
+
+    <div class="yang-kpi-grid">
+      <div class="yang-kpi">
+        <span>刑事一審（新北地院 113少重訴1）</span>
+        <strong>郭生 9 年 · 林生 8 年</strong>
+      </div>
+      <div class="yang-kpi">
+        <span>刑事二審＆最高法院定讞（2026/02）</span>
+        <strong>郭生 12 年 · 林生 11 年（定讞）</strong>
+      </div>
+      <div class="yang-kpi">
+        <span>民事賠償（2026/11 高院二審）</span>
+        <strong>連帶賠償 1,782 萬餘元（一審 938 萬）</strong>
+      </div>
+      <div class="yang-kpi">
+        <span>假釋門檻（《少事法》第81條）</span>
+        <strong>服刑逾 1/3 即可申請（最快約 4 年）</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. 簡明扼要案件始末時間軸 -->
+  <section class="timeline-box">
+    <div class="section-label">一、案件始末時間軸（客觀中立事實報導）</div>
+    <h3 style="font-family:var(--font-serif);font-size:1.25rem;margin-bottom:4px;">從一次教室門口的提醒，到三審定讞與民事二審</h3>
+    <p style="font-size:0.88rem;color:var(--ink-secondary);">
+      以下依據司法院新聞稿、法院判決摘要與公開新聞紀錄，以中立角度整理事件關鍵節點，幫助同學在展開思辨前先掌握完整事實。
+    </p>
+
+    <div class="timeline-list">
+      <div class="tl-item tl-crime">
+        <div class="tl-date">2023 / 12 / 25（中午）</div>
+        <div class="tl-title">教室口角演變持刀刺殺</div>
+        <div class="tl-desc">林姓國三女學生到楊承勳班上找同學聊天，離去時用力甩門，楊生出言提醒愛惜公物。林女心生不滿找「乾哥」郭姓少年助陣，雙方衝突中郭生掏出預藏彈簧刀，朝楊生頸部與胸部連刺 10 刀致大量失血。</div>
+      </div>
+      <div class="tl-item tl-crime">
+        <div class="tl-date">2023 / 12 / 26（晚間）</div>
+        <div class="tl-title">緊急裝葉克膜搶救仍宣告不治</div>
+        <div class="tl-desc">消防救護員到場時楊生已無呼吸心跳，送往亞東醫院緊急輸血與裝設葉克膜搶救約 34 小時，仍於隔日晚間宣告不治。涉案郭生前曾有傷害前科、甫離開少年觀護所不久。</div>
+      </div>
+      <div class="tl-item tl-court">
+        <div class="tl-date">2024 / 03 / 21 → 05 / 09</div>
+        <div class="tl-title">裁定移送檢方・殺人罪起訴</div>
+        <div class="tl-desc">因涉犯最輕本刑 5 年以上重罪，新北地院少年法庭依《少事法》第 27 條裁定將兩人移送新北地檢署偵查。檢方於 4 月聲請羈押禁見獲准，5 月 9 日正式依《刑法》殺人罪提起公訴。</div>
+      </div>
+      <div class="tl-item tl-court">
+        <div class="tl-date">2024 / 09 / 30</div>
+        <div class="tl-title">刑事一審宣判：9 年與 8 年</div>
+        <div class="tl-desc">臺灣新北地方法院（113 年度少重訴字第 1 號）依共同殺人罪並適用《刑法》第 18 條第 2 項未成年減刑，判處郭生有期徒刑 9 年、林生 8 年。新北地檢署認量刑過輕提起上訴。</div>
+      </div>
+      <div class="tl-item tl-court">
+        <div class="tl-date">2025 / 12 / 23 → 2026 / 02 / 12</div>
+        <div class="tl-title">二審加重改判 12 年／11 年・最高法院定讞</div>
+        <div class="tl-desc">臺灣高等法院認為一審未充分審酌醫療審前調查報告與再犯風險，撤銷改判郭生 12 年、林生 11 年。2026 年 2 月 12 日最高法院駁回上訴，全案刑事部分確定。</div>
+      </div>
+      <div class="tl-item tl-civil">
+        <div class="tl-date">2026 / 08 / 06 → 11 / 25</div>
+        <div class="tl-title">公開被害人姓名設獎學金・民事二審判賠 1,782 萬</div>
+        <div class="tl-desc">新北市教育局基於公益公開被害學生姓名，楊父從社會善款撥出 500 萬元設立獎助學金並捐設校園緊急求救鈴。民事求償部分，一審判賠 938 萬餘元，2026 年 11 月 25 日高院二審改判雙方家庭連帶賠償 1,782 萬餘元（仍可上訴）。</div>
+      </div>
+    </div>
+
+    <div class="ref-links-bar">
+      <span>📎 官方與公開資料來源：</span>
+      <a href="https://www.judicial.gov.tw/tw/cp-1888-1173109-7e72a-1.html" target="_blank" rel="noopener">司法院新聞稿（臺灣新北地方法院 113 年度少重訴字第 1 號）</a>
+      <span>｜</span>
+      <a href="https://zh.wikipedia.org/zh-tw/%E6%A5%8A%E6%89%BF%E5%8B%B3%E5%91%BD%E6%A1%88" target="_blank" rel="noopener">維基百科：楊承勳命案完整紀錄</a>
+    </div>
+  </section>
+
+  <!-- 2. 法院判決書一審、二審主文摘要 & 民事判決 -->
+  <section style="margin-bottom:8px;">
+    <div class="section-label">二、法院判決書主文與理由摘要（刑事一審 × 刑事二審＆定讞 × 民事一二審）</div>
+  </section>
+  <section class="verdict-compare-grid">
+    <article class="court-doc-card">
+      <div class="court-doc-head">
+        <h3>⚖️ 刑事一審摘要</h3>
+        <span class="badge age-minor">新北地院 113少重訴1</span>
+      </div>
+      <div class="ruling-highlight">主文：被告少年 A 男（郭生）處有期徒刑 9 年；被告少女 B 女（林生）處有期徒刑 8 年。</div>
+      <p>
+        <strong>適用法條與理由：</strong>二人共同犯《刑法》第 271 條殺人罪，因行為時均為 14 歲以上未滿 18 歲，依《刑法》第 18 條第 2 項減輕其刑，且依第 63 條不得判處死刑或無期徒刑。
+        合議庭認為二人在校園行兇嚴重危害安全並造成被害雙親永遠無法抹滅的傷痛；但考量其家庭狀況、在少觀所歷經多次諮商晤談後「已漸能覺察反省」，參考量刑系統後認為須透過較長期機構矯正教育導正偏差觀念。全案依《少事法》第 73 條採不公開審理。
+      </p>
+    </article>
+
+    <article class="court-doc-card doc-second">
+      <div class="court-doc-head">
+        <h3>⚖️ 刑事二審 ＆ 最高法院定讞</h3>
+        <span class="badge age-adult">高院改判・2026/02 定讞</span>
+      </div>
+      <div class="ruling-highlight">主文：撤銷原判決量刑，改判郭姓少年有期徒刑 12 年、林姓少女有期徒刑 11 年。（2026/02/12 最高法院駁回上訴定讞）</div>
+      <p>
+        <strong>撤銷加重理由：</strong>臺灣高等法院合議庭指出，一審量刑時未充分審酌囑託醫療機構所做的「審前調查報告」中之個別評估結果、再犯風險及具體處遇建議，因此認檢察官上訴有理、撤銷加重各增刑 3 年。
+        然而，二審同時說明少年刑事司法仍以「促進少年健全自我成長與重返社會之可能」為核心制度目的，故未能如被害家屬預期判至 30 年。
+      </p>
+    </article>
+
+    <article class="court-doc-card doc-civil">
+      <div class="court-doc-head">
+        <h3>💰 民事損害賠償（一審 → 二審）</h3>
+        <span class="badge badge-brass">民法第184・185・187條</span>
+      </div>
+      <div class="ruling-highlight">求償 2,177 萬餘元 → 新北地院一審判賠 938 萬餘元 → 2026/11/25 高院二審加碼 844 萬，改判連帶賠償 1,782 萬餘元（可上訴）。</div>
+      <p>
+        <strong>連帶責任與爭點：</strong>被害人父母與姊姊對郭生、林生及雙方父母（法定代理人）共 5 人求償扶養費與精神慰撫金。二審期間，被告律師曾聲請調查楊家財產並質疑楊家捐出 500 萬善款設獎學金一事引發社會軒然大波；高院判決明確指出：<strong>社會善款與設立獎助學金是為助學公益，絕不會減輕加害人依法應負的損害賠償責任</strong>。
+      </p>
+    </article>
+  </section>
+
+  <!-- 3. 假釋規定視覺化對照 -->
+  <section class="parole-panel">
+    <div class="section-label">三、最受爭議的關鍵條文：少年假釋規定 vs 成年假釋規定</div>
+    <h3 style="font-family:var(--font-serif);font-size:1.22rem;margin-bottom:6px;">為什麼判刑 12 年，社會輿論會說「最快關 4 年就能申請假釋」？</h3>
+    <p style="font-size:0.88rem;color:var(--ink-secondary);line-height:1.72;">
+      依據台灣現行<strong>《少年事件處理法》第 81 條</strong>，少年受刑人有悛悔實據者，有期徒刑只要執行<strong>逾 1/3</strong> 即可報請假釋（無期徒刑逾 7 年）；相較之下，一般成年受刑人依<strong>《刑法》第 77 條</strong>須執行<strong>逾 1/2</strong>（無期徒刑須逾 25 年）。此外，依《刑法》第 37 條之 2 及相關規定，審判前在少年觀護所或看守所遭<strong>收容／羈押的天數可以折抵刑期</strong>！
+    </p>
+
+    <div class="parole-bars">
+      <div class="parole-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="color:var(--crimson);">🔴 少年受刑人（《少事法》第 81 條）</strong>
+          <span class="badge age-adult">服刑逾 1/3 可申請</span>
+        </div>
+        <div class="parole-track">
+          <div class="parole-fill-minor">1/3（可申請）</div>
+        </div>
+        <ul style="font-size:0.84rem;color:var(--ink-secondary);line-height:1.7;padding-left:18px;">
+          <li><strong>郭生判 12 年</strong> × 1/3 ＝ <strong>滿 4 年</strong>即達假釋申請門檻</li>
+          <li><strong>林生判 11 年</strong> × 1/3 ＝ <strong>約 3 年 8 個月</strong>即達門檻</li>
+          <li>兩人自 2023年底／2024年初即陸續收容羈押，羈押日數可折抵刑期，因此外界推算定讞後最快再過 2–3 年左右即可能面臨假釋審查。</li>
+        </ul>
+      </div>
+
+      <div class="parole-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="color:var(--navy);">🔵 一般成年受刑人（《刑法》第 77 條）</strong>
+          <span class="badge age-minor">服刑逾 1/2 可申請</span>
+        </div>
+        <div class="parole-track">
+          <div class="parole-fill-adult">1/2（始得申請）</div>
+        </div>
+        <ul style="font-size:0.84rem;color:var(--ink-secondary);line-height:1.7;padding-left:18px;">
+          <li>若同樣判 12 年，成年人至少須服刑<strong>滿 6 年</strong>才能申請假釋。</li>
+          <li>且若滿 18 歲犯校園殺人案，並無《刑法》第 63 條與第 18 條減刑，量刑可能達 15 年以上、無期徒刑（須關滿 25 年）甚至死刑。</li>
+          <li><strong>客觀補充：</strong>達申請門檻「不等於」自動獲准假釋，仍須經矯正機關評估悛悔實據、再犯風險與矯正表現。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 六大核心思辨爭議面板 -->
+  <section class="debate-section">
+    <div class="section-label">四、六大核心法治與社會爭議（點擊頁籤深入拆解）</div>
+    <h3 style="font-family:var(--font-serif);font-size:1.25rem;">從網友激辯到制度修法：這個案件為什麼撕裂了整個社會？</h3>
+    <div class="debate-tabs" id="debateTabs"></div>
+    <div class="debate-card-body" id="debateBody"></div>
+  </section>
+
+  <!-- 5. 模擬審判四方客觀立場 -->
+  <section class="court-bench" style="margin-bottom:24px;">
+    <div class="hearing-header" style="margin-top:0;">
+      <div>
+        <div class="section-label">五、回到模擬審判現場：跳脫情緒，檢視四方客觀立場</div>
+        <h3 style="font-size:1.18rem;">情・理・矯・法四方陳述</h3>
+      </div>
+      <div class="segmented">
+        <button class="active" id="yangHearGrid" onclick="setYangHearMode('grid')">四方全覽</button>
+        <button id="yangHearFocus" onclick="setYangHearMode('focus')">開庭焦點模式</button>
+      </div>
+    </div>
+    <div id="yangPerspectivesArea"></div>
+  </section>
+
+  <!-- 6. 本班合議庭判決書模擬器（單一簡化合議庭，專為楊承勳命案設計） -->
+  <section class="court-bench" style="margin-bottom:24px;" id="yangJudgeSection"></section>
+
+  <!-- 7. 四象限便利貼大白板即時預覽與新分頁全版啟動區 -->
+  <section class="launch-hub-grid" id="yangWhiteboardLaunch" style="grid-template-columns:1fr;margin-bottom:24px;"></section>
+
+  <!-- 8. Threads / LINE 5 大角色扮演即時討論區（每人限 2 則，可修改不可刪除） -->
+  <section id="yangSocialSimMount" style="margin-bottom:28px;" aria-label="楊承勳命案 Threads／LINE 班級即時討論室"></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer class="site-footer">
+  🌈🚨青少年法治教育與個人與法律界限｜楊承勳命案專題思辨 · 本班專屬即時 Threads（每人限 2 則）× 四象限白板（每人限 1 票）
+</footer>
+
+<script src="data.js"></script>
+<script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
+<script src="students-auth.js"></script>
+<script src="sync-config.js"></script>
+<script src="cloud-sync.js"></script>
+<script src="social-sim.js"></script>
+<script>
+const YANG_CASE_ID = "0-1";
+const YANG_CASE = CASES_DATA.find((c) => c.id === YANG_CASE_ID) || CASES_DATA[0];
+
+const YANG_DEBATES = [
+  {
+    id: "public",
+    tab: "① 社會輿論與網友激辯",
+    title: "社群炸鍋：網路肉搜的正義感 vs 《兒少權法》的罰鍰紅線",
+    summary: "案發後社群平台（Threads、Dcard、PTT、LINE 群組）出現大量憤怒聲浪，更有網友肉搜並轉傳涉案少年的照片、姓名與個資，引發「民眾知的權利與自保」和「兒少隱私保護法規」的正面衝撞。",
+    proTitle: "🔴 憤怒輿論與網路肉搜方主張",
+    proText: "許多網友與家長認為：兇嫌行兇手段兇殘、甚至案發前曾進出少觀所並炫耀幫派背景，大眾若不知道加害者長相與去向，數年後假釋出獄回到社區怎麼防範？也有人批評法規保護加害少年，卻讓一般守法學生承擔校園風險。",
+    conTitle: "🟢 司法機關與兒少保護方提醒",
+    conText: "衛福部與新北地院嚴正警告：散布涉案少年照片或足資識別身分的資訊，違反《兒少權法》第 69 條（可處 3 萬至 15 萬元罰鍰）及《少事法》第 83 條。網路私刑肉搜不僅常誤傷無辜同學或家屬，更可能阻斷少年接受矯正的可能，甚至讓社會陷入以暴制暴的循環。"
+  },
+  {
+    id: "victim",
+    tab: "② 受害人家屬的不滿與控訴",
+    title: "「誰來修復我們破碎的家？」——楊承勳雙親的 18 點痛心聲明",
+    summary: "2026 年 2 月刑事定讞隔日，楊承勳父母召開記者會發表長文聲明，痛批現行少年司法制度在多個層面讓被害家屬感到「二度傷害」與極度無力。",
+    proTitle: "🔴 家屬控訴的四大制度痛點",
+    proText: "1. <strong>刑度與假釋過輕：</strong>原本期待重判 30 年，最後僅判 12 年／11 年，且少年 1/3 即可申請假釋，擔憂淪為黑道吸收未成年人犯案的誘因。<br/>2. <strong>排除國民法官：</strong>一般重大殺人案由國民法官參與，少年殺人案卻排除國民參與且不公開。<br/>3. <strong>拒絕非自願修復式司法：</strong>家屬強調已明確拒絕修復，質疑審理過程中部分法官言詞未充分顧及家屬傷痛與秘密證人安全。<br/>4. <strong>資訊不對等與安全恐懼：</strong>擔憂民事文書未徹底遮蔽住址資訊，且無法參與後續假釋審查。",
+    conTitle: "🟢 法院與實務界的制度回應",
+    conText: "高等法院與司法界回應：法官均係依現行《刑法》第 63 條、第 18 條及《少事法》之法定框架審理量刑，二審也已撤銷一審並加重刑期。同時，此案確實促使立法院、法務部與民間團體開始嚴肅討論「強化被害人程序知情權、秘密證人保護、及重大案件假釋通知被害人」等改革方向。"
+  },
+  {
+    id: "law",
+    tab: "③ 《少年事件處理法》爭議",
+    title: "保護傘還是破口？《少年事件處理法》四大修法焦點",
+    summary: "《少年事件處理法》的核心立法精神是「以保護教養取代純粹懲罰」，讓心智未熟的青少年有機會改過自新；但面對預謀攜械、連刺 10 刀致死的極端重罪時，這套制度該如何調整？",
+    proTitle: "🔴 主張嚴格檢討修法的觀點",
+    proText: "・<strong>重大暴力犯罪例外條款：</strong>主張針對犯「殺人等最重本刑死刑或無期徒刑」之 15 歲以上少年，檢討提高假釋門檻（如由 1/3 提高至 1/2）或檢討刑法第 18 條減刑幅度。<br/>・<strong>前科塗銷限制：</strong>依《少事法》第 83 條之 1，少年執行完畢 3 年後紀錄塗銷視為未曾受宣告，社會擔憂極端暴力案件若完全塗銷，未來無法預防再犯。<br/>・<strong>防止幫派利用：</strong>避免黑道刻意指使未滿 18 歲成員頂罪或行兇。",
+    conTitle: "🟢 主張審慎守護少事法精神的觀點",
+    conText: "・<strong>國際公約與腦科學：</strong>聯合國《兒童權利公約》（CRC）明確禁止對未滿 18 歲者判處死刑或無假釋可能的無期徒刑；青少年前額葉衝動控制確實尚未完全成熟。<br/>・<strong>聚焦安全網而非全面嚴刑化：</strong>九成以上少年觸法屬輕微偏差行為，不應因極端個案而把所有少年都視為成人重刑化，真正的關鍵是修補「離開少觀所 → 返校輔導與家庭介入」的斷鏈。"
+  },
+  {
+    id: "punish-vs-rehab",
+    tab: "④ 量刑過輕 vs 給予教化機會",
+    title: "司法最難的兩難：嚴懲防衛 vs 教化更生",
+    summary: "12 年與 11 年究竟是「判太輕」，還是「已符合少年司法的長期矯正上限」？當同學坐上法官席時，你會把天平傾向哪一邊？",
+    proTitle: "🔴 嚴懲防衛派（重視應報正義與嚇阻）",
+    proText: "・生命無法重來，15 歲國中生已清楚知道拿彈簧刀刺頸部會致人於死。<br/>・若量刑過輕且 4 年左右就能申請假釋，無法撫慰被害家庭，也無法對校園內其他霸凌者或攜帶刀械者產生足夠嚇阻力。<br/>・在談「給加害人機會」之前，國家必須先保障守法同學安全上學的基本生命權。",
+    conTitle: "🟢 修復教化派（重視預防再犯與矯正）",
+    conText: "・15 歲少年未來還有 60 年人生，若直接關押數十年卻沒有心理治療、教育與職業訓練，出獄後只會徹底邊緣化並成為更高風險的累犯。<br/>・廢死聯盟與部分心理學者指出「重刑化無助根治校園暴力」，唯有透過長期機構專業處遇、導正暴力認知並重建社會支持，才能真正降低未來再犯率。"
+  },
+  {
+    id: "civil",
+    tab: "⑤ 民事賠償 1,782 萬的合理性",
+    title: "判賠 1,782 萬卻只拿到一張「債權憑證」？民事賠償的理想與現實",
+    summary: "刑事負責「關多久」，民事則負責「賠多少」。本案民事由一審 938 萬提高到二審 1,782 萬，卻暴露出台灣侵權賠償制度最殘酷的執行難題。",
+    proTitle: "🔴 合理性與法律依據（民法第187條）",
+    proText: "・<strong>為何父母要連帶賠？</strong>依《民法》第 187 條，限制行為能力人不法侵害他人權利時，由行為人與其「法定代理人（父母）」負連帶損害賠償責任，除非父母能證明監督並未疏懈。<br/>・<strong>金額怎麼算？</strong>包含喪葬費、被害人未來對父母的法定扶養費，以及雙親失去愛子的精神慰撫金。<br/>・<strong>善款不抵充賠償：</strong>二審明確宣告社會捐款與楊父捐出 500 萬設獎學金，都不能拿來替加害人打折。",
+    conTitle: "🟢 現實執行困境：看得到卻拿不到",
+    conText: "・被害家屬沉痛指出，一審後對方家庭僅支付約 20 萬元，其餘聲稱名下無財產、無力償還，家屬最後往往只換得一紙「債權憑證」，陷入「賠百年也賠不完」的無奈。<br/>・<strong>制度思考題：</strong>當加害人「脫產或確實無資力」時，國家是否應強化《犯罪被害人權益保障法》的補償機制與代位求償，而不是讓被害家屬獨自打官司追債？"
+  },
+  {
+    id: "school",
+    tab: "⑥ 校園安全與後續省思",
+    title: "從悲劇出發：校園安全檢查、緊急求救鈴與 500 萬獎助學金",
+    summary: "悲劇發生後，除了檢討司法判決，校園第一線的師長、輔導機制與每位國中生又能做出什麼改變？",
+    proTitle: "🔴 校園安全機制與輔導銜接檢討",
+    proText: "・<strong>違禁品檢查兩難：</strong>教育部修訂正向管教與安全檢查注意事項，界定「特定學生」與「緊急會商」可啟動書包安檢；但第一線教師仍擔心在「學生隱私權」與「即時阻絕刀械」之間動輒得咎。<br/>・<strong>跨機關通報斷鏈：</strong>曾離開少年觀護所的高關懷學生返校時，司法、社政、警政與學校輔導室必須建立無縫交接與實質人力支持。",
+    conTitle: "🟢 把傷痛化為守護校園的力量",
+    conText: "・2026 年 8 月新北市教育局基於公益公開楊承勳姓名，將事件納入校園安全教材。<br/>・楊父在極度悲痛中仍將社會善款提撥 500 萬元成立清寒優秀學生獎助學金、捐助 50 萬元增設校園緊急求救鈴，新北市政府也跟進投入 650 萬元建置求救鈴與反霸凌教室，盼望不再有下一個家庭心碎。"
+  }
+];
+
+const YANG_VERDICT_OPTIONS = [
+  {
+    code: "A",
+    title: "維持現行《少事法》體制：12年／11年，強化機構心理矯正與返校追蹤",
+    law: "少事法第27・81條／刑法第18條",
+    text: "維持二審定讞刑度（12年／11年），強化少年矯正學校心理治療、情緒控管與出獄前再犯評估",
+    score: 32,
+    camp: "restorative",
+    tag: "修復矯正導向｜32 分"
+  },
+  {
+    code: "B",
+    title: "維持 12年／11年刑度，但修法提高重罪假釋門檻（1/3 → 1/2）",
+    law: "建議修正少事法第81條",
+    text: "維持有期徒刑 12 年／11 年，但建議修法針對少年殺人重罪改採「服刑逾 1/2 始得申請假釋」且須通知被害家屬",
+    score: 56,
+    camp: "balanced",
+    tag: "情理法折衷｜56 分"
+  },
+  {
+    code: "C",
+    title: "主張加重有期徒刑至 15–20 年，並引入專家與被害人量刑參與",
+    law: "建議檢討刑法第18條減刑幅度",
+    text: "主張對預謀攜械殺人少年犯提高量刑至 15–20 年，並保障被害人完整卷宗知情權與假釋陳述權",
+    score: 76,
+    camp: "punitive",
+    tag: "重懲兼顧程序｜76 分"
+  },
+  {
+    code: "D",
+    title: "主張比照成年重罪審理（適用國民法官、25–30年或無期徒刑）",
+    law: "建議修正刑法第63條／國民法官法",
+    text: "主張對 15 歲以上犯極端校園殺人罪者排除少年輕判與塗銷前科保護，納入國民法官審理並從重量刑至 25–30 年",
+    score: 94,
+    camp: "punitive",
+    tag: "高度嚴懲防衛｜94 分"
+  }
+];
+
+const YANG_CONDITIONS = [
+  "修法提高少年重大暴力犯罪假釋門檻（1/3 → 1/2）",
+  "強化國家代位補償，解決民事 1,782 萬「債權憑證」困境",
+  "建立「離開少觀所 → 返校」強制社工與輔導銜接機制",
+  "賦予學校明確合法的違禁品與刀械安全檢查權限",
+  "重大殺人案不適用 3 年前科塗銷，強化再犯追蹤",
+  "保障被害家屬對假釋審查的知情權與陳述意見權",
+  "落實校園緊急求救鈴與同儕反霸凌通報機制"
+];
+
+let activeDebateId = "public";
+let yangHearMode = "grid";
+let yangSpeakerIdx = 0;
+let yangVerdictIdx = -1;
+let yangConditions = new Set();
+let yangDraftReason = "";
+
+function escapeHtml(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2700);
+}
+
+function renderDebates() {
+  const tabsEl = document.getElementById("debateTabs");
+  const bodyEl = document.getElementById("debateBody");
+  const cur = YANG_DEBATES.find((d) => d.id === activeDebateId) || YANG_DEBATES[0];
+
+  tabsEl.innerHTML = YANG_DEBATES.map((d) => `
+    <button type="button" class="debate-tab-btn ${d.id === cur.id ? "active" : ""}" onclick="selectDebate('${d.id}')">
+      ${d.tab}
+    </button>
+  `).join("");
+
+  bodyEl.innerHTML = `
+    <h4 style="font-family:var(--font-serif);font-size:1.12rem;margin-bottom:6px;color:var(--ink);">${cur.title}</h4>
+    <p style="font-size:0.9rem;color:var(--ink-secondary);line-height:1.72;">${cur.summary}</p>
+    <div class="pro-con-grid">
+      <div class="pro-box">
+        <div style="font-weight:800;margin-bottom:6px;color:var(--crimson);">${cur.proTitle}</div>
+        <div>${cur.proText}</div>
+      </div>
+      <div class="con-box">
+        <div style="font-weight:800;margin-bottom:6px;color:var(--sage);">${cur.conTitle}</div>
+        <div>${cur.conText}</div>
+      </div>
+    </div>
+  `;
+}
+
+function selectDebate(id) {
+  activeDebateId = id;
+  renderDebates();
+}
+
+function setYangHearMode(mode) {
+  yangHearMode = mode;
+  document.getElementById("yangHearGrid").classList.toggle("active", mode === "grid");
+  document.getElementById("yangHearFocus").classList.toggle("active", mode === "focus");
+  renderYangPerspectives();
+}
+
+function setYangSpeaker(idx) {
+  yangSpeakerIdx = idx;
+  renderYangPerspectives();
+}
+
+function renderYangPerspectives() {
+  const area = document.getElementById("yangPerspectivesArea");
+  const roles = [
+    { css: "role-youth", title: "被告少年與辯護輔佐人", pillar: "情｜未成年心智與矯正可能", text: YANG_CASE.youth },
+    { css: "role-victim", title: "被害人楊承勳家屬", pillar: "理｜摯愛殞落與公道訴求", text: YANG_CASE.victim },
+    { css: "role-officer", title: "少年調查官與輔導專家", pillar: "矯｜社會安全網與校園預防", text: YANG_CASE.officer },
+    { css: "role-prosecutor", title: "檢察官與法制修法觀點", pillar: "法｜刑度紅線與制度改革", text: YANG_CASE.prosecutor }
+  ];
+
+  if (yangHearMode === "focus") {
+    const r = roles[yangSpeakerIdx];
+    area.innerHTML = `
+      <div class="role-tabs">
+        ${roles.map((role, i) => `
+          <button class="btn btn-sm ${yangSpeakerIdx === i ? "btn-primary" : ""}" onclick="setYangSpeaker(${i})">${i + 1}. ${role.title}</button>
+        `).join("")}
+      </div>
+      <div class="perspectives-grid focus-mode" style="margin-bottom:0;">
+        <div class="role-card ${r.css}">
+          <div class="role-card-head">
+            <h4>${r.title}</h4>
+            <span class="role-pillar">${r.pillar}</span>
+          </div>
+          <p>${r.text}</p>
+        </div>
+      </div>
+    `;
+  } else {
+    area.innerHTML = `
+      <div class="perspectives-grid" style="margin-bottom:0;">
+        ${roles.map((r) => `
+          <div class="role-card ${r.css}">
+            <div class="role-card-head">
+              <h4>${r.title}</h4>
+              <span class="role-pillar">${r.pillar}</span>
+            </div>
+            <p>${r.text}</p>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+}
+
+/* ==========================================================================
+   本班單一合議庭判決書模擬器（即時同步至雲端資料庫，與首頁 0-1 共用）
+   ========================================================================== */
+function loadSavedYangVerdict() {
+  const saved = getClassVerdict(getActiveClassCode(), YANG_CASE_ID);
+  if (saved && saved.isYangDedicated) {
+    yangVerdictIdx = Number.isInteger(saved.verdictIdx) ? saved.verdictIdx : -1;
+    yangConditions = new Set(Array.isArray(saved.conditions) ? saved.conditions : []);
+    yangDraftReason = saved.reason || "";
+  } else {
+    yangVerdictIdx = -1;
+    yangConditions = new Set();
+    yangDraftReason = "";
+  }
+}
+
+function chooseYangVerdict(idx) {
+  yangVerdictIdx = idx;
+  renderYangJudgePanel();
+}
+
+function toggleYangCondition(idx) {
+  const cond = YANG_CONDITIONS[idx];
+  if (yangConditions.has(cond)) yangConditions.delete(cond);
+  else yangConditions.add(cond);
+  renderYangJudgePanel();
+}
+
+function renderYangJudgePanel() {
+  const sec = document.getElementById("yangJudgeSection");
+  const classCode = getActiveClassCode();
+  const classLabel = getActiveClassLabel(classCode);
+  const saved = getClassVerdict(classCode, YANG_CASE_ID);
+
+  const scoreText = yangVerdictIdx >= 0
+    ? `合議庭傾向指數：${YANG_VERDICT_OPTIONS[yangVerdictIdx].score} 分（${YANG_VERDICT_OPTIONS[yangVerdictIdx].tag}）`
+    : "請點選下方合議庭裁判與制度立場";
+
+  sec.innerHTML = `
+    <div class="section-label">六、本班模擬合議庭判決書（單一簡化合議庭・即時存檔）</div>
+    <div class="judge-panel" style="margin-top:8px;">
+      <div class="judge-top-row">
+        <h3>🏛️ ${escapeHtml(classLabel)} 模擬合議庭：楊承勳命案裁判與修法判決書</h3>
+        <span class="live-score-badge">${scoreText}</span>
+      </div>
+
+      <div class="verdict-options">
+        ${YANG_VERDICT_OPTIONS.map((v, idx) => `
+          <button type="button" class="verdict-btn ${yangVerdictIdx === idx ? "chosen" : ""}" onclick="chooseYangVerdict(${idx})">
+            <div class="verdict-btn-top"><span class="verdict-title">${v.code}. ${v.title}</span></div>
+            <div class="verdict-meta">
+              <span>${v.law}</span>
+              <span><span class="camp-dot dot-${v.camp}"></span>${v.tag}</span>
+            </div>
+          </button>
+        `).join("")}
+      </div>
+
+      <div class="conditions-header">
+        <span>附帶制度改革與修復建議條件（可複選）：</span>
+      </div>
+      <div class="conditions-wrap">
+        ${YANG_CONDITIONS.map((cond, idx) => `
+          <span class="cond-chip ${yangConditions.has(cond) ? "active" : ""}" onclick="toggleYangCondition(${idx})">
+            ${yangConditions.has(cond) ? "✓" : "+"} ${cond}
+          </span>
+        `).join("")}
+      </div>
+
+      <textarea id="yangReasonInput" placeholder="請輸入本班合議庭共同判決理由（例如：為何這樣拿捏量刑、假釋門檻、民事賠償與校園安全？）..." oninput="yangDraftReason = this.value">${escapeHtml(yangDraftReason)}</textarea>
+
+      <div class="judge-actions">
+        <button type="button" class="btn btn-sage" onclick="saveYangCourtVerdict()">💾 儲存本班合議庭判決書（雲端同步）</button>
+        <button type="button" class="btn btn-primary" onclick="previewYangDecree()">📜 預覽正式判決書</button>
+        <button type="button" class="btn" onclick="copyYangDecree()">📋 複製判決書</button>
+      </div>
+
+      ${saved ? `
+        <div style="margin-top:10px;font-size:0.8rem;color:var(--sage);font-weight:700;">
+          ✅ 最新已存檔紀錄：由 ${escapeHtml(saved.updatedBy || "")} 於 ${escapeHtml(saved.timeStr || "")} 更新（主文：${escapeHtml(saved.verdictText || "")}）
+        </div>
+      ` : ""}
+
+      <div class="decree-preview" id="yangDecreePreview">
+        <div class="decree-header">
+          <h4>模擬少年刑事法庭判決暨制度建議書</h4>
+          <div class="decree-sub" id="yangDecreeSub"></div>
+        </div>
+        <div class="decree-body" id="yangDecreeBody"></div>
+        <div class="decree-seal">長億國中<br/>模擬合議庭</div>
+      </div>
+    </div>
+  `;
+}
+
+function buildYangDecreeText() {
+  const verdict = yangVerdictIdx >= 0 ? YANG_VERDICT_OPTIONS[yangVerdictIdx].text : "尚未選擇主文";
+  const conds = yangConditions.size ? Array.from(yangConditions).join("、") : "無額外附帶建議";
+  const reason = yangDraftReason.trim() || "本班合議庭綜合考量被害人家屬傷痛、校園安全防衛、少年身心發展特性及《少年事件處理法》制度缺口，作成以上裁判與制度修法建議。";
+  return `案號／專題：#00（0-1）｜楊承勳命案（新北校園割頸案）
+現行司法定讞結果：刑事二審郭生 12 年、林生 11 年（最高法院定讞）；民事二審連帶賠償 1,782 萬餘元
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+【本班合議庭裁判主文與立場】
+${verdict}
+
+【附帶制度改革與校園安全建議】
+${conds}
+
+【本班合議庭共同理由】
+${reason}`;
+}
+
+function previewYangDecree() {
+  const classLabel = getActiveClassLabel(getActiveClassCode());
+  document.getElementById("yangDecreeSub").textContent = `${classLabel}合議庭宣示｜中華民國 115 年度少模擬專字第 0-1 號`;
+  document.getElementById("yangDecreeBody").textContent = buildYangDecreeText();
+  document.getElementById("yangDecreePreview").classList.add("visible");
+}
+
+function copyYangDecree() {
+  previewYangDecree();
+  const classLabel = getActiveClassLabel(getActiveClassCode());
+  navigator.clipboard.writeText(`【${classLabel}模擬合議庭判決書｜楊承勳命案】\n` + buildYangDecreeText()).then(() => {
+    showToast("已複製本班《楊承勳命案》合議庭判決書！");
+  });
+}
+
+async function saveYangCourtVerdict() {
+  const user = requireVerifiedUser("儲存合議庭判決書");
+  if (!user) return;
+  if (yangVerdictIdx < 0) {
+    showToast("請先點選一項「合議庭裁判立場」再儲存！");
+    return;
+  }
+  const classCode = getActiveClassCode();
+  const opt = YANG_VERDICT_OPTIONS[yangVerdictIdx];
+  const condArr = Array.from(yangConditions);
+  const reason = yangDraftReason.trim() || "本班合議庭綜合審酌被害人正義、校園安全與少年矯正機制，作出本件裁定。";
+
+  await saveClassVerdict({
+    classCode,
+    caseId: YANG_CASE_ID,
+    caseTitle: YANG_CASE.title,
+    isYangDedicated: true,
+    verdictIdx: yangVerdictIdx,
+    verdictText: opt.text,
+    conditions: condArr,
+    reason,
+    score: opt.score,
+    updatedBy: user.isTeacher ? "指導老師" : `${user.seat}號 ${user.name}`
+  });
+
+  renderYangJudgePanel();
+  previewYangDecree();
+  showToast(`已即時儲存「${getActiveClassLabel(classCode)}」楊承勳命案合議庭判決書！`);
+}
+
+/* ==========================================================================
+   四象限便利貼大白板預覽 ＋ 新分頁啟動（限 1 票）＆ Threads 討論（限 2 則）
+   ========================================================================== */
+function openYangFullSocial() {
+  if (!requireVerifiedUser("進入楊承勳命案 Threads／LINE 討論室")) return;
+  window.open(`social-full.html?topic=${encodeURIComponent(YANG_CASE_ID)}`, "_blank", "noopener");
+}
+
+function openYangFullWhiteboard() {
+  if (!requireVerifiedUser("進入楊承勳命案四象限便利貼大白板")) return;
+  window.open(`whiteboard.html?case=${encodeURIComponent(YANG_CASE_ID)}`, "_blank", "noopener");
+}
+
+function renderYangWhiteboardHub() {
+  const classCode = getActiveClassCode();
+  const classLabel = getActiveClassLabel(classCode);
+  const votes = getClassVotes(classCode, YANG_CASE_ID);
+  const tPosts = getClassPosts(classCode, YANG_CASE_ID, "threads");
+  const lPosts = getClassPosts(classCode, YANG_CASE_ID, "line");
+
+  const wbBtn = document.getElementById("yangTopWbBtn");
+  if (wbBtn) wbBtn.textContent = `↗ 四象限白板 (${votes.length})`;
+  const scBtn = document.getElementById("yangTopSocialBtn");
+  if (scBtn) scBtn.textContent = `↗ Threads 討論 (${tPosts.length + lPosts.length})`;
+
+  const gCount = votes.filter((v) => v.guilty).length;
+  const ngCount = votes.length - gCount;
+  const gPct = votes.length ? Math.round((gCount / votes.length) * 100) : 50;
+  const ngPct = votes.length ? 100 - gPct : 50;
+
+  const avgSev = votes.length
+    ? (votes.reduce((acc, v) => acc + (Number(v.severity) || 5), 0) / votes.length).toFixed(1)
+    : "—";
+
+  document.getElementById("yangWhiteboardLaunch").innerHTML = `
+    <div class="launch-card launch-card-board">
+      <div>
+        <div class="launch-stat-row" style="margin-bottom:8px;">
+          <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)} 專屬四象限便利貼牆</span>
+          <span class="badge age-minor">目前已貼 ${votes.length} 張便利貼 · 平均刑期指數 ${avgSev} / 10</span>
+          <span class="badge age-adult">每人限投 1 票（可修改・不可刪除）</span>
+        </div>
+        <h3>🗳️ 七、全班四象限彩色便利貼大白板：你認為本案量刑輕重與有罪責任應如何拿捏？</h3>
+        <p>
+          點擊下方按鈕在新分頁開啟全版大白板（<strong>免重新登入</strong>），貼上你專屬顏色的彩色便利貼，標示「有罪／從輕」、「刑期輕重 1–10 級」與「你的理由」，並可一鍵匯出全班 <strong>PDF 與 Google Docs 彙整報告</strong>！
+        </p>
+        <div style="margin-top:10px;">
+          <div class="tug-labels" style="font-size:0.8rem;">
+            <span style="color:var(--sage);">🟢 偏向保護／從輕 ${ngCount} 人</span>
+            <span style="color:var(--crimson);">🔴 偏向有罪／從重追究 ${gCount} 人</span>
+          </div>
+          <div class="tug-bar" style="height:11px;">
+            <div class="tug-not-guilty" style="width:${ngPct}%"></div>
+            <div class="tug-guilty" style="width:${gPct}%"></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <button type="button" class="btn btn-sage launch-cta-btn" style="flex:1;min-width:240px;" onclick="openYangFullWhiteboard()">
+          ↗ 新分頁開啟《楊承勳命案》四象限便利貼大白板（限 1 票・免重登）
+        </button>
+        <button type="button" class="btn btn-primary launch-cta-btn" style="flex:1;min-width:240px;" onclick="openYangFullSocial()">
+          ↗ 新分頁開啟全版 Threads／LINE 討論室（限 2 則・免重登）
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+// Threads / LINE 即時模擬器實例（與 social-full.html 共用 topicKey = "0-1"）
+window.yangSocialSim = new SocialSimController("yangSocialSim", "yangSocialSimMount");
+
+function loadYangSocialSim() {
+  const seeds = buildCaseSocialSeeds(YANG_CASE);
+  window.yangSocialSim.loadTopic({
+    topicKey: YANG_CASE_ID,
+    topicTitle: "楊承勳命案（新北校園割頸案）：少事法・假釋・賠償與校園安全",
+    hashtag: "#楊承勳命案 #少事法 #假釋規定",
+    seedThreads: seeds.threads,
+    seedLine: seeds.line
+  });
+}
+
+function initPreferences() {
+  const savedTheme = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  document.getElementById("themeToggleBtn").textContent = savedTheme === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+}
+function toggleFontSize() {
+  const isL = document.documentElement.getAttribute("data-font") === "large";
+  if (isL) {
+    document.documentElement.removeAttribute("data-font");
+    localStorage.setItem("youth_court_font", "normal");
+    document.getElementById("fontToggleBtn").textContent = "A+";
+  } else {
+    document.documentElement.setAttribute("data-font", "large");
+    localStorage.setItem("youth_court_font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+
+function onStudentAuthChanged() {
+  loadSavedYangVerdict();
+  renderYangJudgePanel();
+  renderYangWhiteboardHub();
+  window.yangSocialSim.loadedExistingForKey = "";
+  window.yangSocialSim.render();
+}
+function onTeacherClassChanged() {
+  loadSavedYangVerdict();
+  renderYangJudgePanel();
+  renderYangWhiteboardHub();
+  window.yangSocialSim.loadedExistingForKey = "";
+  window.yangSocialSim.render();
+}
+
+// Init
+initPreferences();
+initStudentAuthGate();
+renderDebates();
+renderYangPerspectives();
+loadSavedYangVerdict();
+renderYangJudgePanel();
+renderYangWhiteboardHub();
+loadYangSocialSim();
+startRealtimePolling(
+  () => ({ classCode: getActiveClassCode(), caseId: YANG_CASE_ID, topicKey: YANG_CASE_ID }),
+  () => {
+    loadSavedYangVerdict();
+    renderYangJudgePanel();
+    renderYangWhiteboardHub();
+    window.yangSocialSim.render();
+  },
+  2500
+);
+</script>
+</body>
+</html>

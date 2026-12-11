@@ -1,15 +1,17 @@
 /* ==========================================================================
-   即時雲端資料庫同步引擎（cloud-sync.js v5.1）
+   即時雲端資料庫同步引擎（cloud-sync.js v6.0）
    後端引擎：Cloudflare Workers + SQLite Durable Objects + WebSocket Hibernation
    預設端點：https://youth-court-sync.fruit-a1-english.workers.dev（免設定自動連線）
-   - 嚴格以班級（301–312）隔離：topicId = <班級>__<案號>__<平台>，boardId = <班級>__<案號>
-   - 每案每人限 1 票、1 則發言（可隨時修改更新，禁止刪除或清除）
+   - 嚴格以班級（101–111、301–312）隔離：topicId = <班級>__<案號>__<平台>，boardId = <班級>__<案號>
+   - 全網規範：每案每人限投 1 票、限發 2 則留言（皆可隨時修改更新，禁止刪除或清除）
    - 學生登出只清除個人登入身分，絕不刪除資料庫中的串文與投票紀錄
    ========================================================================== */
 
 const YC_API_URL_KEY = "youth_court_cloud_api_url_v5";
 const YC_TEACHER_CLASS_KEY = "youth_court_teacher_view_class_v5";
 const YC_OFFLINE_QUEUE_KEY = "youth_court_offline_queue_v5";
+const YC_COURSE_CONFIG_KEY = "youth_court_course_config_v2";
+const MAX_POSTS_PER_CASE = 2;
 
 const DEFAULT_CLOUD_API_URL =
   (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.workerUrl) ||
@@ -50,7 +52,7 @@ function setCloudApiUrl(url) {
   else localStorage.removeItem(YC_API_URL_KEY);
 }
 
-// 取得目前應顯示與寫入的班級代碼（學生鎖死為自己班級；教師可切換 301–312）
+// 取得目前應顯示與寫入的班級代碼（學生鎖死為自己班級；教師可切換 101–111、301–312）
 function getActiveClassCode() {
   const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   if (user && !user.isTeacher && user.classCode) {
@@ -109,6 +111,22 @@ function makeVerdictBoardId(classCode, caseId) {
   return `verdict__${classCode}__${caseId}`;
 }
 
+// 解析發言槽位鍵：每人每案限 slot 1 與 slot 2（向下相容舊版無 __s1 後綴資料）
+function parsePostSlotKey(rawKey) {
+  const str = String(rawKey || "").trim();
+  const m = str.match(/^(.+)__s([12])$/);
+  if (m) {
+    const slot = Number(m[2]);
+    return { studentId: m[1], slot, slotKey: `${m[1]}__s${slot}` };
+  }
+  return { studentId: str, slot: 1, slotKey: `${str}__s1` };
+}
+
+function makePostSlotKey(studentId, slot) {
+  const s = Number(slot) === 2 ? 2 : 1;
+  return `${String(studentId)}__s${s}`;
+}
+
 // 本地持久快取鍵（絕不因學生登出而刪除！）
 function voteStoreKey(classCode, caseId) {
   return `yc_db_v5_votes_${classCode}_${caseId}`;
@@ -133,6 +151,30 @@ function writeLocalMap(key, obj) {
   try {
     localStorage.setItem(key, JSON.stringify(obj));
   } catch (_) {}
+}
+
+// 讀取本地留言表並自動將舊版單則 key（studentId）正規化為 slotKey（studentId__s1）
+function readNormalizedPostMap(classCode, topicKey, platform) {
+  const key = postStoreKey(classCode, topicKey, platform);
+  const raw = readLocalMap(key);
+  const out = {};
+  let migrated = false;
+  Object.entries(raw).forEach(([k, val]) => {
+    if (!val || typeof val !== "object") return;
+    const parsed = parsePostSlotKey(val.slotKey || k);
+    const prev = out[parsed.slotKey];
+    if (!prev || (Number(val.updatedAt) || Number(val.createdAt) || 0) >= (Number(prev.updatedAt) || Number(prev.createdAt) || 0)) {
+      out[parsed.slotKey] = {
+        ...val,
+        studentId: parsed.studentId,
+        slot: parsed.slot,
+        slotKey: parsed.slotKey
+      };
+    }
+    if (k !== parsed.slotKey) migrated = true;
+  });
+  if (migrated) writeLocalMap(key, out);
+  return out;
 }
 
 function broadcastSyncEvent(payload) {
@@ -198,7 +240,7 @@ async function sendToWorker(path, method, body) {
 }
 
 /* ==========================================================================
-   將 Cloudflare Durable Object 的 threads_posts 轉為「每人限1則（取最新修改版）」
+   將 Cloudflare Durable Object 的 threads_posts 轉為「每人每案限 2 則（每則取最新修改版）」
    ========================================================================== */
 function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
   const rawPosts = (data && data.posts) ? Object.values(data.posts) : [];
@@ -214,30 +256,34 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
     rxCountByPost[pid] = counts;
   });
 
-  // 依 authorKey (studentId) 去重，保留最新 createdAt 的版本；若同人有超過 1 筆則標記 edited = true
-  const countByAuthor = {};
-  const latestByAuthor = {};
+  // 依 slotKey（studentId__s1 或 studentId__s2）去重，保留最新 createdAt；同槽位超過 1 筆標記 edited = true
+  const countBySlot = {};
+  const latestBySlot = {};
   rawPosts.forEach((p) => {
-    const ak = String(p.authorKey || p.id || "");
-    if (!ak) return;
-    countByAuthor[ak] = (countByAuthor[ak] || 0) + 1;
-    const prev = latestByAuthor[ak];
+    const rawAk = String(p.authorKey || p.id || "").trim();
+    if (!rawAk) return;
+    const { studentId, slot, slotKey } = parsePostSlotKey(rawAk);
+    if (slot < 1 || slot > MAX_POSTS_PER_CASE) return;
+    countBySlot[slotKey] = (countBySlot[slotKey] || 0) + 1;
+    const prev = latestBySlot[slotKey];
     if (!prev || (Number(p.createdAt) || 0) >= (Number(prev.createdAt) || 0)) {
-      latestByAuthor[ak] = p;
+      latestBySlot[slotKey] = { ...p, _studentId: studentId, _slot: slot, _slotKey: slotKey };
     }
   });
 
   const normalizedMap = {};
-  Object.entries(latestByAuthor).forEach(([ak, p]) => {
+  Object.entries(latestBySlot).forEach(([slotKey, p]) => {
     const rx = rxCountByPost[p.id] || { likes: 0, reposts: 0, anger: 0 };
     const ts = Number(p.createdAt) || Date.now();
     // 兼容線上 Worker：利用 p.group 儲存扮演角色（perpetrator/victim/lawyer/passerby/troll）
     const validRoles = ["perpetrator", "victim", "lawyer", "passerby", "troll"];
     const resolvedRole = validRoles.includes(p.group) ? p.group : (validRoles.includes(p.roleId) ? p.roleId : "passerby");
 
-    normalizedMap[ak] = {
+    normalizedMap[slotKey] = {
       id: p.id,
-      studentId: ak,
+      slotKey,
+      slot: p._slot,
+      studentId: p._studentId,
       classCode: p.classCode || classCode,
       topicKey,
       platform,
@@ -250,7 +296,7 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
       anger: rx.anger,
       createdAt: ts,
       updatedAt: ts,
-      edited: countByAuthor[ak] > 1,
+      edited: countBySlot[slotKey] > 1,
       time: new Date(ts).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
     };
   });
@@ -258,7 +304,7 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
 }
 
 /* ==========================================================================
-   公開資料存取 API（班級隔離 ＋ 每人限 1 票／1 則發言，可修改不可刪除）
+   公開資料存取 API（班級隔離 ＋ 每人限 1 票／2 則發言，可修改不可刪除）
    ========================================================================== */
 function getClassVotes(classCode, caseId) {
   const map = readLocalMap(voteStoreKey(classCode, caseId));
@@ -312,15 +358,31 @@ async function upsertClassVote(voteData) {
 }
 
 function getClassPosts(classCode, topicKey, platform) {
-  const map = readLocalMap(postStoreKey(classCode, topicKey, platform));
+  const map = readNormalizedPostMap(classCode, topicKey, platform);
   const arr = Object.values(map);
   if (platform === "line") return arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   return arr.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 }
 
+function getStudentPosts(classCode, topicKey, platform, studentId) {
+  const map = readNormalizedPostMap(classCode, topicKey, platform);
+  const sid = String(studentId);
+  const res = [];
+  for (let s = 1; s <= MAX_POSTS_PER_CASE; s++) {
+    const p = map[makePostSlotKey(sid, s)];
+    if (p) res.push(p);
+  }
+  return res;
+}
+
+function getStudentPostBySlot(classCode, topicKey, platform, studentId, slot) {
+  const map = readNormalizedPostMap(classCode, topicKey, platform);
+  return map[makePostSlotKey(studentId, slot)] || null;
+}
+
 function getStudentPost(classCode, topicKey, platform, studentId) {
-  const map = readLocalMap(postStoreKey(classCode, topicKey, platform));
-  return map[String(studentId)] || null;
+  const list = getStudentPosts(classCode, topicKey, platform, studentId);
+  return list.length ? list[list.length - 1] : null;
 }
 
 async function upsertClassPost(postData) {
@@ -329,13 +391,27 @@ async function upsertClassPost(postData) {
   const platform = postData.platform === "line" ? "line" : "threads";
   const studentId = String(postData.studentId);
   const key = postStoreKey(classCode, topicKey, platform);
-  const map = readLocalMap(key);
-  const existing = map[studentId];
+  const map = readNormalizedPostMap(classCode, topicKey, platform);
+
+  // 決定寫入的槽位（嚴格限制 1 或 2，絕不超過每人每案 2 則）
+  let slot = Number(postData.slot);
+  if (slot !== 1 && slot !== 2) {
+    const has1 = Boolean(map[makePostSlotKey(studentId, 1)]);
+    const has2 = Boolean(map[makePostSlotKey(studentId, 2)]);
+    if (!has1) slot = 1;
+    else if (!has2) slot = 2;
+    else slot = 2;
+  }
+
+  const slotKey = makePostSlotKey(studentId, slot);
+  const existing = map[slotKey];
   const now = Date.now();
-  const postId = `p_${studentId}_${now}`;
+  const postId = `p_${slotKey}_${now}`;
 
   const record = {
     id: postId,
+    slotKey,
+    slot,
     studentId,
     classCode,
     topicKey,
@@ -353,7 +429,7 @@ async function upsertClassPost(postData) {
     time: new Date(now).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
   };
 
-  map[studentId] = record;
+  map[slotKey] = record;
   writeLocalMap(key, map);
   broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform });
 
@@ -364,7 +440,7 @@ async function upsertClassPost(postData) {
     roleId: record.roleId,
     group: record.roleId, // 保留扮演角色於 SQLite grp 欄位
     author: record.author,
-    authorKey: studentId,
+    authorKey: slotKey, // 以 studentId__s1 / studentId__s2 區分兩則發言槽位
     classCode,
     seat: record.seat,
     name: user ? user.name : record.author,
@@ -376,14 +452,15 @@ async function upsertClassPost(postData) {
   return { record, cloudRes };
 }
 
-async function reactClassPost(classCode, topicKey, targetStudentId, field) {
+async function reactClassPost(classCode, topicKey, targetSlotKey, field) {
   const key = postStoreKey(classCode, topicKey, "threads");
-  const map = readLocalMap(key);
-  const target = map[targetStudentId];
+  const map = readNormalizedPostMap(classCode, topicKey, "threads");
+  const target = map[targetSlotKey] || map[makePostSlotKey(targetSlotKey, 1)];
   const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   if (!target || !user) return { ok: false };
 
   target[field] = (target[field] || 0) + 1;
+  map[target.slotKey] = target;
   writeLocalMap(key, map);
   broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform: "threads" });
 
@@ -396,6 +473,28 @@ async function reactClassPost(classCode, topicKey, targetStudentId, field) {
     classCode: user.classCode,
     seat: user.seat
   });
+}
+
+// 供各分頁（whiteboard.html / social-full.html）查詢目前身分可見之案件清單
+function getVisibleCasesForPicker() {
+  if (typeof CASES_DATA === "undefined") return [];
+  if (typeof isTeacherUser === "function" && isTeacherUser()) return CASES_DATA;
+  let cfg = { version: 2, lessons: { 1: ["0-1"], 2: [], 3: [] }, freeBrowseAllowed: false };
+  try {
+    const raw = localStorage.getItem(YC_COURSE_CONFIG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.version >= 2 && parsed.lessons) cfg = parsed;
+    }
+  } catch (_) {}
+  if (cfg.freeBrowseAllowed) return CASES_DATA;
+  const allowedIds = new Set([
+    ...(Array.isArray(cfg.lessons[1]) ? cfg.lessons[1] : ["0-1"]),
+    ...(Array.isArray(cfg.lessons[2]) ? cfg.lessons[2] : []),
+    ...(Array.isArray(cfg.lessons[3]) ? cfg.lessons[3] : [])
+  ]);
+  if (!allowedIds.size) allowedIds.add("0-1");
+  return CASES_DATA.filter((c) => allowedIds.has(c.id));
 }
 
 function getClassVerdict(classCode, caseId) {
@@ -428,7 +527,7 @@ async function saveClassVerdict(verdictData) {
 }
 
 async function saveCourseConfigCloud(config) {
-  return sendToWorker(`/course-config`, "PUT", config);
+  return sendToWorker(`/course-config`, "PUT", { ...config, version: 2 });
 }
 
 /* ==========================================================================
@@ -455,10 +554,10 @@ function mergeRemoteWhiteboard(classCode, caseId, data) {
 function mergeRemoteThreads(classCode, topicKey, platform, data) {
   const remoteMap = normalizeCloudThreadsPayload(data, classCode, topicKey, platform);
   const key = postStoreKey(classCode, topicKey, platform);
-  const local = readLocalMap(key);
+  const local = readNormalizedPostMap(classCode, topicKey, platform);
   let changed = false;
-  Object.entries(remoteMap).forEach(([sid, rp]) => {
-    const lp = local[sid];
+  Object.entries(remoteMap).forEach(([slotKey, rp]) => {
+    const lp = local[slotKey];
     if (
       !lp ||
       (rp.updatedAt || 0) > (lp.updatedAt || 0) ||
@@ -466,7 +565,7 @@ function mergeRemoteThreads(classCode, topicKey, platform, data) {
       rp.reposts !== lp.reposts ||
       rp.anger !== lp.anger
     ) {
-      local[sid] = rp;
+      local[slotKey] = rp;
       changed = true;
     }
   });
@@ -514,8 +613,8 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey) {
 
     if (cfgRes.ok) {
       const remoteCfg = await cfgRes.json();
-      if (remoteCfg && remoteCfg.lessons) {
-        localStorage.setItem("youth_court_course_config_v1", JSON.stringify(remoteCfg));
+      if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
+        localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
       }
     }
 

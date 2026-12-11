@@ -31,9 +31,10 @@
     </a>
 
     <div class="toolbar">
+      <a href="yang-case.html" class="btn btn-danger" style="text-decoration:none;font-weight:800;">🚨 楊承勳命案（第一節課專題）</a>
       <a href="age-law-guide.html" class="btn btn-primary" style="text-decoration:none;">📜 台灣年齡區分的適用法律與民事刑事</a>
-      <button class="btn" onclick="openFullSocial()" id="topSocialBtn" title="新分頁開啟本班 Threads／LINE 討論（免重登）">↗ Threads 討論 (0)</button>
-      <button class="btn btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="新分頁開啟四象限便利貼大白板（免重登）">↗ 四象限白板 (0)</button>
+      <button class="btn" onclick="openFullSocial()" id="topSocialBtn" title="新分頁開啟本班 Threads／LINE 討論（每人限2則，免重登）">↗ Threads 討論 (0)</button>
+      <button class="btn btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="新分頁開啟四象限便利貼大白板（每人限1票，免重登）">↗ 四象限白板 (0)</button>
       <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 教師課程／雲端設定</button>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
@@ -41,11 +42,12 @@
     </div>
   </div>
 
-  <!-- 四大主題分頁導覽列 + 學生報到狀態（教師可於此切換檢視班級） -->
+  <!-- 主題分頁導覽列 + 學生報到狀態（教師可於此切換檢視班級） -->
   <nav class="sub-nav" aria-label="主題導覽">
     <div class="sub-nav-inner">
       <div class="nav-tabs">
-        <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判（10大經典案）</a>
+        <a class="nav-tab active" href="index.html">⚖️ 少年法庭模擬審判</a>
+        <a class="nav-tab" href="yang-case.html">🚨 楊承勳命案（第一節課優先）</a>
         <a class="nav-tab" href="age-law-guide.html">📜 台灣年齡區分的適用法律與民事刑事</a>
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
         <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
@@ -59,11 +61,11 @@
   <!-- 指定三節課課程選擇列 ＋ 自由瀏覽開關 -->
   <section class="course-bar" id="courseLessonBar" aria-label="指定課程與自由瀏覽切換"></section>
 
-  <!-- 台灣前十大未成年犯罪類型（精選10大經典案例） -->
-  <section class="filter-section" aria-label="台灣前十大未成年犯罪類型">
-    <div class="filter-header">
-      <h2 class="filter-title">台灣前十大未成年犯罪類型（每類精選 1 個最經典兩難案例，點擊切換）</h2>
-      <div class="filter-controls">
+  <!-- 案件分類區（第一節課預設僅顯示楊承勳命案，其餘10大案由教師設定開放） -->
+  <section class="filter-section" id="filterSection" aria-label="課程開放案件分類">
+    <div class="filter-header" id="filterHeaderRow">
+      <h2 class="filter-title" id="filterSectionTitle">📌 第一節課唯一優先討論案件：楊承勳命案</h2>
+      <div class="filter-controls" id="filterControlsWrap">
         <input
           type="search"
           class="search-input"
@@ -73,9 +75,9 @@
           aria-label="搜尋案例"
         />
         <div class="segmented" role="group" aria-label="年齡邊界篩選">
-          <button onclick="filterAge('all')" id="age-all" class="active">全部 (10案)</button>
-          <button onclick="filterAge('minor')" id="age-minor">15–17歲 少事法 (9)</button>
-          <button onclick="filterAge('adult')" id="age-adult">18歲成年邊界 (1)</button>
+          <button onclick="filterAge('all')" id="age-all" class="active">全部開放案件</button>
+          <button onclick="filterAge('minor')" id="age-minor">15–17歲 少事法</button>
+          <button onclick="filterAge('adult')" id="age-adult">18歲成年邊界</button>
         </div>
       </div>
     </div>
