@@ -179,7 +179,7 @@ function logoutStudent() {
 }
 
 function logoutAndClearMyRecords(askConfirm = true) {
-  if (askConfirm && !confirm("確定要登出並清除這台平板上的個人登入資料（班級、座號、學號、姓名）嗎？\n\n※ 放心：您已發表的 Threads／LINE 留言與白板投票紀錄皆會完整保留在資料庫中！")) return;
+  if (askConfirm && !confirm("確定要登出並清除這台平板上的個人登入資料（班級、座號、學號、姓名）嗎？\n\n※ 放心：您已發表的 Threads 留言與白板投票紀錄皆會完整保留在資料庫中！")) return;
   clearPreviousTabletData();
   if (window.CYHS_TEACHER_AUTH) window.CYHS_TEACHER_AUTH.logout();
   try { sessionStorage.removeItem(TABLET_SESSION_KEY); } catch (_) {}
@@ -213,7 +213,7 @@ function getEffectiveUser() {
       studentId: "TEACHER",
       name: "指導老師",
       gender: "師",
-      group: "男生組",
+      group: "班級合議庭",
       isTeacher: true
     };
   }
@@ -269,7 +269,7 @@ function verifyTeacherPasscode() {
     studentId: "TEACHER",
     name: "指導老師",
     gender: "師",
-    group: "男生組",
+    group: "班級合議庭",
     isTeacher: true,
     loginAt: new Date().toISOString(),
     lastActiveAt: Date.now()
@@ -278,41 +278,61 @@ function verifyTeacherPasscode() {
   closeStudentGate();
   renderStudentPill();
   if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(teacher);
-  if (typeof showToast === "function") showToast("教師密碼驗證通過！已開啟全站教師管理與投影模式（SSO）");
+  if (typeof showToast === "function") showToast("教師密碼驗證通過！已開啟全站教師管理與全班紀錄稽核權限");
+}
+
+function ensureTopRightIdentityMount() {
+  let pill = document.getElementById("studentStatusPill");
+  const toolbar = document.querySelector(".site-header .header-inner .toolbar");
+  if (!pill) {
+    pill = document.createElement("div");
+    pill.id = "studentStatusPill";
+  }
+  // 確保登入學生資訊一律鮮明出現在頁首最右上角（登出鍵左側）
+  if (toolbar && pill.parentElement !== toolbar) {
+    const logoutBtn = toolbar.querySelector(".btn-logout-prominent");
+    if (logoutBtn) toolbar.insertBefore(pill, logoutBtn);
+    else toolbar.appendChild(pill);
+  }
+  return pill;
 }
 
 function renderStudentPill() {
-  const pill = document.getElementById("studentStatusPill");
+  const pill = ensureTopRightIdentityMount();
   if (!pill) return;
   const s = getEffectiveUser();
   if (!s) {
-    pill.innerHTML = `<button class="btn btn-sm btn-primary" onclick="openStudentGate(true)">學生報到登入</button>`;
+    pill.innerHTML = `<button class="btn btn-sm btn-primary" onclick="openStudentGate(true)">🎓 學生報到登入</button>`;
     return;
   }
   if (s.isTeacher) {
     const curCls = typeof getActiveClassCode === "function" ? getActiveClassCode() : "301";
     pill.innerHTML = `
-      <div class="student-status-chip">
-        <span class="student-chip-tag tag-teacher">🔐 教師模式</span>
+      <div class="teacher-top-badge">
+        <span class="teacher-top-label">🔐 教師管理者</span>
         <select class="teacher-class-select" aria-label="教師切換檢視班級" onchange="handleTeacherClassSwitch(this.value)">
-          ${CLASS_OPTIONS.map((c) => `<option value="${c.code}" ${c.code === curCls ? "selected" : ""}>檢視 ${c.label}（${c.code}）</option>`).join("")}
+          ${CLASS_OPTIONS.map((c) => `<option value="${c.code}" ${c.code === curCls ? "selected" : ""}>${c.label}（${c.code}）</option>`).join("")}
         </select>
-        <button class="btn-link-sm" onclick="logoutStudent()" title="登出教師模式">登出</button>
+        <a href="teacher-records.html?class=${encodeURIComponent(curCls)}" class="teacher-audit-link" title="檢視各班每位學生的留言與投票紀錄（含未修改原稿）">📋 學生紀錄稽核</a>
       </div>
     `;
     return;
   }
+  const clsText = s.classLabel ? `${s.classLabel}(${s.classCode})` : `${s.classCode}班`;
   pill.innerHTML = `
-    <div class="student-status-chip">
-      <span class="student-chip-tag tag-boy">${s.classCode}班</span>
-      <span class="student-chip-name">${s.seat}號 ${s.name}</span>
-      <button class="btn-link-sm" onclick="logoutStudent()" title="切換其他學生">切換</button>
+    <div class="student-top-badge" title="目前已登入學生身分">
+      <span class="student-top-avatar" aria-hidden="true">🎓</span>
+      <div class="student-top-info">
+        <div class="student-top-primary">${clsText} · ${s.seat}號 <strong>${s.name}</strong></div>
+        <div class="student-top-sub">學號 ${s.studentId}｜已實名驗證</div>
+      </div>
     </div>
   `;
 }
 
 function handleTeacherClassSwitch(code) {
   if (typeof setTeacherViewClass === "function") setTeacherViewClass(code);
+  renderStudentPill();
   if (typeof onTeacherClassChanged === "function") onTeacherClassChanged(code);
   else if (typeof onStudentAuthChanged === "function") onStudentAuthChanged(getEffectiveUser());
   if (typeof showToast === "function") showToast(`已切換檢視：${CLASS_CODE_TO_LABEL[code] || code}（${code}）的專屬留言與投票紀錄`);
@@ -328,7 +348,7 @@ function ensureStudentGateDOM() {
       <div class="auth-gate-head">
         <div class="auth-gate-kicker">🌈🚨青少年法治教育與個人與法律界限｜學生報到系統</div>
         <h2 id="authGateTitle">請輸入個人學生基本資料驗證身分</h2>
-        <p>已匯入中一 101–111（11班 318人）與中三 301–312（12班 319人），共 637 人。<strong>必須驗證通過才能看到案件、投票及加入 Threads／LINE 討論</strong>；系統將自動進入您所屬班級的專屬討論室（僅看得到同班同學紀錄）。</p>
+        <p>已匯入中一 101–111（11班 318人）與中三 301–312（12班 319人），共 637 人。<strong>必須驗證通過才能看到案件、投票及加入 Threads 討論</strong>；系統將自動進入您所屬班級的專屬討論室（僅看得到同班同學紀錄）。</p>
       </div>
       <form id="studentAuthForm" class="auth-form" onsubmit="handleStudentAuthSubmit(event)">
         <div class="auth-grid">

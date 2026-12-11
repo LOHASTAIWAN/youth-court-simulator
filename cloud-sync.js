@@ -240,7 +240,8 @@ async function sendToWorker(path, method, body) {
 }
 
 /* ==========================================================================
-   將 Cloudflare Durable Object 的 threads_posts 轉為「每人每案限 2 則（每則取最新修改版）」
+   將 Cloudflare Durable Object 的 threads_posts 轉為「每人每案限 2 則」
+   並完整保留每一則的「未修改原稿＋歷次修改紀錄（history）」供教師稽核
    ========================================================================== */
 function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
   const rawPosts = (data && data.posts) ? Object.values(data.posts) : [];
@@ -256,47 +257,66 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
     rxCountByPost[pid] = counts;
   });
 
-  // 依 slotKey（studentId__s1 或 studentId__s2）去重，保留最新 createdAt；同槽位超過 1 筆標記 edited = true
-  const countBySlot = {};
-  const latestBySlot = {};
+  // 依 slotKey（studentId__s1 或 studentId__s2）蒐集所有版本，按時間正序排列以保留「未修改原稿」
+  const versionsBySlot = {};
   rawPosts.forEach((p) => {
     const rawAk = String(p.authorKey || p.id || "").trim();
     if (!rawAk) return;
     const { studentId, slot, slotKey } = parsePostSlotKey(rawAk);
     if (slot < 1 || slot > MAX_POSTS_PER_CASE) return;
-    countBySlot[slotKey] = (countBySlot[slotKey] || 0) + 1;
-    const prev = latestBySlot[slotKey];
-    if (!prev || (Number(p.createdAt) || 0) >= (Number(prev.createdAt) || 0)) {
-      latestBySlot[slotKey] = { ...p, _studentId: studentId, _slot: slot, _slotKey: slotKey };
-    }
+    if (!versionsBySlot[slotKey]) versionsBySlot[slotKey] = [];
+    versionsBySlot[slotKey].push({ ...p, _studentId: studentId, _slot: slot, _slotKey: slotKey });
   });
 
+  const validRoles = ["perpetrator", "victim", "lawyer", "passerby", "troll"];
+  const resolveRole = (p) => (validRoles.includes(p.group) ? p.group : (validRoles.includes(p.roleId) ? p.roleId : "passerby"));
+
   const normalizedMap = {};
-  Object.entries(latestBySlot).forEach(([slotKey, p]) => {
-    const rx = rxCountByPost[p.id] || { likes: 0, reposts: 0, anger: 0 };
-    const ts = Number(p.createdAt) || Date.now();
-    // 兼容線上 Worker：利用 p.group 儲存扮演角色（perpetrator/victim/lawyer/passerby/troll）
-    const validRoles = ["perpetrator", "victim", "lawyer", "passerby", "troll"];
-    const resolvedRole = validRoles.includes(p.group) ? p.group : (validRoles.includes(p.roleId) ? p.roleId : "passerby");
+  Object.entries(versionsBySlot).forEach(([slotKey, list]) => {
+    list.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    const latest = list[list.length - 1];
+    const first = list[0];
+    const rx = rxCountByPost[latest.id] || { likes: 0, reposts: 0, anger: 0 };
+    const ts = Number(latest.createdAt) || Date.now();
+    const firstTs = Number(first.createdAt) || ts;
+
+    const history = list.map((item, idx) => {
+      const t = Number(item.createdAt) || ts;
+      return {
+        version: idx + 1,
+        isOriginal: idx === 0,
+        id: item.id,
+        roleId: resolveRole(item),
+        text: item.text || "",
+        createdAt: t,
+        time: new Date(t).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      };
+    });
 
     normalizedMap[slotKey] = {
-      id: p.id,
+      id: latest.id,
       slotKey,
-      slot: p._slot,
-      studentId: p._studentId,
-      classCode: p.classCode || classCode,
+      slot: latest._slot,
+      studentId: latest._studentId,
+      classCode: latest.classCode || classCode,
       topicKey,
-      platform,
-      seat: String(p.seat || "0"),
-      author: p.author || `${p.classCode || classCode} ${p.seat || ""}號 ${p.name || ""}`,
-      roleId: resolvedRole,
-      text: p.text || "",
+      platform: "threads",
+      seat: String(latest.seat || "0"),
+      name: String(latest.name || ""),
+      author: latest.author || `${latest.classCode || classCode} ${latest.seat || ""}號 ${latest.name || ""}`,
+      roleId: resolveRole(latest),
+      text: latest.text || "",
       likes: rx.likes,
       reposts: rx.reposts,
       anger: rx.anger,
-      createdAt: ts,
+      createdAt: firstTs,
       updatedAt: ts,
-      edited: countBySlot[slotKey] > 1,
+      edited: list.length > 1,
+      revisionCount: list.length,
+      originalText: first.text || "",
+      originalRoleId: resolveRole(first),
+      originalTime: new Date(firstTs).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      history,
       time: new Date(ts).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
     };
   });
@@ -304,7 +324,7 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
 }
 
 /* ==========================================================================
-   公開資料存取 API（班級隔離 ＋ 每人限 1 票／2 則發言，可修改不可刪除）
+   公開資料存取 API（班級隔離 ＋ 每人限 1 票／2 則發言，完整保留未修改原稿）
    ========================================================================== */
 function getClassVotes(classCode, caseId) {
   const map = readLocalMap(voteStoreKey(classCode, caseId));
@@ -324,6 +344,45 @@ async function upsertClassVote(voteData) {
   const map = readLocalMap(key);
   const existing = map[studentId];
   const now = Date.now();
+  const timeFull = new Date(now).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const timeShort = new Date(now).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+
+  const severity = Math.max(1, Math.min(10, Number(voteData.severity) || 5));
+  const guilty = Boolean(voteData.guilty);
+  const quadrant = String(voteData.quadrant || computeQuadrant(guilty, severity));
+  const reason = String(voteData.reason || "").trim().slice(0, 120);
+
+  // 建立完整修改歷史（含第 1 版未修改原稿）
+  let prevHistory = [];
+  if (existing) {
+    if (Array.isArray(existing.history) && existing.history.length) {
+      prevHistory = existing.history.slice(-15);
+    } else {
+      const origTs = existing.createdAt || existing.updatedAt || now;
+      prevHistory = [{
+        version: 1,
+        isOriginal: true,
+        guilty: Boolean(existing.guilty),
+        severity: Number(existing.severity) || 5,
+        quadrant: existing.quadrant || computeQuadrant(Boolean(existing.guilty), Number(existing.severity) || 5),
+        reason: existing.reason || "",
+        at: origTs,
+        timeStr: existing.timeStr || new Date(origTs).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      }];
+    }
+  }
+
+  const nextEntry = {
+    version: prevHistory.length + 1,
+    isOriginal: prevHistory.length === 0,
+    guilty,
+    severity,
+    quadrant,
+    reason,
+    at: now,
+    timeStr: timeFull
+  };
+  const history = [...prevHistory, nextEntry];
 
   const record = {
     voterKey: studentId,
@@ -335,17 +394,19 @@ async function upsertClassVote(voteData) {
     name: String(voteData.name || ""),
     gender: String(voteData.gender || ""),
     isTeacher: Boolean(voteData.isTeacher),
-    guilty: Boolean(voteData.guilty),
-    severity: Math.max(1, Math.min(10, Number(voteData.severity) || 5)),
-    quadrant: String(voteData.quadrant || computeQuadrant(Boolean(voteData.guilty), Number(voteData.severity) || 5)),
+    guilty,
+    severity,
+    quadrant,
     sentenceIdx: Number.isInteger(voteData.sentenceIdx) ? voteData.sentenceIdx : 2,
     score: Number(voteData.score) || 48,
-    reason: String(voteData.reason || "").trim().slice(0, 120),
+    reason,
     colorIdx: getStickyColorIndex(studentId),
-    createdAt: existing ? existing.createdAt : now,
+    createdAt: existing ? (existing.createdAt || now) : now,
     updatedAt: now,
-    edited: Boolean(existing),
-    timeStr: new Date(now).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
+    edited: history.length > 1,
+    revisionCount: history.length,
+    history,
+    timeStr: timeShort
   };
 
   map[studentId] = record;
@@ -357,15 +418,14 @@ async function upsertClassVote(voteData) {
   return { record, cloudRes };
 }
 
-function getClassPosts(classCode, topicKey, platform) {
-  const map = readNormalizedPostMap(classCode, topicKey, platform);
+function getClassPosts(classCode, topicKey, platform = "threads") {
+  const map = readNormalizedPostMap(classCode, topicKey, "threads");
   const arr = Object.values(map);
-  if (platform === "line") return arr.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   return arr.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 }
 
 function getStudentPosts(classCode, topicKey, platform, studentId) {
-  const map = readNormalizedPostMap(classCode, topicKey, platform);
+  const map = readNormalizedPostMap(classCode, topicKey, "threads");
   const sid = String(studentId);
   const res = [];
   for (let s = 1; s <= MAX_POSTS_PER_CASE; s++) {
@@ -376,19 +436,19 @@ function getStudentPosts(classCode, topicKey, platform, studentId) {
 }
 
 function getStudentPostBySlot(classCode, topicKey, platform, studentId, slot) {
-  const map = readNormalizedPostMap(classCode, topicKey, platform);
+  const map = readNormalizedPostMap(classCode, topicKey, "threads");
   return map[makePostSlotKey(studentId, slot)] || null;
 }
 
 function getStudentPost(classCode, topicKey, platform, studentId) {
-  const list = getStudentPosts(classCode, topicKey, platform, studentId);
+  const list = getStudentPosts(classCode, topicKey, "threads", studentId);
   return list.length ? list[list.length - 1] : null;
 }
 
 async function upsertClassPost(postData) {
   const classCode = String(postData.classCode);
   const topicKey = String(postData.topicKey);
-  const platform = postData.platform === "line" ? "line" : "threads";
+  const platform = "threads";
   const studentId = String(postData.studentId);
   const key = postStoreKey(classCode, topicKey, platform);
   const map = readNormalizedPostMap(classCode, topicKey, platform);
@@ -407,7 +467,38 @@ async function upsertClassPost(postData) {
   const existing = map[slotKey];
   const now = Date.now();
   const postId = `p_${slotKey}_${now}`;
+  const cleanText = String(postData.text || "").trim().slice(0, 240);
+  const roleId = String(postData.roleId || "passerby");
+  const timeFull = new Date(now).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+  let prevHistory = [];
+  if (existing) {
+    if (Array.isArray(existing.history) && existing.history.length) {
+      prevHistory = existing.history.slice(-15);
+    } else {
+      const origTs = existing.createdAt || now;
+      prevHistory = [{
+        version: 1,
+        isOriginal: true,
+        id: existing.id,
+        roleId: existing.roleId || "passerby",
+        text: existing.text || "",
+        createdAt: origTs,
+        time: new Date(origTs).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      }];
+    }
+  }
+  const history = [...prevHistory, {
+    version: prevHistory.length + 1,
+    isOriginal: prevHistory.length === 0,
+    id: postId,
+    roleId,
+    text: cleanText,
+    createdAt: now,
+    time: timeFull
+  }];
+
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const record = {
     id: postId,
     slotKey,
@@ -417,15 +508,21 @@ async function upsertClassPost(postData) {
     topicKey,
     platform,
     seat: String(postData.seat || "0"),
+    name: user ? user.name : String(postData.author || ""),
     author: String(postData.author || ""),
-    roleId: String(postData.roleId || "passerby"),
-    text: String(postData.text || "").trim().slice(0, 240),
+    roleId,
+    text: cleanText,
     likes: existing ? (existing.likes || 0) : 0,
     reposts: existing ? (existing.reposts || 0) : 0,
     anger: existing ? (existing.anger || 0) : 0,
     createdAt: existing ? existing.createdAt : now,
     updatedAt: now,
-    edited: Boolean(existing),
+    edited: history.length > 1,
+    revisionCount: history.length,
+    originalText: history[0].text,
+    originalRoleId: history[0].roleId,
+    originalTime: history[0].time,
+    history,
     time: new Date(now).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
   };
 
@@ -434,7 +531,6 @@ async function upsertClassPost(postData) {
   broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform });
 
   const topicId = makeTopicId(classCode, topicKey, platform);
-  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const cloudRes = await sendToWorker(`/threads/${encodeURIComponent(topicId)}/post`, "POST", {
     id: postId,
     roleId: record.roleId,
@@ -552,15 +648,18 @@ function mergeRemoteWhiteboard(classCode, caseId, data) {
 }
 
 function mergeRemoteThreads(classCode, topicKey, platform, data) {
-  const remoteMap = normalizeCloudThreadsPayload(data, classCode, topicKey, platform);
-  const key = postStoreKey(classCode, topicKey, platform);
-  const local = readNormalizedPostMap(classCode, topicKey, platform);
+  const remoteMap = normalizeCloudThreadsPayload(data, classCode, topicKey, "threads");
+  const key = postStoreKey(classCode, topicKey, "threads");
+  const local = readNormalizedPostMap(classCode, topicKey, "threads");
   let changed = false;
   Object.entries(remoteMap).forEach(([slotKey, rp]) => {
     const lp = local[slotKey];
+    const rLen = Array.isArray(rp.history) ? rp.history.length : 1;
+    const lLen = lp && Array.isArray(lp.history) ? lp.history.length : 0;
     if (
       !lp ||
       (rp.updatedAt || 0) > (lp.updatedAt || 0) ||
+      rLen > lLen ||
       rp.likes !== lp.likes ||
       rp.reposts !== lp.reposts ||
       rp.anger !== lp.anger
@@ -582,14 +681,12 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey) {
   const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
   const boardId = makeBoardId(classCode, caseId);
   const tTopicId = makeTopicId(classCode, topicKey || caseId, "threads");
-  const lTopicId = makeTopicId(classCode, topicKey || caseId, "line");
   const vBoardId = makeVerdictBoardId(classCode, caseId);
 
   try {
-    const [wbRes, tRes, lRes, vdRes, cfgRes] = await Promise.all([
+    const [wbRes, tRes, vdRes, cfgRes] = await Promise.all([
       fetch(`${roomBase}/whiteboard/${encodeURIComponent(boardId)}`, { cache: "no-store" }),
       fetch(`${roomBase}/threads/${encodeURIComponent(tTopicId)}`, { cache: "no-store" }),
-      fetch(`${roomBase}/threads/${encodeURIComponent(lTopicId)}`, { cache: "no-store" }),
       fetch(`${roomBase}/whiteboard/${encodeURIComponent(vBoardId)}`, { cache: "no-store" }),
       fetch(`${roomBase}/course-config`, { cache: "no-store" })
     ]);
@@ -597,7 +694,6 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey) {
     let changed = false;
     if (wbRes.ok) changed = mergeRemoteWhiteboard(classCode, caseId, await wbRes.json()) || changed;
     if (tRes.ok) changed = mergeRemoteThreads(classCode, topicKey || caseId, "threads", await tRes.json()) || changed;
-    if (lRes.ok) changed = mergeRemoteThreads(classCode, topicKey || caseId, "line", await lRes.json()) || changed;
 
     if (vdRes.ok) {
       const vd = await vdRes.json();
@@ -624,7 +720,87 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey) {
   }
 }
 
-// 啟動 Cloudflare WebSocket 即時推播 ＋ HTTP 備援輪詢
+/* ==========================================================================
+   教師專用完整稽核查詢 API：抓取指定班級 × 指定案件的所有學生留言與投票（含未修改原稿）
+   ========================================================================== */
+async function fetchTeacherAuditData(classCode, caseId, topicKey) {
+  const tk = topicKey || caseId;
+  await pullClassRealtimeSync(classCode, caseId, tk);
+
+  const votes = getClassVotes(classCode, caseId);
+  const posts = getClassPosts(classCode, tk, "threads");
+  const verdict = getClassVerdict(classCode, caseId);
+
+  const byStudent = {};
+  const ensureStudent = (sid, meta) => {
+    const key = String(sid || "UNKNOWN");
+    if (!byStudent[key]) {
+      byStudent[key] = {
+        studentId: key,
+        classCode: meta.classCode || classCode,
+        seat: String(meta.seat || "0"),
+        seatNum: parseInt(meta.seat, 10) || 0,
+        name: meta.name || meta.author || key,
+        isTeacher: Boolean(meta.isTeacher),
+        vote: null,
+        slot1: null,
+        slot2: null
+      };
+    } else {
+      if (meta.name && (!byStudent[key].name || byStudent[key].name === key)) byStudent[key].name = meta.name;
+      if (meta.seat && (!byStudent[key].seat || byStudent[key].seat === "0")) {
+        byStudent[key].seat = String(meta.seat);
+        byStudent[key].seatNum = parseInt(meta.seat, 10) || 0;
+      }
+    }
+    return byStudent[key];
+  };
+
+  votes.forEach((v) => {
+    const st = ensureStudent(v.studentId || v.voterKey, v);
+    const hist = Array.isArray(v.history) && v.history.length
+      ? v.history
+      : [{
+          version: 1,
+          isOriginal: true,
+          guilty: Boolean(v.guilty),
+          severity: Number(v.severity) || 5,
+          quadrant: v.quadrant || computeQuadrant(Boolean(v.guilty), Number(v.severity) || 5),
+          reason: v.reason || "",
+          at: v.createdAt || v.updatedAt || Date.now(),
+          timeStr: v.timeStr || ""
+        }];
+    st.vote = { ...v, history: hist, edited: hist.length > 1, revisionCount: hist.length };
+  });
+
+  posts.forEach((p) => {
+    const cleanName = p.name || String(p.author || "").replace(/^\d+\s+\d+號\s*/, "").trim();
+    const st = ensureStudent(p.studentId, { ...p, name: cleanName });
+    const hist = Array.isArray(p.history) && p.history.length
+      ? p.history
+      : [{
+          version: 1,
+          isOriginal: true,
+          id: p.id,
+          roleId: p.roleId || "passerby",
+          text: p.text || "",
+          createdAt: p.createdAt || p.updatedAt || Date.now(),
+          time: p.time || ""
+        }];
+    const enriched = { ...p, history: hist, edited: hist.length > 1, revisionCount: hist.length };
+    if (p.slot === 2) st.slot2 = enriched;
+    else st.slot1 = enriched;
+  });
+
+  const students = Object.values(byStudent).sort((a, b) => {
+    if (a.isTeacher !== b.isTeacher) return a.isTeacher ? -1 : 1;
+    return (a.seatNum - b.seatNum) || String(a.studentId).localeCompare(String(b.studentId));
+  });
+
+  return { classCode, caseId, topicKey: tk, students, votes, posts, verdict };
+}
+
+// 啟動 Cloudflare WebSocket 即時推播 ＋ HTTP 備援輪詢（僅保留 Threads 與白板，移除 LINE）
 function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
   let ws = null;
   let subscribedSig = "";
@@ -642,7 +818,6 @@ function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
     ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeBoardId(p.classCode, p.caseId) }));
     ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeVerdictBoardId(p.classCode, p.caseId) }));
     ws.send(JSON.stringify({ type: "subscribe", channel: "threads", id: makeTopicId(p.classCode, tk, "threads") }));
-    ws.send(JSON.stringify({ type: "subscribe", channel: "threads", id: makeTopicId(p.classCode, tk, "line") }));
   }
 
   function connectWs() {
@@ -675,12 +850,8 @@ function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
         } else if (msg.event === "whiteboard_vote" && msg.boardId === makeVerdictBoardId(p.classCode, p.caseId) && msg.vote) {
           localStorage.setItem(verdictStoreKey(p.classCode, p.caseId), JSON.stringify(msg.vote));
           updated = true;
-        } else if (msg.event === "threads_full") {
-          if (msg.topicId === makeTopicId(p.classCode, tk, "threads")) {
-            updated = mergeRemoteThreads(p.classCode, tk, "threads", msg.data);
-          } else if (msg.topicId === makeTopicId(p.classCode, tk, "line")) {
-            updated = mergeRemoteThreads(p.classCode, tk, "line", msg.data);
-          }
+        } else if (msg.event === "threads_full" && msg.topicId === makeTopicId(p.classCode, tk, "threads")) {
+          updated = mergeRemoteThreads(p.classCode, tk, "threads", msg.data);
         } else if (msg.event === "threads_post" || msg.event === "threads_react") {
           pullClassRealtimeSync(p.classCode, p.caseId, tk).then((r) => {
             if (r.changed && typeof onUpdateFn === "function") onUpdateFn(r);

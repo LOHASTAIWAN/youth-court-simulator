@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Threads／LINE 班級即時輿論討論室（全版）｜🌈🚨青少年法治教育與個人與法律界限</title>
+  <title>Threads 班級即時輿論討論室（全版）｜🌈🚨青少年法治教育與個人與法律界限</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -35,7 +35,7 @@
       <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
         <div>
           <h1 class="neon-brand-title" style="font-size:1.15rem;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
-          <p class="brand-sub-drama" style="font-size:0.78rem;">Threads／LINE 班級專屬輿論現場｜全版模式（每人每案限 2 則留言）</p>
+          <p class="brand-sub-drama" style="font-size:0.78rem;">🌀 Threads 班級專屬輿論現場｜全版模式（每人每案限 2 則留言）</p>
         </div>
       </a>
     </div>
@@ -104,8 +104,7 @@ function loadCurrentTopic() {
       topicKey: matchedCase.id,
       topicTitle: `編號 #${matchedCase.seq}｜${matchedCase.title}（${matchedCase.age}歲）`,
       hashtag: `#${shortCat} #案號${matchedCase.id}`,
-      seedThreads: seeds.threads,
-      seedLine: seeds.line
+      seedThreads: seeds.threads
     });
   } else if (payload && payload.topicKey === currentTopicKey) {
     window.fullSocialSim.loadTopic(payload);
@@ -117,8 +116,7 @@ function loadCurrentTopic() {
       topicKey: c.id,
       topicTitle: `編號 #${c.seq}｜${c.title}（${c.age}歲）`,
       hashtag: `#${c.catName}`,
-      seedThreads: seeds.threads,
-      seedLine: seeds.line
+      seedThreads: seeds.threads
     });
   }
 }

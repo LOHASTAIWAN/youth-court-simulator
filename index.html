@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>🌈🚨青少年法治教育與個人與法律界限｜我們與惡的距離</title>
-  <meta name="description" content="長億高中國中部法治教育互動工作台：301–312學生實名報到、台灣前十大未成年犯罪類型精選10大經典兩難案例、班級專屬 Threads／LINE 討論與四象限便利貼大白板。" />
+  <meta name="description" content="長億高中國中部法治教育互動工作台：學生實名報到、台灣前十大未成年犯罪類型精選10大經典兩難案例、班級專屬 Threads 討論與四象限便利貼大白板。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -33,16 +33,17 @@
     <div class="toolbar">
       <a href="yang-case.html" class="btn btn-danger" style="text-decoration:none;font-weight:800;">🚨 楊承勳命案（第一節課專題）</a>
       <a href="age-law-guide.html" class="btn btn-primary" style="text-decoration:none;">📜 台灣年齡區分的適用法律與民事刑事</a>
-      <button class="btn" onclick="openFullSocial()" id="topSocialBtn" title="新分頁開啟本班 Threads／LINE 討論（每人限2則，免重登）">↗ Threads 討論 (0)</button>
-      <button class="btn btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="新分頁開啟四象限便利貼大白板（每人限1票，免重登）">↗ 四象限白板 (0)</button>
-      <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 教師課程／雲端設定</button>
+      <button class="btn" onclick="openFullSocial()" id="topSocialBtn" title="新分頁開啟本班 Threads 討論（每人限2則，免重登）">↗ Threads 討論 (0)</button>
+      <button class="btn btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="新分頁開啟白板投票與合議庭裁定大白板（每人限1票，免重登）">↗ 白板 × 合議庭 (0)</button>
+      <button class="btn btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 教師設定</button>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <div id="studentStatusPill"></div>
       <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" id="logoutClearBtn" title="僅清除個人登入資料（班級座號學號姓名），完整保留已發表的串文與白板投票">🚪 登出清除我的紀錄</button>
     </div>
   </div>
 
-  <!-- 主題分頁導覽列 + 學生報到狀態（教師可於此切換檢視班級） -->
+  <!-- 主題分頁導覽列 -->
   <nav class="sub-nav" aria-label="主題導覽">
     <div class="sub-nav-inner">
       <div class="nav-tabs">
@@ -52,7 +53,6 @@
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
         <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
       </div>
-      <div id="studentStatusPill"></div>
     </div>
   </nav>
 </header>
@@ -90,11 +90,11 @@
     <span style="font-size:0.8rem;color:var(--ink-muted);">平板或大螢幕投影討論時，可點此收合左側列表讓案情卷宗全版呈現</span>
   </div>
 
-  <!-- 主工作區：左側案卷列表 + 右側審判席（含單一簡化合議庭） -->
+  <!-- 主工作區：左側案卷列表 + 右側審判席（卷宗・法條對照・四方立場） -->
   <section class="workspace" id="mainWorkspace" aria-label="案件卷宗與模擬審判席">
     <aside class="case-list-wrap">
       <div class="case-list-meta">
-        <span id="caseCountLabel">顯示 4 筆案件</span>
+        <span id="caseCountLabel">顯示 1 筆案件</span>
         <span id="filterStatusLabel">第一節課指定案件</span>
       </div>
       <div id="caseList"></div>
@@ -103,11 +103,8 @@
     <article class="court-bench" id="courtBench"></article>
   </section>
 
-  <!-- 預設新分頁全版入口：Threads／LINE 班級討論室 ＋ 四象限便利貼大白板 -->
-  <section class="launch-hub-grid" id="launchHubSection" aria-label="班級即時討論與四象限大白板入口"></section>
-
-  <!-- 本班單一合議庭歷案裁定紀錄總覽 -->
-  <section class="class-summary-section" id="classSummarySection" aria-label="本班單一合議庭裁定紀錄"></section>
+  <!-- 整合區：白板投票 × 合議庭最終裁定（彩色便利貼整合牆）＋ Threads 討論啟動卡 -->
+  <section id="launchHubSection" aria-label="白板投票與合議庭最終裁定整合牆及Threads討論"></section>
 </main>
 
 <!-- 教師專用：三節課指定案件（每節最多5案）＋ 自由瀏覽開關 ＋ 雲端資料庫連線設定 -->

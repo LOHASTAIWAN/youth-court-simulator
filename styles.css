@@ -2839,3 +2839,235 @@ body.gate-locked .site-footer {
   margin-right: 4px;
   display: inline-block;
 }
+
+/* ==========================================================================
+   v7.0 優化：右上角鮮明學生／教師身分徽章 ＋ 白板投票與合議庭裁定便利貼整合樣式
+   ========================================================================== */
+.student-top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+  color: #ffffff;
+  border: 2px solid #fbbf24;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.32);
+  line-height: 1.25;
+}
+.student-top-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+.student-top-primary {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.student-top-primary strong {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #fef08a;
+}
+.student-top-sub {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  opacity: 0.92;
+  white-space: nowrap;
+}
+
+.teacher-top-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  color: #fef08a;
+  border: 2px solid #f59e0b;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28);
+}
+.teacher-top-label {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #fde047;
+  white-space: nowrap;
+}
+.teacher-top-badge .teacher-class-select {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.teacher-top-badge .teacher-class-select option {
+  color: #0f172a;
+  background: #ffffff;
+}
+.teacher-audit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #ffffff !important;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  transition: filter 0.15s ease;
+}
+.teacher-audit-link:hover {
+  filter: brightness(1.1);
+}
+
+/* 白板投票 × 合議庭最終裁定 整合便利貼牆 */
+.unified-verdict-board {
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  border-top: 5px solid var(--brass);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-md);
+}
+.unified-verdict-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.unified-verdict-head h3 {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+
+/* 合議庭最終裁定：醒目金色主便利貼 */
+.verdict-master-sticky {
+  background: linear-gradient(145deg, #fef9c3 0%, #fde68a 100%);
+  color: #451a03;
+  border: 2px solid #d97706;
+  border-top: 7px solid #b45309;
+  border-radius: 6px 16px 6px 16px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 20px rgba(180, 83, 9, 0.18);
+  position: relative;
+  margin-bottom: 16px;
+}
+.verdict-master-sticky::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #b91c1c;
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+.verdict-master-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.verdict-master-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #92400e;
+  color: #fef3c7;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+.verdict-master-main {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+  color: #451a03;
+}
+.verdict-master-meta {
+  font-size: 0.84rem;
+  line-height: 1.62;
+  color: #78350f;
+}
+
+/* 大小適當的彩色便利貼預覽牆（供首頁與楊承勳專頁呈現） */
+.compact-sticky-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px;
+  align-items: flex-start;
+  margin: 12px 0 14px;
+}
+.compact-sticky-note {
+  width: 168px;
+  padding: 10px 11px 9px;
+  border-radius: 4px 11px 4px 11px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-top: 5px solid var(--note-border, #f59e0b);
+  background: var(--note-bg, #fef3c7);
+  color: var(--note-ink, #1f2937);
+  box-shadow: 0 4px 11px rgba(0, 0, 0, 0.11);
+  position: relative;
+  transition: transform 0.15s ease;
+}
+.compact-sticky-note:nth-child(odd) { transform: rotate(-0.8deg); }
+.compact-sticky-note:nth-child(even) { transform: rotate(0.8deg); }
+.compact-sticky-note:hover { transform: scale(1.04) rotate(0deg); z-index: 4; }
+.compact-sticky-who {
+  font-weight: 900;
+  font-size: 0.84rem;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+.compact-sticky-tag {
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  font-weight: 800;
+  margin-bottom: 5px;
+  opacity: 0.9;
+}
+.compact-sticky-text {
+  font-size: 0.79rem;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.verdict-quick-editor {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 12px;
+}
+@media (max-width: 720px) {
+  .compact-sticky-note { width: calc(50% - 6px); min-width: 142px; }
+  .student-top-badge { padding: 5px 10px; }
+}

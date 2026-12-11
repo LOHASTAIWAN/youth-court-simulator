@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>教師稽核總表（各班留言與投票含未修改原稿）｜🌈🚨青少年法治教育與個人與法律界限</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .home-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+    .audit-controls {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-top: 4px solid var(--crimson);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .audit-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .audit-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .audit-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+    }
+    .audit-kpi span { display: block; font-size: 0.78rem; color: var(--ink-muted); font-weight: 700; }
+    .audit-kpi strong { font-size: 1.32rem; font-family: var(--font-mono); color: var(--ink); }
+
+    .student-audit-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .student-audit-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .student-audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+    }
+    .audit-block {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .audit-block-title {
+      font-weight: 800;
+      font-size: 0.88rem;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .rev-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--sage);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    .rev-item.rev-edited {
+      border-left-color: var(--amber);
+    }
+    .rev-meta {
+      font-size: 0.75rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .teacher-lock-panel {
+      max-width: 520px;
+      margin: 60px auto;
+      background: var(--surface);
+      border: 2px solid var(--crimson-border);
+      border-radius: 16px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+    }
+    @media print {
+      .site-header, .audit-controls, .toast { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .student-audit-card { break-inside: avoid; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <a href="index.html" class="home-back-btn">← 回首頁</a>
+      <a href="index.html" class="brand brand-home-link">
+        <div>
+          <h1 class="neon-brand-title" style="font-size:1.15rem;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
+          <p class="brand-sub-drama" style="font-size:0.78rem;">🔐 教師管理者專屬｜各班學生留言與投票完整稽核總表（含未修改原稿）</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="toolbar">
+      <div id="studentStatusPill"></div>
+      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色">深色</button>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)">🚪 登出</button>
+    </div>
+  </div>
+</header>
+
+<main class="fullpage-container" id="auditMain"></main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
+<script src="students-auth.js"></script>
+<script src="sync-config.js"></script>
+<script src="cloud-sync.js"></script>
+<script src="social-sim.js"></script>
+<script>
+const AUDIT_TOPICS = [
+  ...CASES_DATA.map((c) => ({ id: c.id, label: `#${c.seq} 案號 ${c.id}｜${c.title}` })),
+  { id: "between-us", label: "🎬 專題｜我們與惡的距離（戲院無差別槍擊案）" },
+  { id: "age18-s1", label: "🚧 18歲故事1｜機車無照與改裝競速" },
+  { id: "age18-s2", label: "🚧 18歲故事2｜網路打工借帳戶變人頭" },
+  { id: "age18-s3", label: "🚧 18歲故事3｜情侶18歲跨過兩小無猜界線" },
+  { id: "age18-s4", label: "🚧 18歲故事4｜KTV慶生酒駕與群毆助陣" }
+];
+
+const urlParams = new URLSearchParams(window.location.search);
+let auditClassCode = urlParams.get("class") || getActiveClassCode() || "301";
+if (!CLASS_OPTIONS.some((c) => c.code === auditClassCode)) auditClassCode = "301";
+let auditCaseId = urlParams.get("case") || "0-1";
+if (!AUDIT_TOPICS.some((t) => t.id === auditCaseId)) auditCaseId = "0-1";
+let auditFilter = "all"; // all | edited | unedited
+let auditQuery = "";
+let latestAuditData = null;
+
+function escapeHtml(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function roleLabel(roleId) {
+  return typeof getSimRole === "function" ? getSimRole(roleId).name : (roleId || "路人甲");
+}
+
+function unlockAuditAsTeacher(e) {
+  e.preventDefault();
+  const pw = (document.getElementById("auditTeacherPw").value || "").trim();
+  const ok = window.CYHS_TEACHER_AUTH
+    ? window.CYHS_TEACHER_AUTH.login(pw)
+    : (sha256Hex(`CYHS-TEACHER-PASS::${pw}`).slice(0, 24) === TEACHER_PASS_HASH);
+  if (!ok) {
+    showToast("❌ 教師密碼錯誤，無法進入學生稽核總表！");
+    return;
+  }
+  setCurrentStudent({
+    classLabel: "教師演示",
+    classCode: "師",
+    seat: "0",
+    studentId: "TEACHER",
+    name: "指導老師",
+    gender: "師",
+    group: "班級合議庭",
+    isTeacher: true,
+    loginAt: new Date().toISOString(),
+    lastActiveAt: Date.now()
+  });
+  renderStudentPill();
+  loadAuditAndRender();
+}
+
+function renderLockedScreen() {
+  document.getElementById("auditMain").innerHTML = `
+    <div class="teacher-lock-panel">
+      <div style="font-size:2.4rem;margin-bottom:8px;">🔐</div>
+      <h2 style="font-family:var(--font-serif);font-size:1.35rem;margin-bottom:8px;">教師管理者專屬權限</h2>
+      <p style="font-size:0.9rem;color:var(--ink-secondary);line-height:1.7;margin-bottom:18px;">
+        本頁可檢視 <strong>中一 101–111 與 中三 301–312 共 23 班</strong>每位學生的 Threads 留言與白板投票完整歷程（<strong>含未修改原稿與歷次修改紀錄</strong>），僅限教師管理者密碼解鎖。
+      </p>
+      <form onsubmit="unlockAuditAsTeacher(event)" style="display:flex;gap:8px;justify-content:center;">
+        <input type="password" id="auditTeacherPw" class="composer-input" placeholder="請輸入統一教師密碼" required />
+        <button type="submit" class="btn btn-primary">解鎖檢視</button>
+      </form>
+    </div>
+  `;
+}
+
+async function loadAuditAndRender() {
+  if (!isTeacherUser()) {
+    renderLockedScreen();
+    return;
+  }
+  const main = document.getElementById("auditMain");
+  if (!latestAuditData) {
+    main.innerHTML = `<div class="empty-state" style="padding:40px;">⏳ 正在從 Cloudflare 雲端資料庫載入 ${escapeHtml(getActiveClassLabel(auditClassCode))} 的完整紀錄（含未修改原稿）...</div>`;
+  }
+  latestAuditData = await fetchTeacherAuditData(auditClassCode, auditCaseId, auditCaseId);
+  renderAuditUI();
+}
+
+function changeAuditClass(code) {
+  auditClassCode = code;
+  setTeacherViewClass(code);
+  renderStudentPill();
+  loadAuditAndRender();
+}
+
+function changeAuditCase(id) {
+  auditCaseId = id;
+  loadAuditAndRender();
+}
+
+function setAuditFilter(f) {
+  auditFilter = f;
+  renderAuditUI();
+}
+
+function renderVoteRevisions(vote) {
+  if (!vote) return `<div style="font-size:0.82rem;color:var(--ink-muted);">尚未投票</div>`;
+  const hist = vote.history || [];
+  return hist.map((h) => `
+    <div class="rev-item ${h.isOriginal ? "" : "rev-edited"}">
+      <div class="rev-meta">
+        <span style="color:${h.isOriginal ? "var(--sage)" : "var(--amber)"};">
+          ${h.isOriginal ? "🟢 原始未修改投票（第1版）" : `🟡 修改後投票（第${h.version}版）`}
+        </span>
+        <span style="color:var(--ink-muted);font-family:var(--font-mono);">${escapeHtml(h.timeStr || "")}</span>
+      </div>
+      <div><strong>${h.guilty ? "🔴 認定有罪" : "🟢 傾向無罪"}</strong> · 刑期強度 <strong>${h.severity || 5}/10</strong>（${escapeHtml(h.quadrant || "")}）</div>
+      <div style="margin-top:3px;">理由：${escapeHtml(h.reason || "無填寫")}</div>
+    </div>
+  `).join("");
+}
+
+function renderPostRevisions(post, slotNum) {
+  if (!post) return `<div style="font-size:0.82rem;color:var(--ink-muted);">尚未發表第 ${slotNum} 則留言</div>`;
+  const hist = post.history || [];
+  return hist.map((h) => `
+    <div class="rev-item ${h.isOriginal ? "" : "rev-edited"}">
+      <div class="rev-meta">
+        <span style="color:${h.isOriginal ? "var(--sage)" : "var(--amber)"};">
+          ${h.isOriginal ? "🟢 未修改原稿（第1版）" : `🟡 修改後留言（第${h.version}版）`} · 扮演：${escapeHtml(roleLabel(h.roleId))}
+        </span>
+        <span style="color:var(--ink-muted);font-family:var(--font-mono);">${escapeHtml(h.time || "")}</span>
+      </div>
+      <div>${escapeHtml(h.text)}</div>
+    </div>
+  `).join("");
+}
+
+function getFilteredStudents() {
+  if (!latestAuditData) return [];
+  return latestAuditData.students.filter((st) => {
+    const hasEdit = Boolean((st.vote && st.vote.edited) || (st.slot1 && st.slot1.edited) || (st.slot2 && st.slot2.edited));
+    if (auditFilter === "edited" && !hasEdit) return false;
+    if (auditFilter === "unedited" && hasEdit) return false;
+    if (auditQuery) {
+      const hay = `${st.seat} ${st.name} ${st.studentId} ${st.vote ? st.vote.reason : ""} ${st.slot1 ? st.slot1.text : ""} ${st.slot2 ? st.slot2.text : ""}`.toLowerCase();
+      if (!hay.includes(auditQuery.toLowerCase())) return false;
+    }
+    return true;
+  });
+}
+
+function renderAuditUI() {
+  if (!isTeacherUser()) { renderLockedScreen(); return; }
+  const data = latestAuditData || { students: [], votes: [], posts: [], verdict: null };
+  const classLabel = getActiveClassLabel(auditClassCode);
+  const topicObj = AUDIT_TOPICS.find((t) => t.id === auditCaseId) || AUDIT_TOPICS[0];
+
+  const editedVotes = data.votes.filter((v) => (v.history && v.history.length > 1) || v.edited).length;
+  const editedPosts = data.posts.filter((p) => (p.history && p.history.length > 1) || p.edited).length;
+  const totalRawRevs = data.votes.reduce((a, v) => a + (v.history ? v.history.length : 1), 0)
+    + data.posts.reduce((a, p) => a + (p.history ? p.history.length : 1), 0);
+
+  const filtered = getFilteredStudents();
+
+  document.getElementById("auditMain").innerHTML = `
+    <section class="audit-controls">
+      <div class="audit-row" style="justify-content:space-between;">
+        <div>
+          <h2 style="font-family:var(--font-serif);font-size:1.32rem;">📋 教師管理者｜各班學生留言與投票完整稽核總表（含未修改原稿）</h2>
+          <p style="font-size:0.84rem;color:var(--ink-muted);">系統自動保存每位學生第一次送出的「未修改原稿」與每一次修改紀錄，可供評量思辨歷程與課堂回顧。</p>
+        </div>
+        <div class="audit-row">
+          <button type="button" class="btn btn-primary btn-sm" onclick="loadAuditAndRender()">🔄 重新整理雲端資料</button>
+          <button type="button" class="btn btn-sage btn-sm" onclick="exportAuditCSV()">📊 匯出 CSV (Excel)</button>
+          <button type="button" class="btn btn-sm" onclick="exportAuditDoc()">📝 匯出 Word / Docs</button>
+          <button type="button" class="btn btn-sm" onclick="window.print()">🖨️ 列印／PDF</button>
+        </div>
+      </div>
+
+      <div class="audit-row">
+        <label style="font-weight:800;font-size:0.86rem;">選擇班級：</label>
+        <select class="btn" onchange="changeAuditClass(this.value)" aria-label="選擇稽核班級">
+          <optgroup label="中一（七年級 101–111）">
+            ${CLASS_OPTIONS.filter((c) => c.code.startsWith("1")).map((c) => `<option value="${c.code}" ${c.code === auditClassCode ? "selected" : ""}>${c.label}（${c.code}）</option>`).join("")}
+          </optgroup>
+          <optgroup label="中三（九年級 301–312）">
+            ${CLASS_OPTIONS.filter((c) => c.code.startsWith("3")).map((c) => `<option value="${c.code}" ${c.code === auditClassCode ? "selected" : ""}>${c.label}（${c.code}）</option>`).join("")}
+          </optgroup>
+        </select>
+
+        <label style="font-weight:800;font-size:0.86rem;">選擇案件：</label>
+        <select class="btn" onchange="changeAuditCase(this.value)" aria-label="選擇稽核案件" style="max-width:380px;">
+          ${AUDIT_TOPICS.map((t) => `<option value="${t.id}" ${t.id === auditCaseId ? "selected" : ""}>${escapeHtml(t.label)}</option>`).join("")}
+        </select>
+
+        <input type="search" class="search-input" style="min-width:190px;" placeholder="搜尋座號、姓名或關鍵字..." value="${escapeHtml(auditQuery)}" oninput="auditQuery = this.value; renderAuditUI();" />
+      </div>
+
+      <div class="audit-row">
+        <div class="segmented">
+          <button type="button" class="${auditFilter === "all" ? "active" : ""}" onclick="setAuditFilter('all')">全部學生紀錄 (${data.students.length} 人)</button>
+          <button type="button" class="${auditFilter === "edited" ? "active" : ""}" onclick="setAuditFilter('edited')">🟡 僅看有修改紀錄</button>
+          <button type="button" class="${auditFilter === "unedited" ? "active" : ""}" onclick="setAuditFilter('unedited')">🟢 僅看未修改原稿</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="audit-kpi-grid">
+      <div class="audit-kpi"><span>目前檢視班級</span><strong style="font-size:1.1rem;">${escapeHtml(classLabel)}</strong></div>
+      <div class="audit-kpi"><span>已參與學生人數</span><strong>${data.students.length} 人</strong></div>
+      <div class="audit-kpi"><span>白板投票人數（含修改）</span><strong>${data.votes.length} 票 <small style="font-size:0.78rem;color:var(--amber);">(${editedVotes}人曾改)</small></strong></div>
+      <div class="audit-kpi"><span>Threads 留言則數（含修改）</span><strong>${data.posts.length} 則 <small style="font-size:0.78rem;color:var(--amber);">(${editedPosts}則曾改)</small></strong></div>
+      <div class="audit-kpi"><span>完整歷程總版本數</span><strong>${totalRawRevs} 版</strong></div>
+    </section>
+
+    ${data.verdict ? `
+      <div class="verdict-master-sticky">
+        <div class="verdict-master-top">
+          <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 合議庭最終裁定紀錄</span>
+          <span style="font-size:0.78rem;font-weight:700;">記錄者：${escapeHtml(data.verdict.updatedBy || "")} · ${escapeHtml(data.verdict.timeStr || "")}</span>
+        </div>
+        <div class="verdict-master-main">${escapeHtml(data.verdict.verdictText || "")}</div>
+        <div class="verdict-master-meta">
+          <strong>附帶條件：</strong>${data.verdict.conditions && data.verdict.conditions.length ? escapeHtml(data.verdict.conditions.join("、")) : "無"}<br/>
+          <strong>共同理由：</strong>${escapeHtml(data.verdict.reason || "")}
+        </div>
+      </div>
+    ` : ""}
+
+    <section>
+      ${filtered.length === 0 ? `
+        <div class="empty-state" style="padding:36px;">
+          目前「<strong>${escapeHtml(classLabel)}</strong>」在「<strong>${escapeHtml(topicObj.label)}</strong>」尚無符合條件的學生留言或投票紀錄。
+        </div>
+      ` : filtered.map((st) => {
+        const hasEdit = Boolean((st.vote && st.vote.edited) || (st.slot1 && st.slot1.edited) || (st.slot2 && st.slot2.edited));
+        return `
+          <article class="student-audit-card">
+            <div class="student-audit-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="badge badge-brass">${escapeHtml(st.classCode)}班 ${st.isTeacher ? "教師" : `${escapeHtml(st.seat)}號`}</span>
+                <strong style="font-size:1.05rem;">${escapeHtml(st.name)}</strong>
+                <span style="font-family:var(--font-mono);font-size:0.8rem;color:var(--ink-muted);">學號 ${escapeHtml(st.studentId)}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="badge ${hasEdit ? "age-adult" : "age-minor"}">${hasEdit ? "🟡 包含修改歷程（已保留原稿）" : "🟢 皆為未修改原稿"}</span>
+                <span class="badge badge-brass">投票 ${st.vote ? "1/1" : "0/1"} · 留言 ${(st.slot1 ? 1 : 0) + (st.slot2 ? 1 : 0)}/2</span>
+              </div>
+            </div>
+
+            <div class="student-audit-grid">
+              <div class="audit-block">
+                <div class="audit-block-title">
+                  <span>🗳️ 白板投票（限 1 票）</span>
+                  <span style="font-size:0.75rem;color:var(--ink-muted);">${st.vote ? `共 ${st.vote.revisionCount} 版` : "未投"}</span>
+                </div>
+                ${renderVoteRevisions(st.vote)}
+              </div>
+
+              <div class="audit-block">
+                <div class="audit-block-title">
+                  <span>🌀 Threads 第 1 則留言</span>
+                  <span style="font-size:0.75rem;color:var(--ink-muted);">${st.slot1 ? `共 ${st.slot1.revisionCount} 版` : "未發"}</span>
+                </div>
+                ${renderPostRevisions(st.slot1, 1)}
+              </div>
+
+              <div class="audit-block">
+                <div class="audit-block-title">
+                  <span>🌀 Threads 第 2 則留言</span>
+                  <span style="font-size:0.75rem;color:var(--ink-muted);">${st.slot2 ? `共 ${st.slot2.revisionCount} 版` : "未發"}</span>
+                </div>
+                ${renderPostRevisions(st.slot2, 2)}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("")}
+    </section>
+  `;
+}
+
+function csvCell(v) {
+  return `"${String(v || "").replace(/"/g, '""')}"`;
+}
+
+function exportAuditCSV() {
+  const data = latestAuditData;
+  if (!data || !data.students.length) { showToast("目前無資料可匯出！"); return; }
+  const rows = [
+    ["班級", "座號", "姓名", "學號", "項目類型", "版次", "是否為未修改原稿", "時間", "立場/扮演角色", "內容/理由"]
+  ];
+  data.students.forEach((st) => {
+    if (st.vote) {
+      st.vote.history.forEach((h) => {
+        rows.push([st.classCode, st.seat, st.name, st.studentId, "白板投票", `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.timeStr, `${h.guilty ? "有罪" : "無罪"} ${h.severity}/10`, h.reason]);
+      });
+    }
+    [st.slot1, st.slot2].forEach((p, idx) => {
+      if (!p) return;
+      p.history.forEach((h) => {
+        rows.push([st.classCode, st.seat, st.name, st.studentId, `Threads第${idx + 1}則`, `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.time, roleLabel(h.roleId), h.text]);
+      });
+    });
+  });
+  const csv = "\ufeff" + rows.map((r) => r.map(csvCell).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `教師稽核總表_${auditClassCode}班_案${auditCaseId}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("已匯出 CSV（含未修改原稿與修改歷程），可直接用 Excel 開啟！");
+}
+
+function exportAuditDoc() {
+  const data = latestAuditData;
+  if (!data || !data.students.length) { showToast("目前無資料可匯出！"); return; }
+  const classLabel = getActiveClassLabel(auditClassCode);
+  const topicObj = AUDIT_TOPICS.find((t) => t.id === auditCaseId) || AUDIT_TOPICS[0];
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
+    <head><meta charset="utf-8" /><title>教師稽核總表_${auditClassCode}</title>
+    <style>body{font-family:"Microsoft JhengHei",sans-serif;line-height:1.5;}table{width:100%;border-collapse:collapse;font-size:10pt;}th,td{border:1px solid #999;padding:6px;vertical-align:top;}th{background:#f3efe6;}</style>
+    </head><body>
+      <h2>教師稽核總表（含未修改原稿）｜${escapeHtml(classLabel)}</h2>
+      <p><strong>案件：</strong>${escapeHtml(topicObj.label)}｜<strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</p>
+      <table>
+        <tr><th>座號姓名</th><th>白板投票（含未修改原稿）</th><th>Threads 第 1 則（含原稿）</th><th>Threads 第 2 則（含原稿）</th></tr>
+        ${data.students.map((st) => `
+          <tr>
+            <td><strong>${escapeHtml(st.seat)}號 ${escapeHtml(st.name)}</strong><br/><small>${escapeHtml(st.studentId)}</small></td>
+            <td>${st.vote ? st.vote.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.timeStr}] ${h.guilty ? "有罪" : "無罪"}(${h.severity}/10)：${escapeHtml(h.reason)}`).join("<br/>") : "未投票"}</td>
+            <td>${st.slot1 ? st.slot1.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>") : "未發言"}</td>
+            <td>${st.slot2 ? st.slot2.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>") : "未發言"}</td>
+          </tr>
+        `).join("")}
+      </table>
+    </body></html>`;
+  const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `教師稽核總表_${auditClassCode}班_案${auditCaseId}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("已下載 Word／Google Docs 教師稽核報告！");
+}
+
+function initPreferences() {
+  const t = localStorage.getItem("youth_court_theme") || "light";
+  document.documentElement.setAttribute("data-theme", t);
+  document.getElementById("themeToggleBtn").textContent = t === "dark" ? "明亮" : "深色";
+  if (localStorage.getItem("youth_court_font") === "large") {
+    document.documentElement.setAttribute("data-font", "large");
+    document.getElementById("fontToggleBtn").textContent = "A-";
+  }
+}
+function toggleTheme() {
+  const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem("youth_court_theme", next);
+  document.getElementById("themeToggleBtn").textContent = next === "dark" ? "明亮" : "深色";
+}
+function toggleFontSize() {
+  const isL = document.documentElement.getAttribute("data-font") === "large";
+  if (isL) { document.documentElement.removeAttribute("data-font"); localStorage.setItem("youth_court_font", "normal"); document.getElementById("fontToggleBtn").textContent = "A+"; }
+  else { document.documentElement.setAttribute("data-font", "large"); localStorage.setItem("youth_court_font", "large"); document.getElementById("fontToggleBtn").textContent = "A-"; }
+}
+
+function onStudentAuthChanged() { loadAuditAndRender(); }
+function onTeacherClassChanged(code) { auditClassCode = code; loadAuditAndRender(); }
+
+initPreferences();
+renderStudentPill();
+loadAuditAndRender();
+</script>
+</body>
+</html>

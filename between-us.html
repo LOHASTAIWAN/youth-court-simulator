@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>我們與惡的距離｜🌈🚨青少年法治教育與個人與法律界限</title>
-  <meta name="description" content="以台灣社會寫實劇《我們與惡的距離》（The World Between Us）為題材的獨立互動思辨網頁。學生可扮演加害者、被害人家屬、辯護律師、路人甲與正義魔人，在 Threads 與 LINE 模擬社群輿論風暴（班級即時同步，每人限 2 則），並對照模擬法庭四方客觀立場與本班立場白板（限 1 票）。" />
+  <meta name="description" content="以台灣社會寫實劇《我們與惡的距離》（The World Between Us）為題材的獨立互動思辨網頁。學生可扮演加害者、被害人家屬、辯護律師、路人甲與正義魔人，在 Threads 模擬社群輿論風暴（班級即時同步，每人限 2 則），並對照模擬法庭四方客觀立場與本班立場白板（限 1 票）。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -33,6 +33,7 @@
     <div class="toolbar">
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <div id="studentStatusPill"></div>
       <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="僅清除個人登入資料，完整保留串文與投票紀錄">🚪 登出清除我的紀錄</button>
     </div>
   </div>
@@ -46,7 +47,6 @@
         <a class="nav-tab" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
         <a class="nav-tab active" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
       </div>
-      <div id="studentStatusPill"></div>
     </div>
   </nav>
 </header>
@@ -111,8 +111,8 @@
     </div>
   </section>
 
-  <!-- 5大角色選擇器 + Threads / LINE 班級專屬即時雲端模擬器（每人限 2 則，可修改不可刪除） -->
-  <section id="buSocialSimMount" style="margin-bottom:28px;" aria-label="我們與惡的距離班級專屬 Threads／LINE 討論室"></section>
+  <!-- 5大角色選擇器 + Threads 班級專屬即時雲端模擬器（每人限 2 則，可修改不可刪除） -->
+  <section id="buSocialSimMount" style="margin-bottom:28px;" aria-label="我們與惡的距離班級專屬 Threads 討論室"></section>
 
   <!-- 參考少年法庭模擬審判現場：四方客觀立場思辨（不預設立場） -->
   <section class="court-bench" style="margin-bottom:28px;">
@@ -186,14 +186,6 @@ const INITIAL_THREADS = [
   }
 ];
 
-const INITIAL_LINE = [
-  { id: "bu-seed-l1", isSeed: true, roleId: "troll", author: "情境引導｜隔壁棟王大哥", time: "20:14", text: "【轉傳】大家快看剛剛新聞！那個殺人魔的律師今天在法院外被潑糞了，太解氣！聽說兇手爸媽搬來我們這區賣麵，大家千萬不要去買！" },
-  { id: "bu-seed-l2", isSeed: true, roleId: "passerby", author: "情境引導｜三樓林媽媽", time: "20:15", text: "天啊真的假的？可是那是真的消息嗎？會不會又是網路亂傳害錯人啊？" },
-  { id: "bu-seed-l3", isSeed: true, roleId: "victim", author: "情境引導｜阿偉（家屬親友）", time: "20:17", text: "老實說，我們親戚家孩子就是在那場意外走的。看到律師說還要再查動機不要急著判死，家裡長輩氣到血壓都飆高了……" },
-  { id: "bu-seed-l4", isSeed: true, roleId: "lawyer", author: "情境引導｜社區法律志工陳律師", time: "20:19", text: "各位鄰居冷靜一下，辯護律師依法不能拒絕維護程序正義，而且「罪不及家人」是現代法治基本原則，隨便肉搜轉傳地址可能會觸犯個資法喔！" },
-  { id: "bu-seed-l5", isSeed: true, roleId: "perpetrator", author: "情境引導｜新搬來的大芝", time: "20:21", text: "（看著群組裡不斷跳出的肉搜訊息，手不停發抖，不敢打字回應……）" }
-];
-
 const BU_PERSPECTIVES = [
   { css: "role-youth", title: "加害者與加害者家屬（情｜沉默與連坐困境）", pillar: "情｜家族創傷與標籤", text: "加害者犯下重罪須負完全刑責，但他的父母與妹妹並未參與犯罪，卻承受社會連坐懲罰與網路肉搜。社會該如何區分「犯罪者本人」與「無辜家屬」？" },
   { css: "role-victim", title: "被害人與家屬（理｜難以癒合的喪親之痛）", pillar: "理｜創傷與正義呼求", text: "無辜生命在日常看電影的午後驟逝，家屬承受一輩子的創傷與憤怒。對家屬而言，司法若遲遲未給明確交代，或是媒體過度消費悲劇，都是反覆的二次傷害。" },
@@ -228,8 +220,7 @@ window.buSocialSim.loadTopic({
   topicKey: BU_TOPIC_KEY,
   topicTitle: "《我們與惡的距離》：戲院無差別槍擊案與社群輿論風暴",
   hashtag: "#我們與惡的距離 #媒體倫理 #正當法律程序",
-  seedThreads: INITIAL_THREADS,
-  seedLine: INITIAL_LINE
+  seedThreads: INITIAL_THREADS
 });
 
 function setBuHearingMode(mode) {

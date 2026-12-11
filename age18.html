@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>台灣 18 歲的界線｜🌈🚨青少年法治教育與個人與法律界限</title>
-  <meta name="description" content="透過4個貼近台灣青少年生活的真實情境故事，互動對照17歲364天與18歲生日隔天在《少事法》、《刑法》與《民法》上的巨大差異，並結合5大角色扮演 Threads／LINE 社群輿論模擬器、四方客觀立場與全班立場白板。" />
+  <meta name="description" content="透過4個貼近台灣青少年生活的真實情境故事，互動對照17歲364天與18歲生日隔天在《少事法》、《刑法》與《民法》上的巨大差異，並結合5大角色扮演 Threads 社群輿論模擬器、四方客觀立場與全班立場白板。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
@@ -26,14 +26,15 @@
       </div>
       <div>
         <h1>台灣 18 歲的法律界線</h1>
-        <p class="brand-sub">17歲364天 vs 18歲生日隔天：故事對照 × Threads／LINE 輿論模擬 × 四方思辨白板</p>
+        <p class="brand-sub">17歲364天 vs 18歲生日隔天：故事對照 × Threads 輿論模擬 × 四方思辨白板</p>
       </div>
     </a>
 
     <div class="toolbar">
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
-      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="登出並清除這台平板上我的登入與互動紀錄">🚪 登出清除我的紀錄</button>
+      <div id="studentStatusPill"></div>
+      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="僅清除個人登入資料，完整保留串文與投票紀錄">🚪 登出清除我的紀錄</button>
     </div>
   </div>
 
@@ -46,7 +47,6 @@
         <a class="nav-tab active" href="age18.html">🚧 台灣 18 歲的界線（故事對照）</a>
         <a class="nav-tab" href="between-us.html">🎬 我們與惡的距離（輿論法庭）</a>
       </div>
-      <div id="studentStatusPill"></div>
     </div>
   </nav>
 </header>
@@ -58,7 +58,7 @@
     <p>
       在台灣，<strong>18 歲</strong>是一條極具戲劇性的法律分水嶺。自 2023 年元旦起《民法》成年正式下修為 <strong>18 歲</strong>，
       加上《刑法》與《少年事件處理法》原本就以 18 歲為界——同樣一件事，發生在「生日前一天」與「生日隔天」，結局可能天差地遠！
-      點擊下方故事卡切換 <strong>17歲364天</strong> 與 <strong>18歲生日隔天</strong>，並進入下方的 <strong>Threads／LINE 角色扮演輿論模擬現場</strong> 展開全班思辨。
+      點擊下方故事卡切換 <strong>17歲364天</strong> 與 <strong>18歲生日隔天</strong>，並進入下方的 <strong>🌀 Threads 角色扮演輿論模擬現場</strong> 展開全班思辨。
     </p>
   </section>
 
@@ -73,8 +73,8 @@
     </div>
   </section>
 
-  <!-- 5 大角色扮演 × Threads／LINE 社群輿論模擬現場 -->
-  <section id="age18SocialSimMount" style="margin-bottom:28px;" aria-label="18歲界線社群輿論模擬現場"></section>
+  <!-- 5 大角色扮演 × Threads 社群輿論模擬現場 -->
+  <section id="age18SocialSimMount" style="margin-bottom:28px;" aria-label="18歲界線 Threads 社群輿論模擬現場"></section>
 
   <!-- 模擬審判現場四方客觀立場（情／理／矯／法） -->
   <section class="court-bench" style="margin-bottom:28px;">
@@ -119,7 +119,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <footer class="site-footer">
-  🌈🚨青少年法治教育與個人與法律界限｜台灣 18 歲法律界線故事專頁 · 結合 2023 民法成年新制、Threads／LINE 輿論模擬與四方思辨白板
+  🌈🚨青少年法治教育與個人與法律界限｜台灣 18 歲法律界線故事專頁 · 結合 2023 民法成年新制、Threads 輿論模擬與四方思辨白板
 </footer>
 
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
@@ -154,11 +154,6 @@ const AGE_STORIES = [
       { id: "s1-t2", roleId: "perpetrator", author: "小翔親友（匿名）", time: "16 分鐘前", text: "他真的嚇壞了也很後悔，沒有撞到任何人，剛錄取國立大學如果背前科一輩子就毀了，難道連一次緩起訴機會都不能給嗎？", likes: 89, reposts: 14, anger: 245 },
       { id: "s1-t3", roleId: "lawyer", author: "交通法務觀察員", time: "10 分鐘前", text: "滿18歲與17歲364天差一天就差一個世界。依法酒測超過0.25就是公共危險罪，但初犯無肇事檢察官可依法審酌緩起訴加處分金與道安講習。", likes: 210, reposts: 52, anger: 41 },
       { id: "s1-t4", roleId: "passerby", author: "剛考到駕照的高三生", time: "4 分鐘前", text: "天啊原來滿18歲騎500公尺被抓到就會留前科！以後慶生喝一口啤酒真的直接叫計程車或走路回家……", likes: 312, reposts: 67, anger: 5 }
-    ],
-    seedLine: [
-      { id: "s1-l1", roleId: "troll", author: "熱炒店常客老陳", time: "22:30", text: "聽說隔壁班那個剛滿18歲的小翔慶生酒駕被抓了！年輕人真不知天高地厚，應該吊銷駕照重罰！" },
-      { id: "s1-l2", roleId: "passerby", author: "班群同學阿傑", time: "22:32", text: "蛤？！他不是才喝兩罐啤酒騎兩個路口嗎？這樣也要移送地檢署喔？" },
-      { id: "s1-l3", roleId: "lawyer", author: "公民老師", time: "22:34", text: "沒錯！滿18歲就不再適用少事法，酒測0.32已經超過刑法0.25標準，這就是為什麼18歲生日隔天一定要特別小心法律界線。" }
     ]
   },
   {
@@ -186,11 +181,6 @@ const AGE_STORIES = [
       { id: "s2-t2", roleId: "victim", author: "高中生家長代表", time: "21 分鐘前", text: "15歲還在讀國中剛升高中，如果懷孕了誰負責？法律設18歲紅線本來就是要提醒已經成年的人學會克制！", likes: 388, reposts: 76, anger: 94 },
       { id: "s2-t3", roleId: "troll", author: "網路道德糾察隊", time: "14 分鐘前", text: "大學生拐15歲妹妹還敢說真愛？關進去反省剛好啦！", likes: 145, reposts: 23, anger: 210 },
       { id: "s2-t4", roleId: "lawyer", author: "家事法律師", time: "6 分鐘前", text: "提醒所有高中與大學情侶：刑法第227條之1「兩小無猜條款」只保護18歲以下，滿18歲與未滿16歲發生性行為就是公訴罪，一定要知道這條紅線！", likes: 612, reposts: 340, anger: 12 }
-    ],
-    seedLine: [
-      { id: "s2-l1", roleId: "passerby", author: "社團學姊", time: "21:10", text: "大家知道嗎？阿凱滿18歲跟15歲女友交往被告，居然連女方爸爸想撤告都不能撤了！" },
-      { id: "s2-l2", roleId: "victim", author: "家長群組張媽", time: "21:13", text: "說真的，女兒才15歲，當父母的看到一定會嚇到報警，這也是為了保護孩子。" },
-      { id: "s2-l3", roleId: "lawyer", author: "輔導老師", time: "21:15", text: "這正是情感教育最重要的一課：相愛更要懂法律界線與身體自主權，才不會一時衝動毀了兩個人的未來。" }
     ]
   },
   {
@@ -217,10 +207,6 @@ const AGE_STORIES = [
       { id: "s3-t1", roleId: "troll", author: "反詐戰神", time: "19 分鐘前", text: "都2026年了還有人相信「借帳戶做業績給五千」？根本就是貪錢當詐騙幫兇，85萬給我賠到脫褲！#人頭帳戶 #洗錢", likes: 478, reposts: 132, anger: 185 },
       { id: "s3-t2", roleId: "perpetrator", author: "小宇媽媽（泣訴）", time: "13 分鐘前", text: "我兒子從小就比較單純沒朋友，我們做清潔工一個月才賺三萬，85萬真的把我們全家壓垮了……", likes: 215, reposts: 41, anger: 120 },
       { id: "s3-t3", roleId: "lawyer", author: "反詐宣導律師", time: "5 分鐘前", text: "滿18歲可以自己開戶，也是詐騙集團最愛鎖定的「新鮮人頭」！記住鐵律：任何人借存摺、提款卡、網銀密碼，100%都是詐騙！", likes: 730, reposts: 410, anger: 8 }
-    ],
-    seedLine: [
-      { id: "s3-l1", roleId: "passerby", author: "同學大明", time: "18:20", text: "剛滿18歲開戶真的超多人來問要不要借帳戶賺五千，還好我沒借，不然85萬要自己扛到30歲……" },
-      { id: "s3-l2", roleId: "victim", author: "表姊上班族", time: "18:22", text: "我同事之前就被騙過50萬，抓到的也是一個18歲剛開戶的學生，錢根本追不回來，真的很無奈。" }
     ]
   },
   {
@@ -247,10 +233,6 @@ const AGE_STORIES = [
       { id: "s4-t1", roleId: "passerby", author: "大一生阿哲", time: "25 分鐘前", text: "天啊！我一直以為滿20歲才能自己簽分期跟當保人，原來2023年起18歲簽下去爸媽就救不了了？！太恐怖了吧！", likes: 689, reposts: 312, anger: 15 },
       { id: "s4-t2", roleId: "troll", author: "理財毒舌王", time: "17 分鐘前", text: "都滿18歲還幫朋友當連帶保證人？「保」字拆開就是「人呆」啦！自己簽的名自己吞下去！", likes: 244, reposts: 45, anger: 96 },
       { id: "s4-t3", roleId: "lawyer", author: "消保法小百科", time: "8 分鐘前", text: "滿18歲簽約前一定要看清三件事：總金額與利率、違約金條款、是否為連帶保證人！如果是路上被拉去推銷的「訪問交易」，記得7天內可書面解約。", likes: 810, reposts: 520, anger: 4 }
-    ],
-    seedLine: [
-      { id: "s4-l1", roleId: "perpetrator", author: "小安（焦急求救）", time: "16:05", text: "救命！我昨天剛滿18歲幫朋友簽機車保人，剛剛發現他根本沒在打工，我叫我爸去取消有用嗎？" },
-      { id: "s4-l2", roleId: "lawyer", author: "法律系表哥", time: "16:07", text: "沒用了！民法現在18歲就成年，你簽下去完全有效，爸媽不能幫你撤銷。趕快把合約拍照給我看有沒有解約條款！" }
     ]
   }
 ];
@@ -346,8 +328,7 @@ function selectActiveStory(id, scroll = false) {
     topicKey: s.id,
     topicTitle: `${s.short}｜${s.title}`,
     hashtag: `#台灣18歲界線 #${s.short.split("：")[1]}`,
-    seedThreads: s.seedThreads,
-    seedLine: s.seedLine
+    seedThreads: s.seedThreads
   });
   renderA18Perspectives();
   renderA18Poll();
