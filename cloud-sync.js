@@ -3,7 +3,7 @@
    後端引擎：Cloudflare Workers + SQLite Durable Objects + WebSocket Hibernation
    預設端點：https://youth-court-sync.fruit-a1-english.workers.dev（免設定自動連線）
    - 嚴格以班級（101–111、301–312）隔離：topicId = <班級>__<案號>__<平台>，boardId = <班級>__<案號>
-   - 全網規範：每案每人限投 1 票、限發 2 則留言（皆可隨時修改更新，禁止刪除或清除）
+   - 全網規範：每案每人限投 1 票、Threads 最多可選擇扮演 4 個角色留言（限 4 則，皆可隨時修改更新，禁止刪除或清除）
    - 學生登出只清除個人登入身分，絕不刪除資料庫中的串文與投票紀錄
    ========================================================================== */
 
@@ -11,7 +11,7 @@ const YC_API_URL_KEY = "youth_court_cloud_api_url_v5";
 const YC_TEACHER_CLASS_KEY = "youth_court_teacher_view_class_v5";
 const YC_OFFLINE_QUEUE_KEY = "youth_court_offline_queue_v5";
 const YC_COURSE_CONFIG_KEY = "youth_court_course_config_v2";
-const MAX_POSTS_PER_CASE = 2;
+const MAX_POSTS_PER_CASE = 4;
 
 const DEFAULT_CLOUD_API_URL =
   (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.workerUrl) ||
@@ -111,10 +111,10 @@ function makeVerdictBoardId(classCode, caseId) {
   return `verdict__${classCode}__${caseId}`;
 }
 
-// 解析發言槽位鍵：每人每案限 slot 1 與 slot 2（向下相容舊版無 __s1 後綴資料）
+// 解析發言槽位鍵：每人每案最多扮演 4 個角色留言（slot 1..4，向下相容舊版無 __s1 後綴資料）
 function parsePostSlotKey(rawKey) {
   const str = String(rawKey || "").trim();
-  const m = str.match(/^(.+)__s([12])$/);
+  const m = str.match(/^(.+)__s([1-4])$/);
   if (m) {
     const slot = Number(m[2]);
     return { studentId: m[1], slot, slotKey: `${m[1]}__s${slot}` };
@@ -123,7 +123,7 @@ function parsePostSlotKey(rawKey) {
 }
 
 function makePostSlotKey(studentId, slot) {
-  const s = Number(slot) === 2 ? 2 : 1;
+  const s = Math.min(MAX_POSTS_PER_CASE, Math.max(1, Number(slot) || 1));
   return `${String(studentId)}__s${s}`;
 }
 
@@ -224,23 +224,42 @@ async function sendToWorker(path, method, body) {
   const api = getCloudApiUrl();
   if (!api) return { ok: true, mode: "local" };
   const url = `${api}/api/room/${encodeURIComponent(getRoomId())}${path}`;
-  try {
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: body !== undefined ? JSON.stringify(body) : undefined
-    });
-    const data = await res.json().catch(() => ({ ok: res.ok }));
-    if (!res.ok) return { ok: false, status: res.status, error: data.error || "雲端寫入失敗" };
-    return { ok: true, mode: "cloud", data };
-  } catch (err) {
-    enqueueCloudRequest(url, method, body);
-    return { ok: true, mode: "queued", error: err.message };
+  const maxAttempts = 3;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+      const data = await res.json().catch(() => ({ ok: res.ok }));
+      if (res.ok) return { ok: true, mode: "cloud", data };
+      if ((res.status === 429 || res.status >= 500) && attempt < maxAttempts - 1) {
+        const waitMs = (attempt + 1) * 350 + Math.floor(Math.random() * 250);
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      if (res.status === 429 || res.status >= 500) {
+        enqueueCloudRequest(url, method, body);
+        return { ok: true, mode: "queued", status: res.status };
+      }
+      return { ok: false, status: res.status, error: data.error || "雲端寫入失敗" };
+    } catch (err) {
+      if (attempt < maxAttempts - 1) {
+        const waitMs = (attempt + 1) * 350 + Math.floor(Math.random() * 250);
+        await new Promise((r) => setTimeout(r, waitMs));
+        continue;
+      }
+      enqueueCloudRequest(url, method, body);
+      return { ok: true, mode: "queued", error: err.message };
+    }
   }
+  enqueueCloudRequest(url, method, body);
+  return { ok: true, mode: "queued" };
 }
 
 /* ==========================================================================
-   將 Cloudflare Durable Object 的 threads_posts 轉為「每人每案限 2 則」
+   將 Cloudflare Durable Object 的 threads_posts 轉為「每人每案最多 4 個角色留言」
    並完整保留每一則的「未修改原稿＋歷次修改紀錄（history）」供教師稽核
    ========================================================================== */
 function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
@@ -453,14 +472,16 @@ async function upsertClassPost(postData) {
   const key = postStoreKey(classCode, topicKey, platform);
   const map = readNormalizedPostMap(classCode, topicKey, platform);
 
-  // 決定寫入的槽位（嚴格限制 1 或 2，絕不超過每人每案 2 則）
+  // 決定寫入的槽位（嚴格限制 1..4，每人每案最多扮演 4 個角色留言）
   let slot = Number(postData.slot);
-  if (slot !== 1 && slot !== 2) {
-    const has1 = Boolean(map[makePostSlotKey(studentId, 1)]);
-    const has2 = Boolean(map[makePostSlotKey(studentId, 2)]);
-    if (!has1) slot = 1;
-    else if (!has2) slot = 2;
-    else slot = 2;
+  if (!(slot >= 1 && slot <= MAX_POSTS_PER_CASE)) {
+    slot = MAX_POSTS_PER_CASE;
+    for (let s = 1; s <= MAX_POSTS_PER_CASE; s++) {
+      if (!map[makePostSlotKey(studentId, s)]) {
+        slot = s;
+        break;
+      }
+    }
   }
 
   const slotKey = makePostSlotKey(studentId, slot);
@@ -786,7 +807,7 @@ async function fetchCourseConfigIfStale(force = false) {
   const api = getCloudApiUrl();
   if (!api) return false;
   try {
-    const lastTs = Number(sessionStorage.getItem(YC_CONFIG_FETCHED_AT_KEY) || "0");
+    const lastTs = Number(localStorage.getItem(YC_CONFIG_FETCHED_AT_KEY) || "0");
     if (!force && lastTs && Date.now() - lastTs < YC_CONFIG_TTL_MS) return false;
     const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
     const res = await fetch(`${roomBase}/course-config`, { cache: "no-store" });
@@ -795,7 +816,7 @@ async function fetchCourseConfigIfStale(force = false) {
       if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
         localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
       }
-      sessionStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now()));
+      localStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now()));
       return true;
     }
   } catch (_) {}
@@ -818,11 +839,11 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey, options = {}) 
     const tTopicId = makeTopicId(classCode, tk, "threads");
     const vBoardId = makeVerdictBoardId(classCode, caseId);
 
-    // 節流：預設 5 分鐘內不重複請求 /course-config，大幅省下 25% 無效流量
+    // 節流：預設 5 分鐘內跨分頁不重複請求 /course-config，大幅省下無效流量
     let needConfig = Boolean(options.forceConfig);
     if (!needConfig && options.includeConfig !== false) {
       try {
-        const lastCfg = Number(sessionStorage.getItem(YC_CONFIG_FETCHED_AT_KEY) || "0");
+        const lastCfg = Number(localStorage.getItem(YC_CONFIG_FETCHED_AT_KEY) || "0");
         if (!lastCfg || Date.now() - lastCfg >= YC_CONFIG_TTL_MS) needConfig = true;
       } catch (_) {}
     }
@@ -858,7 +879,7 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey, options = {}) 
         if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
           localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
         }
-        try { sessionStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now())); } catch (_) {}
+        try { localStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now())); } catch (_) {}
       }
 
       return { synced: true, changed, mode: "cloud" };
@@ -897,7 +918,9 @@ async function fetchTeacherAuditData(classCode, caseId, topicKey) {
         isTeacher: Boolean(meta.isTeacher),
         vote: null,
         slot1: null,
-        slot2: null
+        slot2: null,
+        slot3: null,
+        slot4: null
       };
     } else {
       if (meta.name && (!byStudent[key].name || byStudent[key].name === key)) byStudent[key].name = meta.name;
@@ -941,8 +964,8 @@ async function fetchTeacherAuditData(classCode, caseId, topicKey) {
           time: p.time || ""
         }];
     const enriched = { ...p, history: hist, edited: hist.length > 1, revisionCount: hist.length };
-    if (p.slot === 2) st.slot2 = enriched;
-    else st.slot1 = enriched;
+    const slotNum = Math.min(MAX_POSTS_PER_CASE, Math.max(1, Number(p.slot) || 1));
+    st[`slot${slotNum}`] = enriched;
   });
 
   const students = Object.values(byStudent).sort((a, b) => {
@@ -1117,6 +1140,7 @@ function startRealtimePolling(getParamsFn, onUpdateFn, fallbackIntervalMs = 2000
       subscribeChannels(false);
       return;
     }
+    if (!ws) connectWs();
     if (busy) return;
     const p = getParamsFn();
     if (!p || !p.classCode) return;

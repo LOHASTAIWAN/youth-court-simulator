@@ -284,7 +284,7 @@ function renderCategories() {
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
             <span class="badge age-adult">第一節課唯一優先特案</span>
             <span class="badge badge-brass">刑事二審定讞 12年／11年 · 民事二審判賠 1,782 萬</span>
-            <span class="badge age-minor">① Threads 限時10分(限2則) → ② 合議庭 → ③ 白板(限1票)</span>
+            <span class="badge age-minor">① Threads 限時10分(最多4角色) → ② 合議庭 → ③ 白板(限1票)</span>
           </div>
           <h3 style="font-family:var(--font-serif);font-size:1.22rem;margin-bottom:4px;color:var(--ink);">
             新北校園割頸案（楊承勳命案）：少年事件處理法、假釋門檻與公平正義之辯
@@ -892,12 +892,12 @@ function renderLaunchHub() {
       <h3>🌀 Threads 5 大角色扮演即時輿論現場（請優先進行）</h3>
       <p>
         針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 10 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點。
-        全網即時同步，每人每案限發 <strong>2 則留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
+        全網即時同步，每人每案最多可選擇扮演 <strong>4 個角色留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
       </p>
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
         <button type="button" class="btn neon-cta-btn" onclick="openFullSocial()">
-          🚀 優先開啟全版 Threads 討論（限時 10 分鐘・限 2 則・免重登）
+          🚀 優先開啟全版 Threads 討論（限時 10 分鐘・最多 4 角色・免重登）
         </button>
         ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
       </div>

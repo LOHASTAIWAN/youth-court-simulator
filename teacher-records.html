@@ -307,11 +307,12 @@ function renderPostRevisions(post, slotNum) {
 function getFilteredStudents() {
   if (!latestAuditData) return [];
   return latestAuditData.students.filter((st) => {
-    const hasEdit = Boolean((st.vote && st.vote.edited) || (st.slot1 && st.slot1.edited) || (st.slot2 && st.slot2.edited));
+    const slots = [st.slot1, st.slot2, st.slot3, st.slot4].filter(Boolean);
+    const hasEdit = Boolean((st.vote && st.vote.edited) || slots.some((s) => s.edited));
     if (auditFilter === "edited" && !hasEdit) return false;
     if (auditFilter === "unedited" && hasEdit) return false;
     if (auditQuery) {
-      const hay = `${st.seat} ${st.name} ${st.studentId} ${st.vote ? st.vote.reason : ""} ${st.slot1 ? st.slot1.text : ""} ${st.slot2 ? st.slot2.text : ""}`.toLowerCase();
+      const hay = `${st.seat} ${st.name} ${st.studentId} ${st.vote ? st.vote.reason : ""} ${slots.map((s) => s.text).join(" ")}`.toLowerCase();
       if (!hay.includes(auditQuery.toLowerCase())) return false;
     }
     return true;
@@ -336,7 +337,7 @@ function renderAuditUI() {
       <div class="audit-row" style="justify-content:space-between;">
         <div>
           <h2 style="font-family:var(--font-serif);font-size:1.32rem;">📋 教師管理者｜各班學生留言與投票完整稽核總表（含未修改原稿）</h2>
-          <p style="font-size:0.84rem;color:var(--ink-muted);">系統自動保存每位學生第一次送出的「未修改原稿」與每一次修改紀錄，可供評量思辨歷程與課堂回顧。</p>
+          <p style="font-size:0.84rem;color:var(--ink-muted);">系統自動保存每位學生最多 4 個角色的「未修改原稿」與每一次修改紀錄，可供評量思辨歷程與課堂回顧。</p>
         </div>
         <div class="audit-row">
           <button type="button" class="btn btn-primary btn-sm" onclick="loadAuditAndRender()">🔄 重新整理雲端資料</button>
@@ -378,7 +379,7 @@ function renderAuditUI() {
       <div class="audit-kpi"><span>目前檢視班級</span><strong style="font-size:1.1rem;">${escapeHtml(classLabel)}</strong></div>
       <div class="audit-kpi"><span>已參與學生人數</span><strong>${data.students.length} 人</strong></div>
       <div class="audit-kpi"><span>白板投票人數（含修改）</span><strong>${data.votes.length} 票 <small style="font-size:0.78rem;color:var(--amber);">(${editedVotes}人曾改)</small></strong></div>
-      <div class="audit-kpi"><span>Threads 留言則數（含修改）</span><strong>${data.posts.length} 則 <small style="font-size:0.78rem;color:var(--amber);">(${editedPosts}則曾改)</small></strong></div>
+      <div class="audit-kpi"><span>Threads 角色留言（含修改）</span><strong>${data.posts.length} 則 <small style="font-size:0.78rem;color:var(--amber);">(${editedPosts}則曾改)</small></strong></div>
       <div class="audit-kpi"><span>完整歷程總版本數</span><strong>${totalRawRevs} 版</strong></div>
     </section>
 
@@ -402,7 +403,9 @@ function renderAuditUI() {
           目前「<strong>${escapeHtml(classLabel)}</strong>」在「<strong>${escapeHtml(topicObj.label)}</strong>」尚無符合條件的學生留言或投票紀錄。
         </div>
       ` : filtered.map((st) => {
-        const hasEdit = Boolean((st.vote && st.vote.edited) || (st.slot1 && st.slot1.edited) || (st.slot2 && st.slot2.edited));
+        const slotList = [st.slot1, st.slot2, st.slot3, st.slot4];
+        const postCount = slotList.filter(Boolean).length;
+        const hasEdit = Boolean((st.vote && st.vote.edited) || slotList.some((s) => s && s.edited));
         return `
           <article class="student-audit-card">
             <div class="student-audit-head">
@@ -413,7 +416,7 @@ function renderAuditUI() {
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <span class="badge ${hasEdit ? "age-adult" : "age-minor"}">${hasEdit ? "🟡 包含修改歷程（已保留原稿）" : "🟢 皆為未修改原稿"}</span>
-                <span class="badge badge-brass">投票 ${st.vote ? "1/1" : "0/1"} · 留言 ${(st.slot1 ? 1 : 0) + (st.slot2 ? 1 : 0)}/2</span>
+                <span class="badge badge-brass">投票 ${st.vote ? "1/1" : "0/1"} · 扮演角色留言 ${postCount}/4</span>
               </div>
             </div>
 
@@ -426,21 +429,15 @@ function renderAuditUI() {
                 ${renderVoteRevisions(st.vote)}
               </div>
 
-              <div class="audit-block">
-                <div class="audit-block-title">
-                  <span>🌀 Threads 第 1 則留言</span>
-                  <span style="font-size:0.75rem;color:var(--ink-muted);">${st.slot1 ? `共 ${st.slot1.revisionCount} 版` : "未發"}</span>
+              ${slotList.map((sp, i) => `
+                <div class="audit-block">
+                  <div class="audit-block-title">
+                    <span>🌀 Threads 第 ${i + 1} 角色留言</span>
+                    <span style="font-size:0.75rem;color:var(--ink-muted);">${sp ? `共 ${sp.revisionCount} 版` : "未發"}</span>
+                  </div>
+                  ${renderPostRevisions(sp, i + 1)}
                 </div>
-                ${renderPostRevisions(st.slot1, 1)}
-              </div>
-
-              <div class="audit-block">
-                <div class="audit-block-title">
-                  <span>🌀 Threads 第 2 則留言</span>
-                  <span style="font-size:0.75rem;color:var(--ink-muted);">${st.slot2 ? `共 ${st.slot2.revisionCount} 版` : "未發"}</span>
-                </div>
-                ${renderPostRevisions(st.slot2, 2)}
-              </div>
+              `).join("")}
             </div>
           </article>
         `;
@@ -465,10 +462,10 @@ function exportAuditCSV() {
         rows.push([st.classCode, st.seat, st.name, st.studentId, "白板投票", `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.timeStr, `${h.guilty ? "有罪" : "無罪"} ${h.severity}/10`, h.reason]);
       });
     }
-    [st.slot1, st.slot2].forEach((p, idx) => {
+    [st.slot1, st.slot2, st.slot3, st.slot4].forEach((p, idx) => {
       if (!p) return;
       p.history.forEach((h) => {
-        rows.push([st.classCode, st.seat, st.name, st.studentId, `Threads第${idx + 1}則`, `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.time, roleLabel(h.roleId), h.text]);
+        rows.push([st.classCode, st.seat, st.name, st.studentId, `Threads第${idx + 1}角色`, `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.time, roleLabel(h.roleId), h.text]);
       });
     });
   });
@@ -482,7 +479,7 @@ function exportAuditCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast("已匯出 CSV（含未修改原稿與修改歷程），可直接用 Excel 開啟！");
+  showToast("已匯出 CSV（含未修改原稿與最多4角色修改歷程），可直接用 Excel 開啟！");
 }
 
 function exportAuditDoc() {
@@ -490,21 +487,26 @@ function exportAuditDoc() {
   if (!data || !data.students.length) { showToast("目前無資料可匯出！"); return; }
   const classLabel = getActiveClassLabel(auditClassCode);
   const topicObj = AUDIT_TOPICS.find((t) => t.id === auditCaseId) || AUDIT_TOPICS[0];
+  const fmtSlot = (p) => p
+    ? p.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>")
+    : "未發言";
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
     <head><meta charset="utf-8" /><title>教師稽核總表_${auditClassCode}</title>
-    <style>body{font-family:"Microsoft JhengHei",sans-serif;line-height:1.5;}table{width:100%;border-collapse:collapse;font-size:10pt;}th,td{border:1px solid #999;padding:6px;vertical-align:top;}th{background:#f3efe6;}</style>
+    <style>body{font-family:"Microsoft JhengHei",sans-serif;line-height:1.5;}table{width:100%;border-collapse:collapse;font-size:9.5pt;}th,td{border:1px solid #999;padding:5px;vertical-align:top;}th{background:#f3efe6;}</style>
     </head><body>
       <h2>教師稽核總表（含未修改原稿）｜${escapeHtml(classLabel)}</h2>
       <p><strong>案件：</strong>${escapeHtml(topicObj.label)}｜<strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</p>
       <table>
-        <tr><th>座號姓名</th><th>白板投票（含未修改原稿）</th><th>Threads 第 1 則（含原稿）</th><th>Threads 第 2 則（含原稿）</th></tr>
+        <tr><th>座號姓名</th><th>白板投票（含原稿）</th><th>角色 1</th><th>角色 2</th><th>角色 3</th><th>角色 4</th></tr>
         ${data.students.map((st) => `
           <tr>
             <td><strong>${escapeHtml(st.seat)}號 ${escapeHtml(st.name)}</strong><br/><small>${escapeHtml(st.studentId)}</small></td>
             <td>${st.vote ? st.vote.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.timeStr}] ${h.guilty ? "有罪" : "無罪"}(${h.severity}/10)：${escapeHtml(h.reason)}`).join("<br/>") : "未投票"}</td>
-            <td>${st.slot1 ? st.slot1.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>") : "未發言"}</td>
-            <td>${st.slot2 ? st.slot2.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>") : "未發言"}</td>
+            <td>${fmtSlot(st.slot1)}</td>
+            <td>${fmtSlot(st.slot2)}</td>
+            <td>${fmtSlot(st.slot3)}</td>
+            <td>${fmtSlot(st.slot4)}</td>
           </tr>
         `).join("")}
       </table>

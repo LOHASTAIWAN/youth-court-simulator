@@ -143,7 +143,7 @@ class SocialSimController {
     this.seedThreads = [];
     this.isFullPage = false;
     this.draftText = "";
-    this.activeSlot = 1; // 1 或 2（每人每案最多 2 則）
+    this.activeSlot = 1; // 1..4（每人每案最多可扮演 4 個角色留言）
     this.loadedExistingForKey = "";
   }
 
@@ -173,27 +173,44 @@ class SocialSimController {
     return getStudentPostBySlot(this.getClassCode(), this.topicKey, "threads", user.studentId, slot);
   }
 
+  getMaxSlots() {
+    return typeof MAX_POSTS_PER_CASE === "number" ? MAX_POSTS_PER_CASE : 4;
+  }
+
+  findNextFreeSlot() {
+    const maxSlots = this.getMaxSlots();
+    for (let s = 1; s <= maxSlots; s++) {
+      if (!this.getMyPostForSlot(s)) return s;
+    }
+    return 0;
+  }
+
   syncComposerSlot(forceReload) {
     const keySig = `${this.getClassCode()}|${this.topicKey}|threads`;
     if (!forceReload && this.loadedExistingForKey === keySig) return;
     this.loadedExistingForKey = keySig;
-    const p1 = this.getMyPostForSlot(1);
-    const p2 = this.getMyPostForSlot(2);
-    if (!p1) {
-      this.activeSlot = 1;
+    const maxSlots = this.getMaxSlots();
+    const freeSlot = this.findNextFreeSlot();
+    if (freeSlot) {
+      this.activeSlot = freeSlot;
       this.draftText = "";
-    } else if (!p2) {
-      this.activeSlot = 2;
-      this.draftText = "";
+      // 若目前角色已使用過，自動挑一個尚未扮演的角色方便直接發言
+      const usedRoles = new Set(this.getMyPosts().map((p) => p.roleId));
+      if (usedRoles.has(this.roleId)) {
+        const nextUnused = SOCIAL_SIM_ROLES.find((r) => !usedRoles.has(r.id));
+        if (nextUnused) this.roleId = nextUnused.id;
+      }
     } else {
-      this.activeSlot = 2;
-      this.draftText = p2.text;
-      this.roleId = p2.roleId || this.roleId;
+      const last = this.getMyPostForSlot(maxSlots) || this.getMyPostForSlot(1);
+      this.activeSlot = last ? last.slot : maxSlots;
+      this.draftText = last ? last.text : "";
+      if (last && last.roleId) this.roleId = last.roleId;
     }
   }
 
   selectSlot(slot, focusInput = true) {
-    const s = Number(slot) === 2 ? 2 : 1;
+    const maxSlots = this.getMaxSlots();
+    const s = Math.min(maxSlots, Math.max(1, Number(slot) || 1));
     this.activeSlot = s;
     const existing = this.getMyPostForSlot(s);
     if (existing) {
@@ -201,6 +218,11 @@ class SocialSimController {
       this.roleId = existing.roleId || this.roleId;
     } else {
       this.draftText = "";
+      const usedRoles = new Set(this.getMyPosts().map((p) => p.roleId));
+      if (usedRoles.has(this.roleId)) {
+        const nextUnused = SOCIAL_SIM_ROLES.find((r) => !usedRoles.has(r.id));
+        if (nextUnused) this.roleId = nextUnused.id;
+      }
     }
     this.loadedExistingForKey = `${this.getClassCode()}|${this.topicKey}|threads`;
     this.render();
@@ -215,6 +237,21 @@ class SocialSimController {
 
   setRole(id) {
     this.roleId = id;
+    const myPosts = this.getMyPosts();
+    const sameRolePost = myPosts.find((p) => p.roleId === id);
+    if (sameRolePost) {
+      // 該角色已發言過：自動切至該則以便修改
+      this.activeSlot = sameRolePost.slot;
+      this.draftText = sameRolePost.text;
+    } else {
+      // 該角色尚未發言：若有空槽自動切到下一個可用槽位
+      const freeSlot = this.findNextFreeSlot();
+      if (freeSlot) {
+        this.activeSlot = freeSlot;
+        this.draftText = "";
+      }
+    }
+    this.loadedExistingForKey = `${this.getClassCode()}|${this.topicKey}|threads`;
     this.render();
   }
 
@@ -251,11 +288,20 @@ class SocialSimController {
 
     const classCode = this.getClassCode();
     const role = getSimRole(this.roleId);
+    const maxSlots = this.getMaxSlots();
+    let slotToUse = Math.min(maxSlots, Math.max(1, Number(this.activeSlot) || 1));
+
+    // 確保每位學生最多扮演 4 個「不同」角色：若在另一個槽位已用過相同角色，自動引導覆蓋該角色槽位
+    const myPosts = this.getMyPosts();
+    const dupRolePost = myPosts.find((p) => p.roleId === this.roleId && p.slot !== slotToUse);
+    if (dupRolePost) {
+      slotToUse = dupRolePost.slot;
+    }
+
     const displayName = student.isTeacher
       ? `指導老師（${classCode}班）`
       : `${student.classCode} ${student.seat}號 ${student.name}`;
 
-    const slotToUse = this.activeSlot === 2 ? 2 : 1;
     const res = await upsertClassPost({
       classCode,
       topicKey: this.topicKey,
@@ -268,10 +314,13 @@ class SocialSimController {
       text
     });
 
-    const p2After = this.getMyPostForSlot(2);
-    if (slotToUse === 1 && !p2After) {
-      this.activeSlot = 2;
+    const nextFree = this.findNextFreeSlot();
+    if (nextFree) {
+      this.activeSlot = nextFree;
       this.draftText = "";
+      const usedRoles = new Set(this.getMyPosts().map((p) => p.roleId));
+      const nextUnused = SOCIAL_SIM_ROLES.find((r) => !usedRoles.has(r.id));
+      if (nextUnused) this.roleId = nextUnused.id;
     } else {
       this.activeSlot = slotToUse;
       this.draftText = text;
@@ -282,8 +331,8 @@ class SocialSimController {
     if (typeof showToast === "function") {
       const modeTag = res.cloudRes && res.cloudRes.mode === "cloud" ? "（已即時存檔至雲端資料庫）" : "（已即時存檔）";
       showToast(res.record.edited
-        ? `已修改更新您在 ${classCode} 班的第 ${slotToUse} 則 Threads 留言！${modeTag}`
-        : `已成功以「${role.name}」在 ${classCode} 班發表第 ${slotToUse} / 2 則 Threads 留言！${modeTag}`);
+        ? `已修改更新您在 ${classCode} 班扮演「${role.name}」的第 ${slotToUse} 則留言！${modeTag}`
+        : `已成功以「${role.name}」在 ${classCode} 班發表第 ${slotToUse} / ${maxSlots} 個角色留言！${modeTag}`);
     }
   }
 
@@ -319,6 +368,7 @@ class SocialSimController {
     this.syncComposerSlot(false);
 
     const inst = this.instanceName;
+    const maxSlots = this.getMaxSlots();
     const classCode = this.getClassCode();
     const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
     const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
@@ -328,10 +378,9 @@ class SocialSimController {
 
     const studentThreads = typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : [];
     const myPosts = this.getMyPosts();
-    const myP1 = this.getMyPostForSlot(1);
-    const myP2 = this.getMyPostForSlot(2);
+    const usedRoles = new Set(myPosts.map((p) => p.roleId));
     const usedCount = myPosts.length;
-    const activeExisting = this.activeSlot === 2 ? myP2 : myP1;
+    const activeExisting = this.getMyPostForSlot(this.activeSlot);
 
     const allThreads = [...studentThreads, ...this.seedThreads];
     const heat = this.computeHeat(studentThreads);
@@ -345,34 +394,41 @@ class SocialSimController {
           : `<span class="sync-badge sync-online">● 雲端資料庫即時同步中</span>`)
       : `<span class="sync-badge sync-local">● 本機即時同步</span>`;
 
+    const slotBtnsHtml = [];
+    for (let s = 1; s <= maxSlots; s++) {
+      const sp = this.getMyPostForSlot(s);
+      const prevFilled = s === 1 || Boolean(this.getMyPostForSlot(s - 1)) || Boolean(sp);
+      const rShort = sp ? getSimRole(sp.roleId).name.replace(/（.*?）/g, "") : "";
+      slotBtnsHtml.push(`
+        <button type="button" class="btn btn-sm ${this.activeSlot === s ? "btn-primary" : ""}" onclick="window.${inst}.selectSlot(${s})" ${!prevFilled ? "disabled title='請依序發表前一則角色留言'" : ""}>
+          ${sp ? `✏️ #${s} ${escapeSimHtml(rShort)}` : `➕ 第 ${s} 角色`}
+        </button>
+      `);
+    }
+
     const slotSwitcherHtml = `
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;">
-        <span class="badge ${usedCount >= 2 ? "badge-brass" : "age-minor"}" style="font-size:0.75rem;">
-          我的本案發言額度：${usedCount} / 2 則
+        <span class="badge ${usedCount >= maxSlots ? "badge-brass" : "age-minor"}" style="font-size:0.75rem;">
+          已扮演角色額度：${usedCount} / ${maxSlots} 個角色
         </span>
-        <button type="button" class="btn btn-sm ${this.activeSlot === 1 ? "btn-primary" : ""}" onclick="window.${inst}.selectSlot(1)">
-          ${myP1 ? "✏️ 修改第 1 則" : "➕ 發表第 1 則"}
-        </button>
-        <button type="button" class="btn btn-sm ${this.activeSlot === 2 ? "btn-primary" : ""}" onclick="window.${inst}.selectSlot(2)" ${!myP1 ? "disabled title='請先發表第 1 則留言'" : ""}>
-          ${myP2 ? "✏️ 修改第 2 則" : "➕ 發表第 2 則"}
-        </button>
+        ${slotBtnsHtml.join("")}
       </div>
     `;
 
     const submitLabel = activeExisting
-      ? `✏️ 更新第 ${this.activeSlot} 則串文`
-      : `發佈第 ${this.activeSlot}/2 則串文`;
+      ? `✏️ 更新第 ${this.activeSlot} 則（${role.name.replace(/（.*?）/g, "")}）`
+      : `發佈第 ${this.activeSlot}/${maxSlots} 角色串文`;
 
-    const composerHint = usedCount >= 2
-      ? `✅ 您已使用完本案 <strong>2 次發言額度</strong>，目前正在編輯「第 ${this.activeSlot} 則」（可隨時修改內容或角色，但<strong>不可刪除或清除</strong>）。`
+    const composerHint = usedCount >= maxSlots
+      ? `✅ 您已扮演 <strong>${maxSlots} 個角色</strong>（達本案上限），目前正在編輯「第 ${this.activeSlot} 則」（可隨時修改內容或替換角色，<strong>不可刪除</strong>）。`
       : (activeExisting
-          ? `✏️ 正在修改您的「第 ${this.activeSlot} 則」發言（最後更新 ${activeExisting.time}），送出後將即時覆蓋更新。`
-          : `📢 規則：每案每人限發表 <strong>2 則留言</strong>（目前剩餘 <strong>${2 - usedCount}</strong> 次額度），送出後皆可修改但不可刪除，全班 <strong>${classLabel}</strong> 即時可見！`);
+          ? `✏️ 正在修改您的「第 ${this.activeSlot} 則」角色發言（最後更新 ${activeExisting.time}），送出後將即時覆蓋更新。`
+          : `📢 規則：每案每人最多可選擇扮演 <strong>${maxSlots} 個不同角色</strong>留言（目前剩餘 <strong>${maxSlots - usedCount}</strong> 個角色額度），送出後可修改不可刪除，全班 <strong>${classLabel}</strong> 即時可見！`);
 
     const feedHtml = `
       <div class="platform-topbar">
         <strong>🌀 Threads 公開串文｜${escapeSimHtml(classLabel)} 專屬討論室</strong>
-        <span style="font-size:0.8rem;color:var(--ink-muted);">本班已有 <strong>${studentThreads.length}</strong> 則學生發言（每人限 2 則）</span>
+        <span style="font-size:0.8rem;color:var(--ink-muted);">本班已有 <strong>${studentThreads.length}</strong> 則學生發言（每人最多扮演 ${maxSlots} 個角色）</span>
       </div>
       <form class="composer-box" onsubmit="window.${inst}.submit(event)">
         ${slotSwitcherHtml}
@@ -391,7 +447,7 @@ class SocialSimController {
         ${allThreads.map((p) => {
           const r = getSimRole(p.roleId);
           const isMine = !p.isSeed && String(p.studentId) === myStudentId;
-          const slotNum = p.slot === 2 ? 2 : 1;
+          const slotNum = Math.min(maxSlots, Math.max(1, Number(p.slot) || 1));
           const targetKey = p.slotKey || `${p.studentId}__s${slotNum}`;
           const hist = Array.isArray(p.history) ? p.history : [];
           const teacherHistoryHtml = (isTeacher && !p.isSeed && hist.length > 0) ? `
@@ -420,7 +476,7 @@ class SocialSimController {
                   <span class="thread-author">${escapeSimHtml(p.author)}</span>
                   <span class="thread-role-tag">${r.name}</span>
                   ${!p.isSeed ? `<span style="font-size:0.72rem;color:var(--ink-muted);font-family:var(--font-mono);">#${slotNum}</span>` : ""}
-                  ${isMine ? `<span class="badge badge-brass" style="padding:1px 7px;font-size:0.7rem;">我的第 ${slotNum} 則</span>` : ""}
+                  ${isMine ? `<span class="badge badge-brass" style="padding:1px 7px;font-size:0.7rem;">我的第 ${slotNum} 角色</span>` : ""}
                   ${p.edited ? `<span style="font-size:0.72rem;color:var(--brass);font-weight:700;">（已修改）</span>` : ""}
                   <span class="thread-time">${escapeSimHtml(p.time || "")}</span>
                 </div>
@@ -454,7 +510,7 @@ class SocialSimController {
       <div class="social-neon-banner">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
           <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 10 分鐘</span>
-          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 扮演 5 大角色發表觀點，10 分鐘後再進入「先討論合議庭 → 再白板投票」！</span>
+          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 選擇扮演最多 4 個角色發表觀點，10 分鐘後再進入「先討論合議庭 → 再白板投票」！</span>
         </div>
         <div class="neon-timer-bar">
           <span style="font-size:0.78rem;color:#94a3b8;font-weight:700;">⏱️ 討論倒數</span>
@@ -467,14 +523,14 @@ class SocialSimController {
       <div class="class-room-banner">
         <div>
           <strong>🏫 ${escapeSimHtml(classLabel)} 專屬 Threads 討論室</strong>
-          <span>本區資料依班級獨立存檔，僅同班同學可見；全網統一規範：每人每案限發言 <strong>2 則</strong>（皆可修改、不可刪除）。</span>
+          <span>本區資料依班級獨立存檔，僅同班同學可見；全網統一規範：每人每案最多可扮演 <strong>${maxSlots} 個角色留言</strong>（皆可修改、不可刪除）。</span>
         </div>
         ${syncStatus}
       </div>
 
       <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
         <div>
-          <h2 style="font-family:var(--font-serif);font-size:1.32rem;">🌀 5 大角色扮演 × Threads 輿論現場</h2>
+          <h2 style="font-family:var(--font-serif);font-size:1.32rem;">🌀 5 大角色扮演 × Threads 輿論現場（每人最多扮演 ${maxSlots} 個角色）</h2>
           <p style="font-size:0.88rem;color:var(--ink-muted);">討論案件：<strong>${escapeSimHtml(this.topicTitle)}</strong></p>
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
@@ -486,7 +542,7 @@ class SocialSimController {
       <div class="role-selector-bar">
         ${SOCIAL_SIM_ROLES.map((r) => `
           <button type="button" class="role-pill-btn ${this.roleId === r.id ? "active" : ""}" onclick="window.${inst}.setRole('${r.id}')">
-            扮演：${r.name}
+            ${usedRoles.has(r.id) ? "✅ " : ""}扮演：${r.name}
           </button>
         `).join("")}
       </div>
