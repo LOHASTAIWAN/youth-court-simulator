@@ -508,7 +508,7 @@
     <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
     <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 <span class="neon-timer-mins-text">10</span> 分鐘）</span>
     <span class="flow-arrow">➜</span>
-    <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋附帶條件＋貼便利貼）</span>
+    <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋寫理由貼便利貼）</span>
     <span class="flow-arrow">➜</span>
     <span class="flow-step-chip step-court">👑 自動即時彙整｜本班合議庭多數決最終裁定</span>
   </div>
@@ -879,7 +879,7 @@ async function submitYangUnifiedVote() {
   const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 50;
   const charLen = typeof countMessageChars === "function" ? countMessageChars(yangVoteReason) : Array.from(yangVoteReason).length;
   if (charLen < minLen) {
-    showToast(`請完成第 ④ 步：寫下你的裁定理由（${maxLen} 字以內即可）！`);
+    showToast(`請完成第 ③ 步：寫下你的裁定理由（${maxLen} 字以內即可）！`);
     if (reasonEl) reasonEl.focus();
     return;
   }
@@ -891,9 +891,8 @@ async function submitYangUnifiedVote() {
 
   const classCode = getActiveClassCode();
   const chosenOpt = opts[yangVoteVerdictIdx];
-  const condArr = Array.from(yangVoteConds);
   const quad = computeQuadrant(yangVoteGuilty, yangVoteSeverity);
-  const score = Math.max(0, Math.min(100, (chosenOpt.score || 56) - Math.min(8, condArr.length * 2)));
+  const score = Math.max(0, Math.min(100, chosenOpt.score || 56));
 
   const res = await upsertClassVote({
     classCode,
@@ -909,7 +908,7 @@ async function submitYangUnifiedVote() {
     sentenceIdx: yangVoteVerdictIdx,
     verdictCode: chosenOpt.code || "",
     verdictText: chosenOpt.text || chosenOpt.title || "",
-    conditions: condArr,
+    conditions: [],
     score,
     reason: yangVoteReason
   });
@@ -952,7 +951,6 @@ function copyYangDecree() {
   if (consensus && consensus.topVerdict) {
     txt += `總票數：${consensus.total}票（從重追究 ${consensus.gCount} vs 保護從輕 ${consensus.ngCount}，平均強度 ${consensus.avgSev}/10）\n`;
     txt += `最高票主文：${consensus.topVerdict.text}（${consensus.topVerdict.count}票 / ${consensus.topVerdict.pct}%）\n`;
-    txt += `最受支持制度建議：${consensus.topConditions.length ? consensus.topConditions.map((x) => `${x.text}(${x.count}票)`).join("、") : "無"}\n`;
   }
   if (saved) {
     txt += `\n【教師補充定案】\n主文：${saved.verdictText}\n理由：${saved.reason}\n`;
@@ -1034,7 +1032,6 @@ function renderYangUnifiedBoard() {
   const stickyWallHtml = votes.length
     ? votes.slice(0, 18).map((v) => {
         const pal = getStickyPalette(v.colorIdx !== undefined ? v.colorIdx : getStickyColorIndex(v.studentId));
-        const condArr = Array.isArray(v.conditions) ? v.conditions : [];
         return `
           <div class="compact-sticky-note" style="--note-bg:${pal.bg};--note-border:${pal.border};--note-ink:${pal.ink};">
             <div class="compact-sticky-who">
@@ -1044,11 +1041,10 @@ function renderYangUnifiedBoard() {
             <div class="compact-sticky-tag">${v.guilty ? "🔴 從重追究" : "🟢 保護從輕"}</div>
             ${v.verdictText ? `<div class="sticky-verdict-pill">⚖️ ${v.verdictCode ? escapeHtml(v.verdictCode) + ". " : ""}${escapeHtml(v.verdictText)}</div>` : ""}
             <div class="compact-sticky-text">「${escapeHtml(v.reason || "無填寫理由")}」</div>
-            ${condArr.length ? `<div class="sticky-conds-line">✓ ${escapeHtml(condArr.slice(0, 2).join("、"))}${condArr.length > 2 ? ` 等${condArr.length}項` : ""}</div>` : ""}
           </div>
         `;
       }).join("")
-    : `<div class="empty-state" style="width:100%;padding:20px;">請在上方「一站式合議庭白板投票單」依序完成 ①～④ 步送出，您的彩色便利貼就會立即貼上來！</div>`;
+    : `<div class="empty-state" style="width:100%;padding:20px;">請在上方「一站式合議庭白板投票單」依序完成 ①～③ 步送出，您的彩色便利貼就會立即貼上來！</div>`;
 
   document.getElementById("yangUnifiedBoard").innerHTML = `
     <div class="unified-verdict-board">
@@ -1057,7 +1053,7 @@ function renderYangUnifiedBoard() {
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
             <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}｜一站式合議庭白板投票</span>
             <span class="badge age-minor">彩色便利貼 ${votes.length} 張 · 平均刑期 ${avgSev}/10</span>
-            <span class="badge age-adult">每人限投 1 票（可修改・不可刪除）</span>
+            <span class="badge age-adult">每人限投 1 票（50 字以內・可修改不可刪除）</span>
           </div>
           <h3>🗳️🏛️ 七、白板投票 × 合議庭裁定（一次完成投票與裁定）</h3>
         </div>
@@ -1067,7 +1063,7 @@ function renderYangUnifiedBoard() {
         </div>
       </div>
 
-      <!-- 單一整合學生投票表單（不再讓學生搞混兩個視窗！） -->
+      <!-- 單一整合學生投票表單（精簡 3 步驟） -->
       <div class="unified-ballot-card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
           <strong style="font-family:var(--font-serif);font-size:1.08rem;">
@@ -1075,7 +1071,7 @@ function renderYangUnifiedBoard() {
             🗳️ 我的《楊承勳命案》合議庭白板投票單（每人限 1 票，可隨時修改）
           </strong>
           <span style="font-size:0.8rem;color:var(--ink-secondary);font-weight:700;">
-            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序完成 ①～④ 步按下送出，立刻貼上便利貼並計入全班共識！"}
+            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序完成 ①～③ 步按下送出，立刻貼上便利貼並計入全班共識！"}
           </span>
         </div>
 
@@ -1115,19 +1111,7 @@ function renderYangUnifiedBoard() {
         </div>
 
         <div class="ballot-step-head">
-          <span><span class="ballot-step-num">3</span>附帶修復與制度改革條件（可複選，點一下即勾選）</span>
-          <span style="font-size:0.78rem;color:var(--sage);">已勾選 ${yangVoteConds.size} 項</span>
-        </div>
-        <div class="conditions-wrap" style="margin-bottom:10px;">
-          ${condList.map((cond, idx) => `
-            <span class="cond-chip ${yangVoteConds.has(cond) ? "active" : ""}" onclick="toggleYangVoteCond(${idx})">
-              ${yangVoteConds.has(cond) ? "✓" : "+"} ${escapeHtml(cond)}
-            </span>
-          `).join("")}
-        </div>
-
-        <div class="ballot-step-head">
-          <span><span class="ballot-step-num">4</span>寫下你的裁定理由（50 字以內即可），按下送出即完成！</span>
+          <span><span class="ballot-step-num">3</span>寫下你的裁定理由（50 字以內即可），按下送出即完成！</span>
           ${(() => {
             const meta = typeof formatCharCounterMeta === "function"
               ? formatCharCounterMeta(yangVoteReason)
@@ -1137,7 +1121,7 @@ function renderYangUnifiedBoard() {
         </div>
         <div class="ballot-submit-row">
           <input type="text" id="yangVoteReasonInput" class="ballot-reason-field" maxlength="50"
-            placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文與制度條件一起貼上白板）..."
+            placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文一起貼上白板）..."
             value="${escapeHtml(yangVoteReason)}"
             oninput="onYangVoteReasonInput(this.value)" />
           <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitYangUnifiedVote()">
@@ -1172,21 +1156,16 @@ function renderYangUnifiedBoard() {
                 `).join("")}
               </div>
             ` : ""}
-            <div style="margin-top:6px;">
-              <strong>最受支持之附帶修復與制度建議：</strong>
-              ${consensus.topConditions.length ? consensus.topConditions.map((x) => `${escapeHtml(x.text)}（${x.count}票）`).join("、") : "尚無同學勾選附帶條件"}
-            </div>
-            ${consensus.sampleReasons.length ? `<div style="margin-top:4px;"><strong>代表理由摘錄：</strong>${escapeHtml(consensus.sampleReasons.join("；"))}</div>` : ""}
+            ${consensus.sampleReasons.length ? `<div style="margin-top:6px;"><strong>代表理由摘錄：</strong>${escapeHtml(consensus.sampleReasons.join("；"))}</div>` : ""}
             ${saved ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.35);"><strong>🔐 教師補充總結：</strong>${escapeHtml(saved.verdictText)} — ${escapeHtml(saved.reason)}</div>` : ""}
           </div>
         ` : (saved ? `
           <div class="verdict-master-main">【教師補充定案】${escapeHtml(saved.verdictText)}</div>
           <div class="verdict-master-meta">
-            ${saved.conditions && saved.conditions.length ? `<div><strong>附帶制度建議：</strong>${escapeHtml(saved.conditions.join("、"))}</div>` : ""}
             <div><strong>共同理由：</strong>${escapeHtml(saved.reason)}</div>
           </div>
         ` : `
-          <div class="verdict-master-main" style="opacity:0.85;">只要同學在上方完成投票，這裡就會自動統計並更新「本班最高票裁定主文」與「最受支持的制度改革建議」！</div>
+          <div class="verdict-master-main" style="opacity:0.85;">只要同學在上方完成投票，這裡就會自動統計並更新「本班最高票裁定主文」！</div>
         `)}
 
         ${isTeacher && yangVerdictEditorOpen ? `
@@ -1198,14 +1177,6 @@ function renderYangUnifiedBoard() {
                   <div class="verdict-title" style="font-size:0.84rem;">${v.code}. ${escapeHtml(v.title)}</div>
                   <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
                 </button>
-              `).join("")}
-            </div>
-            <div style="font-weight:800;font-size:0.83rem;color:var(--ink);margin-bottom:5px;">附帶制度改革與校園安全建議（可複選）：</div>
-            <div class="conditions-wrap" style="margin-bottom:10px;">
-              ${condList.map((cond, idx) => `
-                <span class="cond-chip ${yangConditions.has(cond) ? "active" : ""}" onclick="toggleYangCondition(${idx})">
-                  ${yangConditions.has(cond) ? "✓" : "+"} ${escapeHtml(cond)}
-                </span>
               `).join("")}
             </div>
             <textarea id="yangReasonInput" style="min-height:66px;margin-bottom:10px;" placeholder="輸入教師補充總結理由..." oninput="yangDraftReason = this.value">${escapeHtml(yangDraftReason)}</textarea>

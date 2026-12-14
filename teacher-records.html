@@ -399,9 +399,7 @@ function renderAuditUI() {
           </div>
           ${consensus && consensus.topVerdict ? `
             <div class="verdict-master-main">【最高票裁定主文】${escapeHtml(consensus.topVerdict.text)}（${consensus.topVerdict.count} 票 · ${consensus.topVerdict.pct}%）</div>
-            <div class="verdict-master-meta">
-              <strong>最受支持附帶條件：</strong>${consensus.topConditions.length ? consensus.topConditions.map((x) => `${escapeHtml(x.text)}（${x.count}票）`).join("、") : "無"}
-            </div>
+            ${consensus.topConditions.length ? `<div class="verdict-master-meta"><strong>歷史附帶條件：</strong>${consensus.topConditions.map((x) => `${escapeHtml(x.text)}（${x.count}票）`).join("、")}</div>` : ""}
           ` : ""}
           ${data.verdict ? `
             <div class="verdict-master-meta" style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.35);">

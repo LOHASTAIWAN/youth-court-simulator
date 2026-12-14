@@ -784,7 +784,7 @@ async function submitHomeUnifiedVote() {
   const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 50;
   const charLen = typeof countMessageChars === "function" ? countMessageChars(homeVoteReason) : Array.from(homeVoteReason).length;
   if (charLen < minLen) {
-    showToast(`請完成第 ④ 步：寫下你的裁定理由（${maxLen} 字以內即可）！`);
+    showToast(`請完成第 ③ 步：寫下你的裁定理由（${maxLen} 字以內即可）！`);
     if (reasonEl) reasonEl.focus();
     return;
   }
@@ -796,9 +796,8 @@ async function submitHomeUnifiedVote() {
 
   const classCode = getActiveClassCode();
   const chosenOpt = opts[homeVoteVerdictIdx];
-  const condArr = Array.from(homeVoteConds);
   const quad = computeQuadrant(homeVoteGuilty, homeVoteSeverity);
-  const score = Math.max(0, Math.min(100, (chosenOpt.score || 50) - Math.min(8, condArr.length * 2)));
+  const score = Math.max(0, Math.min(100, chosenOpt.score || 50));
 
   const res = await upsertClassVote({
     classCode,
@@ -814,7 +813,7 @@ async function submitHomeUnifiedVote() {
     sentenceIdx: homeVoteVerdictIdx,
     verdictCode: chosenOpt.code || "",
     verdictText: chosenOpt.text || chosenOpt.title || "",
-    conditions: condArr,
+    conditions: [],
     score,
     reason: homeVoteReason
   });
@@ -859,7 +858,6 @@ function copyVerdict() {
   if (consensus && consensus.topVerdict) {
     txt += `總票數：${consensus.total}票（有罪 ${consensus.gCount} vs 無罪/從輕 ${consensus.ngCount}，平均刑期 ${consensus.avgSev}/10）\n`;
     txt += `最高票主文：${consensus.topVerdict.text}（${consensus.topVerdict.count}票 / ${consensus.topVerdict.pct}%）\n`;
-    txt += `最受支持附帶條件：${consensus.topConditions.length ? consensus.topConditions.map((x) => `${x.text}(${x.count}票)`).join("、") : "無"}\n`;
   }
   if (saved) {
     txt += `\n【教師補充定案】\n主文：${saved.verdictText}\n理由：${saved.reason}\n`;
@@ -959,7 +957,6 @@ function renderLaunchHub() {
   const stickyNotesHtml = votes.length
     ? votes.slice(0, 18).map((v) => {
         const pal = getStickyPalette(v.colorIdx !== undefined ? v.colorIdx : getStickyColorIndex(v.studentId));
-        const condArr = Array.isArray(v.conditions) ? v.conditions : [];
         return `
           <div class="compact-sticky-note" style="--note-bg:${pal.bg};--note-border:${pal.border};--note-ink:${pal.ink};">
             <div class="compact-sticky-who">
@@ -969,11 +966,10 @@ function renderLaunchHub() {
             <div class="compact-sticky-tag">${v.guilty ? "🔴 有罪" : "🟢 無罪/從輕"}</div>
             ${v.verdictText ? `<div class="sticky-verdict-pill">⚖️ ${v.verdictCode ? escapeHtml(v.verdictCode) + ". " : ""}${escapeHtml(v.verdictText)}</div>` : ""}
             <div class="compact-sticky-text">「${escapeHtml(v.reason || "無填寫理由")}」</div>
-            ${condArr.length ? `<div class="sticky-conds-line">✓ ${escapeHtml(condArr.slice(0, 2).join("、"))}${condArr.length > 2 ? ` 等${condArr.length}項` : ""}</div>` : ""}
           </div>
         `;
       }).join("")
-    : `<div class="empty-state" style="width:100%;padding:20px;">請在上方「一站式合議庭白板投票單」依序點選立場、裁定主文、附帶條件並送出，您的彩色便利貼就會立即出現在這裡！</div>`;
+    : `<div class="empty-state" style="width:100%;padding:20px;">請在上方「一站式合議庭白板投票單」依序完成 ①～③ 步送出，您的彩色便利貼就會立即出現在這裡！</div>`;
 
   hub.innerHTML = `
     <!-- 課堂步驟順序導覽條 -->
@@ -981,7 +977,7 @@ function renderLaunchHub() {
       <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
       <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘）</span>
       <span class="flow-arrow">➜</span>
-      <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋附帶條件＋貼便利貼）</span>
+      <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋寫理由貼便利貼）</span>
       <span class="flow-arrow">➜</span>
       <span class="flow-step-chip step-court">👑 自動即時彙整｜本班合議庭多數決最終裁定</span>
     </div>
@@ -1027,7 +1023,7 @@ function renderLaunchHub() {
         </div>
       </div>
 
-      <!-- 單一整合學生投票表單（不再拆成兩張表單！） -->
+      <!-- 單一整合學生投票表單（精簡 3 步驟） -->
       <div class="unified-ballot-card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
           <strong style="font-family:var(--font-serif);font-size:1.08rem;">
@@ -1035,7 +1031,7 @@ function renderLaunchHub() {
             🗳️ 我的合議庭白板投票單（每人限 1 票，可隨時修改）
           </strong>
           <span style="font-size:0.8rem;color:var(--ink-secondary);font-weight:700;">
-            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序點選 ①～④ 步按下送出，立刻貼上便利貼！"}
+            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序完成 ①～③ 步按下送出，立刻貼上便利貼！"}
           </span>
         </div>
 
@@ -1075,19 +1071,7 @@ function renderLaunchHub() {
         </div>
 
         <div class="ballot-step-head">
-          <span><span class="ballot-step-num">3</span>附帶修復與矯正條件（可複選，點一下即勾選）</span>
-          <span style="font-size:0.78rem;color:var(--sage);">已勾選 ${homeVoteConds.size} 項</span>
-        </div>
-        <div class="conditions-wrap" style="margin-bottom:10px;">
-          ${condList.map((cond, idx) => `
-            <span class="cond-chip ${homeVoteConds.has(cond) ? "active" : ""}" onclick="toggleHomeVoteCond(${idx})">
-              ${homeVoteConds.has(cond) ? "✓" : "+"} ${escapeHtml(cond)}
-            </span>
-          `).join("")}
-        </div>
-
-        <div class="ballot-step-head">
-          <span><span class="ballot-step-num">4</span>寫下你的裁定理由（50 字以內即可），按下送出即完成！</span>
+          <span><span class="ballot-step-num">3</span>寫下你的裁定理由（50 字以內即可），按下送出即完成！</span>
           ${(() => {
             const meta = typeof formatCharCounterMeta === "function"
               ? formatCharCounterMeta(homeVoteReason)
@@ -1097,7 +1081,7 @@ function renderLaunchHub() {
         </div>
         <div class="ballot-submit-row">
           <input type="text" id="homeVoteReasonInput" class="ballot-reason-field" maxlength="50"
-            placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文與附帶條件一起貼上白板）..."
+            placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文一起貼上白板）..."
             value="${escapeHtml(homeVoteReason)}"
             oninput="onHomeVoteReasonInput(this.value)" />
           <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitHomeUnifiedVote()">
@@ -1132,21 +1116,16 @@ function renderLaunchHub() {
                 `).join("")}
               </div>
             ` : ""}
-            <div style="margin-top:6px;">
-              <strong>最受支持之附帶修復與矯正條件：</strong>
-              ${consensus.topConditions.length ? consensus.topConditions.map((x) => `${escapeHtml(x.text)}（${x.count}票）`).join("、") : "尚無同學勾選附帶條件"}
-            </div>
-            ${consensus.sampleReasons.length ? `<div style="margin-top:4px;"><strong>代表理由摘錄：</strong>${escapeHtml(consensus.sampleReasons.join("；"))}</div>` : ""}
+            ${consensus.sampleReasons.length ? `<div style="margin-top:6px;"><strong>代表理由摘錄：</strong>${escapeHtml(consensus.sampleReasons.join("；"))}</div>` : ""}
             ${savedVerdict ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.35);"><strong>🔐 教師補充總結：</strong>${escapeHtml(savedVerdict.verdictText)} — ${escapeHtml(savedVerdict.reason)}</div>` : ""}
           </div>
         ` : (savedVerdict ? `
           <div class="verdict-master-main">【教師補充定案】${escapeHtml(savedVerdict.verdictText)}</div>
           <div class="verdict-master-meta">
-            ${savedVerdict.conditions && savedVerdict.conditions.length ? `<div><strong>附帶條件：</strong>${escapeHtml(savedVerdict.conditions.join("、"))}</div>` : ""}
             <div><strong>共同理由：</strong>${escapeHtml(savedVerdict.reason)}</div>
           </div>
         ` : `
-          <div class="verdict-master-main" style="opacity:0.85;">只要同學在上方完成投票，這裡就會自動統計並更新「本班最高票裁定主文」與「最受支持的附帶修復條件」！</div>
+          <div class="verdict-master-main" style="opacity:0.85;">只要同學在上方完成投票，這裡就會自動統計並更新「本班最高票裁定主文」！</div>
         `)}
 
         ${isTeacher && homeVerdictEditorOpen ? `
@@ -1158,14 +1137,6 @@ function renderLaunchHub() {
                   <div class="verdict-title" style="font-size:0.84rem;">${v.code}. ${escapeHtml(v.title)}</div>
                   <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
                 </button>
-              `).join("")}
-            </div>
-            <div style="font-weight:800;font-size:0.83rem;color:var(--ink);margin-bottom:5px;">附帶修復與矯正條件（可複選）：</div>
-            <div class="conditions-wrap" style="margin-bottom:10px;">
-              ${condList.map((cond, idx) => `
-                <span class="cond-chip ${chosenConditions.has(cond) ? "active" : ""}" onclick="toggleCondition(${idx})">
-                  ${chosenConditions.has(cond) ? "✓" : "+"} ${escapeHtml(cond)}
-                </span>
               `).join("")}
             </div>
             <textarea id="reasonInput" style="min-height:66px;margin-bottom:10px;" placeholder="輸入教師補充總結理由..." oninput="draftReason = this.value">${escapeHtml(draftReason)}</textarea>
