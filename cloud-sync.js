@@ -370,8 +370,13 @@ async function upsertClassVote(voteData) {
   const guilty = Boolean(voteData.guilty);
   const quadrant = String(voteData.quadrant || computeQuadrant(guilty, severity));
   const reason = String(voteData.reason || "").trim().slice(0, 120);
+  const verdictCode = String(voteData.verdictCode || "").slice(0, 8);
+  const verdictText = String(voteData.verdictText || "").trim().slice(0, 120);
+  const conditions = Array.isArray(voteData.conditions)
+    ? voteData.conditions.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 10)
+    : [];
 
-  // 建立完整修改歷史（含第 1 版未修改原稿）
+  // 建立完整修改歷史（含第 1 版未修改原稿：含立場、主文、附帶條件與理由）
   let prevHistory = [];
   if (existing) {
     if (Array.isArray(existing.history) && existing.history.length) {
@@ -384,6 +389,9 @@ async function upsertClassVote(voteData) {
         guilty: Boolean(existing.guilty),
         severity: Number(existing.severity) || 5,
         quadrant: existing.quadrant || computeQuadrant(Boolean(existing.guilty), Number(existing.severity) || 5),
+        verdictCode: existing.verdictCode || "",
+        verdictText: existing.verdictText || "",
+        conditions: Array.isArray(existing.conditions) ? existing.conditions : [],
         reason: existing.reason || "",
         at: origTs,
         timeStr: existing.timeStr || new Date(origTs).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
@@ -397,6 +405,9 @@ async function upsertClassVote(voteData) {
     guilty,
     severity,
     quadrant,
+    verdictCode,
+    verdictText,
+    conditions,
     reason,
     at: now,
     timeStr: timeFull
@@ -417,6 +428,9 @@ async function upsertClassVote(voteData) {
     severity,
     quadrant,
     sentenceIdx: Number.isInteger(voteData.sentenceIdx) ? voteData.sentenceIdx : 2,
+    verdictCode,
+    verdictText,
+    conditions,
     score: Number(voteData.score) || 48,
     reason,
     colorIdx: getStickyColorIndex(studentId),
@@ -435,6 +449,106 @@ async function upsertClassVote(voteData) {
   const boardId = makeBoardId(classCode, caseId);
   const cloudRes = await sendToWorker(`/whiteboard/${encodeURIComponent(boardId)}/vote`, "POST", record);
   return { record, cloudRes };
+}
+
+// 取得該案適用的「合議庭裁定主文選項」（附建議對應刑期級數與立場）
+function getUnifiedVerdictOptions(caseId) {
+  if (caseId === "0-1") {
+    return [
+      { code: "A", title: "維持現行 12年／11年，強化機構心理矯正與返校追蹤", law: "少事法第27・81條", text: "維持二審定讞刑度（12年／11年），強化少年矯正學校心理治療與出獄前再犯評估", score: 32, defaultSeverity: 4, defaultGuilty: false, camp: "restorative", tag: "修復矯正｜4級" },
+      { code: "B", title: "維持 12年／11年，但修法提高重罪假釋門檻（1/3 → 1/2）", law: "建議修正少事法第81條", text: "維持有期徒刑 12年／11年，建議修法將少年殺人重罪假釋門檻由 1/3 提高至 1/2 並通知被害家屬", score: 56, defaultSeverity: 6, defaultGuilty: true, camp: "balanced", tag: "折衷修法｜6級" },
+      { code: "C", title: "主張加重有期徒刑至 15–20 年，保障被害人參與權", law: "建議檢討刑法第18條", text: "主張預謀攜械殺人少年犯提高量刑至 15–20 年，並保障被害人卷宗知情與假釋陳述權", score: 76, defaultSeverity: 8, defaultGuilty: true, camp: "punitive", tag: "從重追究｜8級" },
+      { code: "D", title: "主張比照成年重罪（國民法官審理、25–30年或無期）", law: "建議修正刑法第63條", text: "主張 15 歲以上極端校園殺人排除少年輕判與前科塗銷，納入國民法官並重判 25–30 年", score: 94, defaultSeverity: 10, defaultGuilty: true, camp: "punitive", tag: "嚴懲防衛｜10級" }
+    ];
+  }
+  const base = typeof VERDICT_OPTIONS !== "undefined" ? VERDICT_OPTIONS : [];
+  const defaultSevs = [1, 3, 5, 7, 9, 10];
+  return base.map((v, i) => ({
+    ...v,
+    defaultSeverity: defaultSevs[i] || 5,
+    defaultGuilty: i >= 2
+  }));
+}
+
+// 取得該案適用的「附帶修復與矯正條件」選項清單
+function getUnifiedRepairConditions(caseId) {
+  if (caseId === "0-1") {
+    return [
+      "修法提高少年重大暴力犯罪假釋門檻（1/3 → 1/2）",
+      "強化國家代位補償，解決民事 1,782 萬「債權憑證」困境",
+      "建立「離開少觀所 → 返校」強制社工與輔導銜接機制",
+      "賦予學校明確合法的違禁品與刀械安全檢查權限",
+      "重大殺人案不適用 3 年前科塗銷，強化再犯追蹤",
+      "保障被害家屬對假釋審查的知情權與陳述意見權",
+      "落實校園緊急求救鈴與同儕反霸凌通報機制"
+    ];
+  }
+  return typeof REPAIR_CONDITIONS !== "undefined" ? REPAIR_CONDITIONS : [];
+}
+
+// 依全班個人整合投票自動即時彙整「本班合議庭多數決最終裁定」
+function computeClassConsensusFromVotes(votes, caseId) {
+  const list = Array.isArray(votes) ? votes : [];
+  const total = list.length;
+  if (!total) return null;
+
+  const opts = getUnifiedVerdictOptions(caseId);
+  const gCount = list.filter((v) => v.guilty).length;
+  const ngCount = total - gCount;
+  const avgSev = (list.reduce((a, v) => a + (Number(v.severity) || 5), 0) / total).toFixed(1);
+
+  const verdictCounts = {};
+  const condCounts = {};
+
+  list.forEach((v) => {
+    let vLabel = v.verdictText || "";
+    let vCode = v.verdictCode || "";
+    if (!vLabel && Number.isInteger(v.sentenceIdx) && opts[v.sentenceIdx]) {
+      vLabel = opts[v.sentenceIdx].text;
+      vCode = opts[v.sentenceIdx].code;
+    }
+    if (!vLabel && opts.length) {
+      const fallbackIdx = Math.min(opts.length - 1, Math.max(0, Math.floor(((Number(v.severity) || 5) - 1) / (10 / opts.length))));
+      vLabel = opts[fallbackIdx].text;
+      vCode = opts[fallbackIdx].code;
+    }
+    if (vLabel) {
+      if (!verdictCounts[vLabel]) verdictCounts[vLabel] = { code: vCode, text: vLabel, count: 0 };
+      verdictCounts[vLabel].count++;
+    }
+    if (Array.isArray(v.conditions)) {
+      v.conditions.forEach((c) => {
+        const clean = String(c || "").trim();
+        if (clean) condCounts[clean] = (condCounts[clean] || 0) + 1;
+      });
+    }
+  });
+
+  const sortedVerdicts = Object.values(verdictCounts).sort((a, b) => b.count - a.count);
+  const topVerdict = sortedVerdicts[0] || null;
+  const topConditions = Object.entries(condCounts)
+    .map(([text, count]) => ({ text, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 4);
+  const sampleReasons = list
+    .filter((v) => v.reason && v.reason.trim())
+    .slice(0, 3)
+    .map((v) => `${v.isTeacher ? "老師" : v.seat + "號"}：「${v.reason.trim()}」`);
+
+  return {
+    total,
+    gCount,
+    ngCount,
+    gPct: Math.round((gCount / total) * 100),
+    ngPct: 100 - Math.round((gCount / total) * 100),
+    avgSev,
+    topVerdict: topVerdict
+      ? { ...topVerdict, pct: Math.round((topVerdict.count / total) * 100) }
+      : null,
+    verdictBreakdown: sortedVerdicts,
+    topConditions,
+    sampleReasons
+  };
 }
 
 function getClassPosts(classCode, topicKey, platform = "threads") {

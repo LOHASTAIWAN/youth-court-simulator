@@ -274,7 +274,9 @@ function setAuditFilter(f) {
 function renderVoteRevisions(vote) {
   if (!vote) return `<div style="font-size:0.82rem;color:var(--ink-muted);">尚未投票</div>`;
   const hist = vote.history || [];
-  return hist.map((h) => `
+  return hist.map((h) => {
+    const conds = Array.isArray(h.conditions) ? h.conditions : [];
+    return `
     <div class="rev-item ${h.isOriginal ? "" : "rev-edited"}">
       <div class="rev-meta">
         <span style="color:${h.isOriginal ? "var(--sage)" : "var(--amber)"};">
@@ -283,9 +285,12 @@ function renderVoteRevisions(vote) {
         <span style="color:var(--ink-muted);font-family:var(--font-mono);">${escapeHtml(h.timeStr || "")}</span>
       </div>
       <div><strong>${h.guilty ? "🔴 認定有罪" : "🟢 傾向無罪"}</strong> · 刑期強度 <strong>${h.severity || 5}/10</strong>（${escapeHtml(h.quadrant || "")}）</div>
+      ${h.verdictText ? `<div style="margin-top:3px;font-weight:700;color:var(--brass);">⚖️ 主文：${h.verdictCode ? escapeHtml(h.verdictCode) + ". " : ""}${escapeHtml(h.verdictText)}</div>` : ""}
+      ${conds.length ? `<div style="margin-top:2px;font-size:0.78rem;color:var(--sage);">✓ 附帶條件：${escapeHtml(conds.join("、"))}</div>` : ""}
       <div style="margin-top:3px;">理由：${escapeHtml(h.reason || "無填寫")}</div>
     </div>
-  `).join("");
+  `;
+  }).join("");
 }
 
 function renderPostRevisions(post, slotNum) {
@@ -383,19 +388,30 @@ function renderAuditUI() {
       <div class="audit-kpi"><span>完整歷程總版本數</span><strong>${totalRawRevs} 版</strong></div>
     </section>
 
-    ${data.verdict ? `
-      <div class="verdict-master-sticky">
-        <div class="verdict-master-top">
-          <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 合議庭最終裁定紀錄</span>
-          <span style="font-size:0.78rem;font-weight:700;">記錄者：${escapeHtml(data.verdict.updatedBy || "")} · ${escapeHtml(data.verdict.timeStr || "")}</span>
+    ${(() => {
+      const consensus = computeClassConsensusFromVotes(data.votes, auditCaseId);
+      if (!consensus && !data.verdict) return "";
+      return `
+        <div class="verdict-master-sticky">
+          <div class="verdict-master-top">
+            <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 合議庭多數決自動彙整</span>
+            ${consensus ? `<span style="font-size:0.78rem;font-weight:800;color:#78350f;">共 ${consensus.total} 票｜有罪 ${consensus.gCount} vs 無罪 ${consensus.ngCount} · 平均強度 ${consensus.avgSev}/10</span>` : ""}
+          </div>
+          ${consensus && consensus.topVerdict ? `
+            <div class="verdict-master-main">【最高票裁定主文】${escapeHtml(consensus.topVerdict.text)}（${consensus.topVerdict.count} 票 · ${consensus.topVerdict.pct}%）</div>
+            <div class="verdict-master-meta">
+              <strong>最受支持附帶條件：</strong>${consensus.topConditions.length ? consensus.topConditions.map((x) => `${escapeHtml(x.text)}（${x.count}票）`).join("、") : "無"}
+            </div>
+          ` : ""}
+          ${data.verdict ? `
+            <div class="verdict-master-meta" style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.35);">
+              <strong>🔐 教師補充定案（${escapeHtml(data.verdict.updatedBy || "")} ${escapeHtml(data.verdict.timeStr || "")}）：</strong>${escapeHtml(data.verdict.verdictText || "")}<br/>
+              <strong>理由：</strong>${escapeHtml(data.verdict.reason || "")}
+            </div>
+          ` : ""}
         </div>
-        <div class="verdict-master-main">${escapeHtml(data.verdict.verdictText || "")}</div>
-        <div class="verdict-master-meta">
-          <strong>附帶條件：</strong>${data.verdict.conditions && data.verdict.conditions.length ? escapeHtml(data.verdict.conditions.join("、")) : "無"}<br/>
-          <strong>共同理由：</strong>${escapeHtml(data.verdict.reason || "")}
-        </div>
-      </div>
-    ` : ""}
+      `;
+    })()}
 
     <section>
       ${filtered.length === 0 ? `
@@ -454,18 +470,19 @@ function exportAuditCSV() {
   const data = latestAuditData;
   if (!data || !data.students.length) { showToast("目前無資料可匯出！"); return; }
   const rows = [
-    ["班級", "座號", "姓名", "學號", "項目類型", "版次", "是否為未修改原稿", "時間", "立場/扮演角色", "內容/理由"]
+    ["班級", "座號", "姓名", "學號", "項目類型", "版次", "是否為未修改原稿", "時間", "立場/扮演角色", "合議庭裁定主文", "附帶修復條件", "內容/理由"]
   ];
   data.students.forEach((st) => {
     if (st.vote) {
       st.vote.history.forEach((h) => {
-        rows.push([st.classCode, st.seat, st.name, st.studentId, "白板投票", `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.timeStr, `${h.guilty ? "有罪" : "無罪"} ${h.severity}/10`, h.reason]);
+        const conds = Array.isArray(h.conditions) ? h.conditions.join("、") : "";
+        rows.push([st.classCode, st.seat, st.name, st.studentId, "白板投票", `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.timeStr, `${h.guilty ? "有罪" : "無罪"} ${h.severity}/10`, h.verdictText || "", conds, h.reason]);
       });
     }
     [st.slot1, st.slot2, st.slot3, st.slot4].forEach((p, idx) => {
       if (!p) return;
       p.history.forEach((h) => {
-        rows.push([st.classCode, st.seat, st.name, st.studentId, `Threads第${idx + 1}角色`, `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.time, roleLabel(h.roleId), h.text]);
+        rows.push([st.classCode, st.seat, st.name, st.studentId, `Threads第${idx + 1}角色`, `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.time, roleLabel(h.roleId), "", "", h.text]);
       });
     });
   });
@@ -479,7 +496,7 @@ function exportAuditCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast("已匯出 CSV（含未修改原稿與最多4角色修改歷程），可直接用 Excel 開啟！");
+  showToast("已匯出 CSV（含未修改原稿、裁定主文、附帶條件與最多4角色歷程）！");
 }
 
 function exportAuditDoc() {
@@ -490,6 +507,13 @@ function exportAuditDoc() {
   const fmtSlot = (p) => p
     ? p.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>")
     : "未發言";
+  const fmtVote = (v) => v
+    ? v.history.map((h) => {
+        const vt = h.verdictText ? `｜主文：${escapeHtml(h.verdictText)}` : "";
+        const cd = Array.isArray(h.conditions) && h.conditions.length ? `｜條件：${escapeHtml(h.conditions.join("、"))}` : "";
+        return `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.timeStr}] ${h.guilty ? "有罪" : "無罪"}(${h.severity}/10)${vt}${cd}：${escapeHtml(h.reason)}`;
+      }).join("<br/>")
+    : "未投票";
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
     <head><meta charset="utf-8" /><title>教師稽核總表_${auditClassCode}</title>
@@ -498,11 +522,11 @@ function exportAuditDoc() {
       <h2>教師稽核總表（含未修改原稿）｜${escapeHtml(classLabel)}</h2>
       <p><strong>案件：</strong>${escapeHtml(topicObj.label)}｜<strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</p>
       <table>
-        <tr><th>座號姓名</th><th>白板投票（含原稿）</th><th>角色 1</th><th>角色 2</th><th>角色 3</th><th>角色 4</th></tr>
+        <tr><th>座號姓名</th><th>白板投票與合議庭裁定（含原稿）</th><th>角色 1</th><th>角色 2</th><th>角色 3</th><th>角色 4</th></tr>
         ${data.students.map((st) => `
           <tr>
             <td><strong>${escapeHtml(st.seat)}號 ${escapeHtml(st.name)}</strong><br/><small>${escapeHtml(st.studentId)}</small></td>
-            <td>${st.vote ? st.vote.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.timeStr}] ${h.guilty ? "有罪" : "無罪"}(${h.severity}/10)：${escapeHtml(h.reason)}`).join("<br/>") : "未投票"}</td>
+            <td>${fmtVote(st.vote)}</td>
             <td>${fmtSlot(st.slot1)}</td>
             <td>${fmtSlot(st.slot2)}</td>
             <td>${fmtSlot(st.slot3)}</td>

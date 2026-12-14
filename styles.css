@@ -3300,3 +3300,175 @@ body.gate-locked .site-footer {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   單一整合投票表單（白板投票 × 合議庭裁定主文 × 附帶修復條件）樣式
+   ========================================================================== */
+.unified-ballot-card {
+  background: var(--surface);
+  border: 2px solid var(--sage);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.ballot-step-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.ballot-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--sage);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  margin-right: 6px;
+}
+
+.guilt-toggle-inline {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.guilt-btn-inline {
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  color: var(--ink);
+}
+
+.guilt-btn-inline:hover {
+  transform: translateY(-1px);
+  border-color: var(--brass);
+}
+
+.guilt-btn-inline strong {
+  display: block;
+  font-size: 0.95rem;
+  margin-bottom: 2px;
+}
+
+.guilt-btn-inline span {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.guilt-btn-inline.active-not-guilty {
+  background: var(--sage-soft);
+  border-color: var(--sage);
+  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22);
+}
+
+.guilt-btn-inline.active-guilty {
+  background: var(--crimson-soft);
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
+}
+
+.severity-inline-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.severity-inline-slider {
+  width: 100%;
+  accent-color: var(--brass);
+  margin: 6px 0 3px;
+  cursor: pointer;
+}
+
+.sticky-verdict-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.38;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  margin-bottom: 5px;
+  color: var(--note-ink);
+}
+
+.sticky-conds-line {
+  font-size: 0.69rem;
+  line-height: 1.35;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.16);
+  color: var(--note-ink);
+  opacity: 0.92;
+}
+
+.consensus-stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.consensus-stat-chip {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(180, 83, 9, 0.35);
+  color: #78350f;
+}
+
+.ballot-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.ballot-reason-field {
+  flex: 1;
+  min-width: 240px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-family: inherit;
+}
+
+.ballot-reason-field:focus {
+  outline: none;
+  border-color: var(--sage);
+  background: var(--surface);
+}
+
+@media (max-width: 720px) {
+  .guilt-toggle-inline,
+  .verdict-options {
+    grid-template-columns: 1fr;
+  }
+}
+

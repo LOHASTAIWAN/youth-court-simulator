@@ -14,7 +14,15 @@ let benchAgeSimMode = null; // null = 跟隨該案實際年齡, "minor" | "adult
 let hearingMode = "grid";   // "grid" | "focus"
 let activeSpeakerIdx = 0;
 
-// 單一合議庭評議草稿
+// 學生一站式白板投票 × 合議庭裁定草稿
+let homeVoteGuilty = null;
+let homeVoteSeverity = 5;
+let homeVoteVerdictIdx = -1;
+let homeVoteConds = new Set();
+let homeVoteReason = "";
+let homeVoteSig = "";
+
+// 教師補充定案草稿（選填）
 let chosenVerdictIdx = -1;
 let chosenConditions = new Set();
 let draftReason = "";
@@ -489,8 +497,37 @@ function setActiveSpeaker(idx) {
   renderBench();
 }
 
-function loadSavedVerdictIntoDraft() {
-  const saved = getClassVerdict(getActiveClassCode(), selectedCaseId);
+function loadSavedVerdictIntoDraft(forceReload) {
+  const classCode = getActiveClassCode();
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const sig = `${classCode}|${selectedCaseId}|${user ? user.studentId : ""}`;
+
+  // 載入學生本人的單一整合投票草稿
+  if (forceReload || homeVoteSig !== sig) {
+    homeVoteSig = sig;
+    const opts = getUnifiedVerdictOptions(selectedCaseId);
+    const existingVote = user ? getStudentVote(classCode, selectedCaseId, user.studentId) : null;
+    if (existingVote) {
+      homeVoteGuilty = existingVote.guilty;
+      homeVoteSeverity = existingVote.severity || 5;
+      homeVoteReason = existingVote.reason || "";
+      homeVoteConds = new Set(Array.isArray(existingVote.conditions) ? existingVote.conditions : []);
+      let vIdx = -1;
+      if (existingVote.verdictCode) vIdx = opts.findIndex((o) => o.code === existingVote.verdictCode);
+      if (vIdx < 0 && existingVote.verdictText) vIdx = opts.findIndex((o) => o.text === existingVote.verdictText);
+      if (vIdx < 0 && Number.isInteger(existingVote.sentenceIdx) && opts[existingVote.sentenceIdx]) vIdx = existingVote.sentenceIdx;
+      homeVoteVerdictIdx = vIdx;
+    } else {
+      homeVoteGuilty = null;
+      homeVoteSeverity = 5;
+      homeVoteVerdictIdx = -1;
+      homeVoteConds = new Set();
+      homeVoteReason = "";
+    }
+  }
+
+  // 載入教師補充定案草稿（選填）
+  const saved = getClassVerdict(classCode, selectedCaseId);
   if (saved) {
     chosenVerdictIdx = Number.isInteger(saved.verdictIdx) ? saved.verdictIdx : -1;
     chosenConditions = new Set(Array.isArray(saved.conditions) ? saved.conditions : []);
@@ -500,18 +537,6 @@ function loadSavedVerdictIntoDraft() {
     chosenConditions = new Set();
     draftReason = "";
   }
-}
-
-function chooseVerdict(idx) {
-  chosenVerdictIdx = idx;
-  renderLaunchHub();
-}
-
-function toggleCondition(idx) {
-  const cond = REPAIR_CONDITIONS[idx];
-  if (chosenConditions.has(cond)) chosenConditions.delete(cond);
-  else chosenConditions.add(cond);
-  renderLaunchHub();
 }
 
 function appendReasonPrompt(idx) {
@@ -684,44 +709,107 @@ function renderBench() {
 
 let homeVerdictEditorOpen = false;
 
-function getHomeVerdictOptions(caseId) {
-  if (caseId === "0-1") {
-    return [
-      { code: "A", title: "維持現行 12年／11年，強化機構心理矯正與返校追蹤", law: "少事法第27・81條", text: "維持二審定讞刑度（12年／11年），強化少年矯正學校心理治療與出獄前再犯評估", score: 32, camp: "restorative", tag: "修復矯正｜32分" },
-      { code: "B", title: "維持 12年／11年，但修法提高重罪假釋門檻（1/3 → 1/2）", law: "建議修正少事法第81條", text: "維持有期徒刑 12年／11年，建議修法將少年殺人重罪假釋門檻由 1/3 提高至 1/2 並通知被害家屬", score: 56, camp: "balanced", tag: "折衷修法｜56分" },
-      { code: "C", title: "主張加重有期徒刑至 15–20 年，保障被害人參與權", law: "建議檢討刑法第18條", text: "主張預謀攜械殺人少年犯提高量刑至 15–20 年，並保障被害人卷宗知情與假釋陳述權", score: 76, camp: "punitive", tag: "從重追究｜76分" },
-      { code: "D", title: "主張比照成年重罪（國民法官審理、25–30年或無期）", law: "建議修正刑法第63條", text: "主張 15 歲以上極端校園殺人排除少年輕判與前科塗銷，納入國民法官並重判 25–30 年", score: 94, camp: "punitive", tag: "嚴懲防衛｜94分" }
-    ];
+function homeSeverityLabel(sev) {
+  const n = Number(sev) || 5;
+  if (n <= 2) return `${n}/10 極輕（不付審理／社福轉介）`;
+  if (n <= 5) return `${n}/10 輕短（訓誡／假日輔導／短期保護管束）`;
+  if (n <= 8) return `${n}/10 較重（長期保護管束／安置輔導）`;
+  return `${n}/10 極重（感化教育／移送刑法重判）`;
+}
+
+function setHomeVoteGuilt(val) {
+  if (!requireVerifiedUser("參與白板投票")) return;
+  homeVoteGuilty = val;
+  renderLaunchHub();
+}
+
+function selectHomeVoteVerdict(idx) {
+  if (!requireVerifiedUser("選擇合議庭裁定主文")) return;
+  const opts = getUnifiedVerdictOptions(selectedCaseId);
+  const opt = opts[idx];
+  if (!opt) return;
+  homeVoteVerdictIdx = idx;
+  if (Number.isFinite(opt.defaultSeverity)) homeVoteSeverity = opt.defaultSeverity;
+  if (homeVoteGuilty === null && typeof opt.defaultGuilty === "boolean") {
+    homeVoteGuilty = opt.defaultGuilty;
   }
-  return VERDICT_OPTIONS;
+  renderLaunchHub();
+}
+
+function setHomeVoteSeverity(val) {
+  homeVoteSeverity = Number(val) || 5;
+  const lbl = document.getElementById("homeSevLabel");
+  if (lbl) lbl.textContent = homeSeverityLabel(homeVoteSeverity);
+}
+
+function toggleHomeVoteCond(idx) {
+  if (!requireVerifiedUser("勾選附帶修復與矯正條件")) return;
+  const list = getUnifiedRepairConditions(selectedCaseId);
+  const cond = list[idx];
+  if (!cond) return;
+  if (homeVoteConds.has(cond)) homeVoteConds.delete(cond);
+  else homeVoteConds.add(cond);
+  renderLaunchHub();
+}
+
+async function submitHomeUnifiedVote() {
+  const user = requireVerifiedUser("送出裁定與白板便利貼");
+  if (!user) return;
+  if (homeVoteGuilty === null) {
+    showToast("請先完成第 ① 步：點選「🟢 傾向無罪／從輕」或「🔴 認定有罪／追究」！");
+    return;
+  }
+  const opts = getUnifiedVerdictOptions(selectedCaseId);
+  if (homeVoteVerdictIdx < 0 || !opts[homeVoteVerdictIdx]) {
+    showToast("請先完成第 ② 步：點選一項「合議庭裁定主文」！");
+    return;
+  }
+  const reasonEl = document.getElementById("homeVoteReasonInput");
+  homeVoteReason = (reasonEl ? reasonEl.value : homeVoteReason).trim();
+  if (!homeVoteReason) {
+    showToast("請完成第 ④ 步：寫下至少一句你的裁定理由！");
+    if (reasonEl) reasonEl.focus();
+    return;
+  }
+
+  const classCode = getActiveClassCode();
+  const chosenOpt = opts[homeVoteVerdictIdx];
+  const condArr = Array.from(homeVoteConds);
+  const quad = computeQuadrant(homeVoteGuilty, homeVoteSeverity);
+  const score = Math.max(0, Math.min(100, (chosenOpt.score || 50) - Math.min(8, condArr.length * 2)));
+
+  const res = await upsertClassVote({
+    classCode,
+    caseId: selectedCaseId,
+    studentId: user.studentId,
+    seat: user.seat,
+    name: user.name,
+    gender: user.gender,
+    isTeacher: Boolean(user.isTeacher),
+    guilty: homeVoteGuilty,
+    severity: homeVoteSeverity,
+    quadrant: quad,
+    sentenceIdx: homeVoteVerdictIdx,
+    verdictCode: chosenOpt.code || "",
+    verdictText: chosenOpt.text || chosenOpt.title || "",
+    conditions: condArr,
+    score,
+    reason: homeVoteReason
+  });
+
+  playGavelChime();
+  renderLaunchHub();
+  const modeTag = res.cloudRes && res.cloudRes.mode === "cloud" ? "（已即時存檔並更新全班共識）" : "（已即時存檔）";
+  showToast(res.record.edited
+    ? `${user.name} 的裁定與彩色便利貼已修改更新！${modeTag}`
+    : `${user.name} 的裁定與彩色便利貼已貼上 ${classCode} 班大白板！${modeTag}`);
 }
 
 function toggleHomeVerdictEditor() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) return;
   homeVerdictEditorOpen = !homeVerdictEditorOpen;
-  if (homeVerdictEditorOpen) loadSavedVerdictIntoDraft();
+  if (homeVerdictEditorOpen) loadSavedVerdictIntoDraft(false);
   renderLaunchHub();
-}
-
-function applyHomeMajorityConsensus() {
-  const votes = getClassVotes(getActiveClassCode(), selectedCaseId);
-  if (!votes.length) {
-    showToast("目前尚未有同學貼上白板便利貼，請先至白板投票再帶入共識！");
-    return;
-  }
-  const avgSev = votes.reduce((a, v) => a + (Number(v.severity) || 5), 0) / votes.length;
-  const gCount = votes.filter((v) => v.guilty).length;
-  const ngCount = votes.length - gCount;
-  const opts = getHomeVerdictOptions(selectedCaseId);
-  if (selectedCaseId === "0-1") {
-    chosenVerdictIdx = avgSev >= 8.5 ? 3 : (avgSev >= 6.5 ? 2 : (avgSev >= 4.5 ? 1 : 0));
-  } else {
-    chosenVerdictIdx = Math.min(opts.length - 1, avgSev <= 2 ? 0 : (avgSev <= 4 ? 1 : (avgSev <= 6 ? 2 : (avgSev <= 8 ? 3 : (avgSev < 9.5 ? 4 : 5)))));
-  }
-  const topReasons = votes.filter((v) => v.reason).slice(0, 3).map((v) => `${v.seat}號：「${v.reason}」`).join("；");
-  draftReason = `依本班白板便利貼多數共識（共 ${votes.length} 票：有罪 ${gCount} 票 vs 無罪/從輕 ${ngCount} 票，平均刑期強度 ${avgSev.toFixed(1)}/10），綜合同學理由（${topReasons || "詳見便利貼"}），作出以上合議庭最終裁定。`;
-  homeVerdictEditorOpen = true;
-  renderLaunchHub();
-  showToast("已依白板多數決自動帶入裁定草案，確認後點擊「釘上金色裁定便利貼」即存檔！");
 }
 
 function chooseVerdict(idx) {
@@ -730,46 +818,39 @@ function chooseVerdict(idx) {
 }
 
 function toggleCondition(idx) {
-  const cond = REPAIR_CONDITIONS[idx];
+  const list = getUnifiedRepairConditions(selectedCaseId);
+  const cond = list[idx];
+  if (!cond) return;
   if (chosenConditions.has(cond)) chosenConditions.delete(cond);
   else chosenConditions.add(cond);
   renderLaunchHub();
 }
 
-function buildDecreeText(c) {
-  const opts = getHomeVerdictOptions(c.id);
-  const reason = draftReason.trim() || "本班合議庭綜合考量行為人年齡、成長處境、犯後態度及被害人損害填補，作出兼顧矯正與社會正義之裁定。";
-  const verdict = (chosenVerdictIdx >= 0 && opts[chosenVerdictIdx]) ? opts[chosenVerdictIdx].text : "尚未選擇主文";
-  const conds = chosenConditions.size ? Array.from(chosenConditions).join("、") : "無額外附帶條件";
-  return `案號／案類：#${c.seq}（${c.id}）｜${c.catName}（${c.title}）
-行為人年齡：${c.age} 歲（${c.isAdult ? "已滿18歲，適用一般刑法" : "未滿18歲，適用少年事件處理法"}）
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-【合議庭最終裁定主文】
-${verdict}
-
-【附帶修復與矯正條件】
-${conds}
-
-【合議庭共同理由】
-${reason}`;
-}
-
 function copyVerdict() {
   const c = CASES_DATA.find((item) => item.id === selectedCaseId);
-  const classLabel = getActiveClassLabel(getActiveClassCode());
-  const saved = getClassVerdict(getActiveClassCode(), c.id);
-  const txt = saved
-    ? `【${classLabel}模擬合議庭最終裁定書】\n案件：#${c.seq}《${c.title}》\n主文：${saved.verdictText}\n條件：${saved.conditions && saved.conditions.length ? saved.conditions.join("、") : "無"}\n理由：${saved.reason}`
-    : `【${classLabel}模擬法庭裁定書】\n` + buildDecreeText(c);
+  const classCode = getActiveClassCode();
+  const classLabel = getActiveClassLabel(classCode);
+  const votes = getClassVotes(classCode, c.id);
+  const consensus = computeClassConsensusFromVotes(votes, c.id);
+  const saved = getClassVerdict(classCode, c.id);
+  let txt = `【${classLabel}模擬合議庭多數決裁定摘要】\n案件：#${c.seq}《${c.title}》（${c.age}歲）\n`;
+  if (consensus && consensus.topVerdict) {
+    txt += `總票數：${consensus.total}票（有罪 ${consensus.gCount} vs 無罪/從輕 ${consensus.ngCount}，平均刑期 ${consensus.avgSev}/10）\n`;
+    txt += `最高票主文：${consensus.topVerdict.text}（${consensus.topVerdict.count}票 / ${consensus.topVerdict.pct}%）\n`;
+    txt += `最受支持附帶條件：${consensus.topConditions.length ? consensus.topConditions.map((x) => `${x.text}(${x.count}票)`).join("、") : "無"}\n`;
+  }
+  if (saved) {
+    txt += `\n【教師補充定案】\n主文：${saved.verdictText}\n理由：${saved.reason}\n`;
+  }
   navigator.clipboard.writeText(txt).then(() => {
-    showToast("已複製本班合議庭裁定書至剪貼簿！");
+    showToast("已複製本班合議庭多數決裁定摘要至剪貼簿！");
   });
 }
 
 async function saveSingleCourtVerdict() {
-  const user = requireVerifiedUser("儲存合議庭最終裁定");
-  if (!user) return;
-  const opts = getHomeVerdictOptions(selectedCaseId);
+  const user = requireVerifiedUser("教師補充定案");
+  if (!user || !user.isTeacher) return;
+  const opts = getUnifiedVerdictOptions(selectedCaseId);
   if (chosenVerdictIdx < 0 || !opts[chosenVerdictIdx]) {
     showToast("請先點選一項「最終裁定主文」再儲存！");
     return;
@@ -779,7 +860,7 @@ async function saveSingleCourtVerdict() {
   const condArr = Array.from(chosenConditions);
   const opt = opts[chosenVerdictIdx];
   const reasonEl = document.getElementById("reasonInput");
-  draftReason = (reasonEl ? reasonEl.value : draftReason).trim() || "本班合議庭綜合全班白板便利貼投票共識與情理法，作出最終裁定。";
+  draftReason = (reasonEl ? reasonEl.value : draftReason).trim() || "本班合議庭綜合全班投票共識與情理法，作出教師補充定案。";
 
   await saveClassVerdict({
     classCode,
@@ -791,17 +872,17 @@ async function saveSingleCourtVerdict() {
     conditions: condArr,
     reason: draftReason,
     score: opt.score,
-    updatedBy: user.isTeacher ? "指導老師" : `${user.seat}號 ${user.name}`
+    updatedBy: "指導老師"
   });
 
   playGavelChime();
   homeVerdictEditorOpen = false;
   renderLaunchHub();
-  showToast(`👑 已將「${getActiveClassLabel(classCode)}」合議庭最終裁定金色便利貼釘上白板！`);
+  showToast(`👑 已儲存「${getActiveClassLabel(classCode)}」教師補充定案！`);
 }
 
 /* ==========================================================================
-   整合互動區：白板投票 × 合議庭最終裁定（彩色便利貼整合牆）＋ Threads 討論啟動卡
+   整合互動區：Threads 優先（限時10分鐘）➜ 一站式白板投票 × 合議庭裁定整合牆
    ========================================================================== */
 function openFullSocial() {
   if (!requireVerifiedUser("進入 Threads 討論室")) return;
@@ -818,13 +899,18 @@ function renderLaunchHub() {
   const classCode = getActiveClassCode();
   const classLabel = getActiveClassLabel(classCode);
   const votes = getClassVotes(classCode, c.id);
+  const consensus = computeClassConsensusFromVotes(votes, c.id);
   const tPosts = getClassPosts(classCode, c.id, "threads");
   const savedVerdict = getClassVerdict(classCode, c.id);
-  const opts = getHomeVerdictOptions(c.id);
+  const opts = getUnifiedVerdictOptions(c.id);
+  const condList = getUnifiedRepairConditions(c.id);
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const myExistingVote = user ? getStudentVote(classCode, c.id, user.studentId) : null;
+  const myPalette = getStickyPalette(user ? getStickyColorIndex(user.studentId) : 0);
 
   const topWbBtn = document.getElementById("jumpWhiteboardBtn");
-  if (topWbBtn) topWbBtn.textContent = `🏛️ 合議庭 × 白板 (${votes.length})`;
+  if (topWbBtn) topWbBtn.textContent = `🗳️ 合議庭投票 (${votes.length})`;
   const topSocialBtn = document.getElementById("topSocialBtn");
   if (topSocialBtn) topSocialBtn.textContent = `⚡ Threads 討論 (${tPosts.length})`;
 
@@ -839,9 +925,9 @@ function renderLaunchHub() {
   const hub = document.getElementById("launchHubSection");
   if (!hub) return;
 
-  // 若正在輸入合議庭理由，避免背景推播重繪打斷游標
+  // 若正在輸入理由，避免背景推播重繪打斷游標
   const activeEl = document.activeElement;
-  if (activeEl && activeEl.id === "reasonInput") return;
+  if (activeEl && (activeEl.id === "reasonInput" || activeEl.id === "homeVoteReasonInput")) return;
 
   const timerText = window.YCThreadsTimer ? window.YCThreadsTimer.format() : "10:00";
   const timerRunning = window.YCThreadsTimer && window.YCThreadsTimer.running;
@@ -849,6 +935,7 @@ function renderLaunchHub() {
   const stickyNotesHtml = votes.length
     ? votes.slice(0, 18).map((v) => {
         const pal = getStickyPalette(v.colorIdx !== undefined ? v.colorIdx : getStickyColorIndex(v.studentId));
+        const condArr = Array.isArray(v.conditions) ? v.conditions : [];
         return `
           <div class="compact-sticky-note" style="--note-bg:${pal.bg};--note-border:${pal.border};--note-ink:${pal.ink};">
             <div class="compact-sticky-who">
@@ -856,21 +943,23 @@ function renderLaunchHub() {
               <span style="font-size:0.68rem;">${v.severity || 5}/10</span>
             </div>
             <div class="compact-sticky-tag">${v.guilty ? "🔴 有罪" : "🟢 無罪/從輕"}</div>
+            ${v.verdictText ? `<div class="sticky-verdict-pill">⚖️ ${v.verdictCode ? escapeHtml(v.verdictCode) + ". " : ""}${escapeHtml(v.verdictText)}</div>` : ""}
             <div class="compact-sticky-text">「${escapeHtml(v.reason || "無填寫理由")}」</div>
+            ${condArr.length ? `<div class="sticky-conds-line">✓ ${escapeHtml(condArr.slice(0, 2).join("、"))}${condArr.length > 2 ? ` 等${condArr.length}項` : ""}</div>` : ""}
           </div>
         `;
       }).join("")
-    : `<div class="empty-state" style="width:100%;padding:20px;">請先完成上方「STEP 1 Threads 討論」與「STEP 2 合議庭討論」，再點按鈕開啟大白板貼上您的彩色便利貼！</div>`;
+    : `<div class="empty-state" style="width:100%;padding:20px;">請在上方「一站式合議庭白板投票單」依序點選立場、裁定主文、附帶條件並送出，您的彩色便利貼就會立即出現在這裡！</div>`;
 
   hub.innerHTML = `
-    <!-- 課堂三步驟順序對齊導覽條 -->
-    <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨三步驟順序">
+    <!-- 課堂步驟順序導覽條 -->
+    <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨步驟順序">
       <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
       <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 10 分鐘）</span>
       <span class="flow-arrow">➜</span>
-      <span class="flow-step-chip step-court">🏛️ STEP 2 先討論｜合議庭最終裁定（金色主便利貼）</span>
+      <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋附帶條件＋貼便利貼）</span>
       <span class="flow-arrow">➜</span>
-      <span class="flow-step-chip step-vote">🗳️ STEP 3 再投票｜全班彩色便利貼白板投票</span>
+      <span class="flow-step-chip step-court">👑 自動即時彙整｜本班合議庭多數決最終裁定</span>
     </div>
 
     <!-- ① 最優先呈現：🌀 Threads 5 大角色扮演即時輿論現場（霓虹閃爍標示限時 10 分鐘） -->
@@ -903,79 +992,167 @@ function renderLaunchHub() {
       </div>
     </div>
 
-    <!-- ② 接續呈現：🏛️ STEP 2 先討論合議庭最終裁定 ➜ 🗳️ STEP 3 再全班白板投票（彩色便利貼整合牆） -->
+    <!-- ② 接續呈現：🗳️🏛️ 一站式白板投票 × 合議庭裁定整合牆（單一投票表單 ＋ 自動彙整金色主便利貼 ＋ 彩色便利貼牆） -->
     <div class="unified-verdict-board">
       <div class="unified-verdict-head">
         <div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}｜STEP 2 先討論合議庭 ➜ STEP 3 再白板投票</span>
+            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}｜一站式合議庭白板投票</span>
             <span class="badge age-minor">彩色便利貼 ${votes.length} 張 · 平均刑期 ${avgSev}/10</span>
           </div>
-          <h3>🏛️🗳️ 合議庭最終裁定 × 白板投票整合牆（彩色便利貼）</h3>
+          <h3>🗳️🏛️ 白板投票 × 合議庭裁定（一次完成投票與裁定）</h3>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
-          <button type="button" class="btn btn-sage" onclick="openFullWhiteboard()">↗ 開啟全版合議庭 × 四象限白板投票（限 1 票・免重登）</button>
+          <button type="button" class="btn btn-sage" onclick="openFullWhiteboard()">↗ 開啟全版四象限大白板（含 PDF／Word 匯出）</button>
         </div>
       </div>
 
-      <!-- STEP 2 先討論：合議庭最終裁定（金色超大主便利貼） -->
+      <!-- 單一整合學生投票表單（不再拆成兩張表單！） -->
+      <div class="unified-ballot-card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <strong style="font-family:var(--font-serif);font-size:1.08rem;">
+            <span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${myPalette.bg};border:2px solid ${myPalette.border};vertical-align:-2px;margin-right:6px;"></span>
+            🗳️ 我的合議庭白板投票單（每人限 1 票，可隨時修改）
+          </strong>
+          <span style="font-size:0.8rem;color:var(--ink-secondary);font-weight:700;">
+            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序點選 ①～④ 步按下送出，立刻貼上便利貼！"}
+          </span>
+        </div>
+
+        <div class="ballot-step-head">
+          <span><span class="ballot-step-num">1</span>選擇基本立場（無罪從輕 vs 認定有罪）</span>
+        </div>
+        <div class="guilt-toggle-inline">
+          <button type="button" class="guilt-btn-inline ${homeVoteGuilty === false ? "active-not-guilty" : ""}" onclick="setHomeVoteGuilt(false)">
+            <strong style="color:var(--sage);">🟢 傾向無罪 ／ 從輕原諒</strong>
+            <span>認為情有可原，優先以輔導、社福或修復取代重罰</span>
+          </button>
+          <button type="button" class="guilt-btn-inline ${homeVoteGuilty === true ? "active-guilty" : ""}" onclick="setHomeVoteGuilt(true)">
+            <strong style="color:var(--crimson);">🔴 認定有罪 ／ 依法追究</strong>
+            <span>認為已侵害他人權益或安全，應承擔明確法律責任</span>
+          </button>
+        </div>
+
+        <div class="ballot-step-head">
+          <span><span class="ballot-step-num">2</span>合議庭裁定主文（點選一項，自動對應建議刑期輕重）</span>
+          <span style="font-size:0.78rem;color:var(--brass);">${homeVoteVerdictIdx >= 0 && opts[homeVoteVerdictIdx] ? `已選：${opts[homeVoteVerdictIdx].code}. ${escapeHtml(opts[homeVoteVerdictIdx].title)}` : "尚未點選主文"}</span>
+        </div>
+        <div class="verdict-options" style="margin-bottom:10px;">
+          ${opts.map((v, idx) => `
+            <button type="button" class="verdict-btn ${homeVoteVerdictIdx === idx ? "chosen" : ""}" onclick="selectHomeVoteVerdict(${idx})">
+              <div class="verdict-title" style="font-size:0.84rem;">${v.code}. ${escapeHtml(v.title)}</div>
+              <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="severity-inline-box">
+          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:0.82rem;">↕ 刑期／處分輕重微調（1–10 級）：</strong>
+            <span class="badge badge-brass" id="homeSevLabel">${homeSeverityLabel(homeVoteSeverity)}</span>
+          </div>
+          <input type="range" min="1" max="10" value="${homeVoteSeverity}" class="severity-inline-slider" oninput="setHomeVoteSeverity(this.value)" aria-label="刑期輕重程度" />
+        </div>
+
+        <div class="ballot-step-head">
+          <span><span class="ballot-step-num">3</span>附帶修復與矯正條件（可複選，點一下即勾選）</span>
+          <span style="font-size:0.78rem;color:var(--sage);">已勾選 ${homeVoteConds.size} 項</span>
+        </div>
+        <div class="conditions-wrap" style="margin-bottom:10px;">
+          ${condList.map((cond, idx) => `
+            <span class="cond-chip ${homeVoteConds.has(cond) ? "active" : ""}" onclick="toggleHomeVoteCond(${idx})">
+              ${homeVoteConds.has(cond) ? "✓" : "+"} ${escapeHtml(cond)}
+            </span>
+          `).join("")}
+        </div>
+
+        <div class="ballot-step-head">
+          <span><span class="ballot-step-num">4</span>寫下一句你的裁定理由，按下送出即完成！</span>
+        </div>
+        <div class="ballot-submit-row">
+          <input type="text" id="homeVoteReasonInput" class="ballot-reason-field" maxlength="120"
+            placeholder="請寫下你的裁定理由（將連同你選的主文與附帶條件一起貼上白板，限120字）..."
+            value="${escapeHtml(homeVoteReason)}"
+            oninput="homeVoteReason = this.value" />
+          <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitHomeUnifiedVote()">
+            ${myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的裁定與白板便利貼"}
+          </button>
+        </div>
+      </div>
+
+      <!-- 自動即時彙整：本班合議庭最終裁定（金色超大主便利貼） -->
       <div class="verdict-master-sticky">
         <div class="verdict-master-top">
-          <span class="verdict-master-badge">🏛️ STEP 2 先討論｜${escapeHtml(classLabel)} 合議庭最終裁定（金色主便利貼）</span>
+          <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 合議庭最終裁定（依全班投票自動即時彙整）</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm btn-primary" onclick="toggleHomeVerdictEditor()">
-              ${homeVerdictEditorOpen ? "收合編輯" : (savedVerdict ? "✏️ 修改合議庭裁定" : "🏛️ 開始合議庭討論與宣示裁定")}
-            </button>
-            <button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="applyHomeMajorityConsensus()">✨ 依白板多數決更新</button>
-            ${savedVerdict ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyVerdict()">📋 複製裁定書</button>` : ""}
+            ${consensus ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyVerdict()">📋 複製裁定摘要</button>` : ""}
+            ${isTeacher ? `
+              <button type="button" class="btn btn-sm btn-primary" onclick="toggleHomeVerdictEditor()">
+                ${homeVerdictEditorOpen ? "收合教師補充" : "🔐 教師補充定案（選填）"}
+              </button>
+            ` : ""}
           </div>
         </div>
 
-        ${savedVerdict ? `
-          <div class="verdict-master-main">【本班合議庭裁定主文】${escapeHtml(savedVerdict.verdictText)}</div>
+        ${consensus ? `
+          <div class="verdict-master-main">
+            【本班多數決裁定主文】${consensus.topVerdict ? `${escapeHtml(consensus.topVerdict.text)}（${consensus.topVerdict.count} 票 · ${consensus.topVerdict.pct}%）` : "統計中"}
+          </div>
+          <div class="verdict-master-meta">
+            ${consensus.verdictBreakdown.length > 1 ? `
+              <div class="consensus-stat-chips">
+                ${consensus.verdictBreakdown.slice(0, 4).map((vb) => `
+                  <span class="consensus-stat-chip">${vb.code ? vb.code + ". " : ""}${escapeHtml(vb.text.slice(0, 22))}${vb.text.length > 22 ? "…" : ""}（${vb.count}票）</span>
+                `).join("")}
+              </div>
+            ` : ""}
+            <div style="margin-top:6px;">
+              <strong>最受支持之附帶修復與矯正條件：</strong>
+              ${consensus.topConditions.length ? consensus.topConditions.map((x) => `${escapeHtml(x.text)}（${x.count}票）`).join("、") : "尚無同學勾選附帶條件"}
+            </div>
+            ${consensus.sampleReasons.length ? `<div style="margin-top:4px;"><strong>代表理由摘錄：</strong>${escapeHtml(consensus.sampleReasons.join("；"))}</div>` : ""}
+            ${savedVerdict ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.35);"><strong>🔐 教師補充總結：</strong>${escapeHtml(savedVerdict.verdictText)} — ${escapeHtml(savedVerdict.reason)}</div>` : ""}
+          </div>
+        ` : (savedVerdict ? `
+          <div class="verdict-master-main">【教師補充定案】${escapeHtml(savedVerdict.verdictText)}</div>
           <div class="verdict-master-meta">
             ${savedVerdict.conditions && savedVerdict.conditions.length ? `<div><strong>附帶條件：</strong>${escapeHtml(savedVerdict.conditions.join("、"))}</div>` : ""}
-            <div><strong>合議庭共同理由：</strong>${escapeHtml(savedVerdict.reason)}</div>
-            <div style="font-size:0.74rem;margin-top:3px;opacity:0.85;">宣示記錄者：${escapeHtml(savedVerdict.updatedBy || "")} · ${escapeHtml(savedVerdict.timeStr || "")}</div>
+            <div><strong>共同理由：</strong>${escapeHtml(savedVerdict.reason)}</div>
           </div>
         ` : `
-          <div class="verdict-master-main" style="opacity:0.85;">請先進行本班合議庭口頭評議並釘上金色裁定便利貼，完成討論後再請全班於下方「STEP 3 白板投票」貼上個人彩色便利貼表態！</div>
-        `}
+          <div class="verdict-master-main" style="opacity:0.85;">只要同學在上方完成投票，這裡就會自動統計並更新「本班最高票裁定主文」與「最受支持的附帶修復條件」！</div>
+        `)}
 
-        ${homeVerdictEditorOpen ? `
+        ${isTeacher && homeVerdictEditorOpen ? `
           <div class="verdict-quick-editor">
-            <div style="font-weight:800;font-size:0.85rem;color:var(--ink);margin-bottom:7px;">① 選擇合議庭裁定主文：</div>
+            <div style="font-weight:800;font-size:0.85rem;color:var(--ink);margin-bottom:7px;">🔐 教師選填補充定案主文：</div>
             <div class="verdict-options" style="margin-bottom:10px;">
               ${opts.map((v, idx) => `
                 <button type="button" class="verdict-btn ${chosenVerdictIdx === idx ? "chosen" : ""}" onclick="chooseVerdict(${idx})">
-                  <div class="verdict-title" style="font-size:0.84rem;">${v.code}. ${v.title}</div>
-                  <div class="verdict-meta"><span>${v.law}</span><span>${v.tag}</span></div>
+                  <div class="verdict-title" style="font-size:0.84rem;">${v.code}. ${escapeHtml(v.title)}</div>
+                  <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
                 </button>
               `).join("")}
             </div>
-            <div style="font-weight:800;font-size:0.83rem;color:var(--ink);margin-bottom:5px;">② 附帶修復與矯正條件（可複選）：</div>
+            <div style="font-weight:800;font-size:0.83rem;color:var(--ink);margin-bottom:5px;">附帶修復與矯正條件（可複選）：</div>
             <div class="conditions-wrap" style="margin-bottom:10px;">
-              ${REPAIR_CONDITIONS.map((cond, idx) => `
+              ${condList.map((cond, idx) => `
                 <span class="cond-chip ${chosenConditions.has(cond) ? "active" : ""}" onclick="toggleCondition(${idx})">
-                  ${chosenConditions.has(cond) ? "✓" : "+"} ${cond}
+                  ${chosenConditions.has(cond) ? "✓" : "+"} ${escapeHtml(cond)}
                 </span>
               `).join("")}
             </div>
-            <textarea id="reasonInput" style="min-height:66px;margin-bottom:10px;" placeholder="③ 輸入本班合議庭共同裁定理由..." oninput="draftReason = this.value">${escapeHtml(draftReason)}</textarea>
+            <textarea id="reasonInput" style="min-height:66px;margin-bottom:10px;" placeholder="輸入教師補充總結理由..." oninput="draftReason = this.value">${escapeHtml(draftReason)}</textarea>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sage" onclick="saveSingleCourtVerdict()">💾 釘上金色裁定便利貼（即時存檔）</button>
+              <button type="button" class="btn btn-sage" onclick="saveSingleCourtVerdict()">💾 儲存教師補充定案</button>
               <button type="button" class="btn" onclick="toggleHomeVerdictEditor()">取消</button>
             </div>
           </div>
         ` : ""}
       </div>
 
-      <!-- STEP 3 再白板投票：全班立場拉鋸條 ＋ 大小適當的彩色便利貼牆 -->
-      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-        <span style="font-weight:900;font-size:0.9rem;color:var(--sage);">🗳️ STEP 3 再白板投票：合議庭討論後，每位同學貼上自己的彩色便利貼（每人 1 票）</span>
-        <button type="button" class="btn btn-sm btn-sage" onclick="openFullWhiteboard()">🗳️ 立即前往大白板貼便利貼 →</button>
-      </div>
+      <!-- 全班立場拉鋸條 ＋ 彩色便利貼牆 -->
       <div style="margin-bottom:8px;">
         <div class="tug-labels" style="font-size:0.82rem;">
           <span style="color:var(--sage);">🟢 無罪／從輕：${ngCount} 人</span>
@@ -988,7 +1165,7 @@ function renderLaunchHub() {
       </div>
 
       <div class="compact-sticky-wall">${stickyNotesHtml}</div>
-      ${votes.length > 18 ? `<div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:8px;">僅預覽前 18 張便利貼，點擊上方「開啟全版合議庭 × 四象限白板投票」可檢視全班 ${votes.length} 張便利貼並匯出 PDF／Docs！</div>` : ""}
+      ${votes.length > 18 ? `<div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:8px;">僅預覽前 18 張便利貼，點擊上方「開啟全版四象限大白板」可檢視全班 ${votes.length} 張便利貼並匯出 PDF／Docs！</div>` : ""}
     </div>
   `;
 }
