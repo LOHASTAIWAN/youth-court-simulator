@@ -298,13 +298,13 @@ class SocialSimController {
 
     const input = document.getElementById(`${this.containerId}_input`);
     const text = (input ? input.value : this.draftText).trim();
-    const minLen = typeof MIN_MESSAGE_CHARS === "number" ? MIN_MESSAGE_CHARS : 30;
-    const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 120;
+    const minLen = typeof MIN_MESSAGE_CHARS === "number" ? MIN_MESSAGE_CHARS : 1;
+    const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 50;
     const charLen = typeof countMessageChars === "function" ? countMessageChars(text) : Array.from(text).length;
 
     if (charLen < minLen) {
       if (typeof showToast === "function") {
-        showToast(`Threads 角色留言字數不足！目前 ${charLen} 字，需寫滿 ${minLen}–${maxLen} 字（還差 ${minLen - charLen} 字）！`);
+        showToast(`請先輸入 Threads 角色留言（${maxLen} 字以內即可）！`);
       }
       if (input) input.focus();
       return;
@@ -467,16 +467,16 @@ class SocialSimController {
           目前扮演 <strong>${role.name}</strong> ｜ ${composerHint}
         </div>
         <div class="composer-row">
-          <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="120"
+          <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="50"
             value="${escapeSimHtml(this.draftText)}"
             oninput="window.${inst}.onDraftInput(this.value)"
-            placeholder="寫下你扮演「${role.name}」的第 ${this.activeSlot} 則 Threads 觀點（請寫滿 30–120 字）..." required />
+            placeholder="寫下你扮演「${role.name}」的第 ${this.activeSlot} 則 Threads 觀點（50 字以內即可）..." required />
           <button type="submit" class="btn btn-primary">${submitLabel}</button>
         </div>
         ${(() => {
           const meta = typeof formatCharCounterMeta === "function"
             ? formatCharCounterMeta(this.draftText)
-            : { css: "char-counter-short", text: "字數規範：30–120 字" };
+            : { css: "char-counter-short", text: "字數限制：50 字以內即可" };
           return `<div id="${this.containerId}_charCounter" class="char-counter-bar ${meta.css}">${meta.text}</div>`;
         })()}
       </form>
@@ -557,7 +557,7 @@ class SocialSimController {
       <div class="class-room-banner">
         <div>
           <strong>🏫 ${escapeSimHtml(classLabel)} 專屬 Threads 討論室</strong>
-          <span>本區資料依班級獨立存檔，僅同班同學可見；全網統一規範：每人每案最多可扮演 <strong>${maxSlots} 個角色留言</strong>（30–120 字，可修改、不可刪除）。</span>
+          <span>本區資料依班級獨立存檔，僅同班同學可見；全網統一規範：每人每案最多可扮演 <strong>${maxSlots} 個角色留言</strong>（50 字以內即可，可修改、不可刪除）。</span>
         </div>
         ${syncStatus}
       </div>

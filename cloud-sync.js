@@ -12,8 +12,8 @@ const YC_TEACHER_CLASS_KEY = "youth_court_teacher_view_class_v5";
 const YC_OFFLINE_QUEUE_KEY = "youth_court_offline_queue_v5";
 const YC_COURSE_CONFIG_KEY = "youth_court_course_config_v2";
 const MAX_POSTS_PER_CASE = 4;
-const MIN_MESSAGE_CHARS = 30;
-const MAX_MESSAGE_CHARS = 120;
+const MIN_MESSAGE_CHARS = 1;
+const MAX_MESSAGE_CHARS = 50;
 
 function countMessageChars(str) {
   return Array.from(String(str || "").trim()).length;
@@ -30,7 +30,7 @@ function formatCharCounterMeta(str) {
       len,
       ok: false,
       css: "char-counter-short",
-      text: `目前 ${len} / ${MAX_MESSAGE_CHARS} 字（還差 ${MIN_MESSAGE_CHARS - len} 字，需滿 ${MIN_MESSAGE_CHARS} 字）`
+      text: `目前 0 / ${MAX_MESSAGE_CHARS} 字（${MAX_MESSAGE_CHARS} 字以內即可）`
     };
   }
   if (len > MAX_MESSAGE_CHARS) {
@@ -38,14 +38,14 @@ function formatCharCounterMeta(str) {
       len,
       ok: false,
       css: "char-counter-over",
-      text: `目前 ${len} / ${MAX_MESSAGE_CHARS} 字（超過 ${len - MAX_MESSAGE_CHARS} 字，請精簡至 ${MAX_MESSAGE_CHARS} 字內）`
+      text: `目前 ${len} / ${MAX_MESSAGE_CHARS} 字（超過 ${len - MAX_MESSAGE_CHARS} 字，請精簡至 ${MAX_MESSAGE_CHARS} 字以內）`
     };
   }
   return {
     len,
     ok: true,
     css: "char-counter-ok",
-    text: `✅ 目前 ${len} / ${MAX_MESSAGE_CHARS} 字（符合 ${MIN_MESSAGE_CHARS}–${MAX_MESSAGE_CHARS} 字規範）`
+    text: `✅ 目前 ${len} / ${MAX_MESSAGE_CHARS} 字（尚可輸入 ${MAX_MESSAGE_CHARS - len} 字）`
   };
 }
 

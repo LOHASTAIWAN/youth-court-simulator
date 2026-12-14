@@ -780,11 +780,11 @@ async function submitHomeUnifiedVote() {
   }
   const reasonEl = document.getElementById("homeVoteReasonInput");
   homeVoteReason = (reasonEl ? reasonEl.value : homeVoteReason).trim();
-  const minLen = typeof MIN_MESSAGE_CHARS === "number" ? MIN_MESSAGE_CHARS : 30;
-  const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 120;
+  const minLen = typeof MIN_MESSAGE_CHARS === "number" ? MIN_MESSAGE_CHARS : 1;
+  const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 50;
   const charLen = typeof countMessageChars === "function" ? countMessageChars(homeVoteReason) : Array.from(homeVoteReason).length;
   if (charLen < minLen) {
-    showToast(`便利貼投票理由字數不足！目前 ${charLen} 字，需寫滿 ${minLen}–${maxLen} 字（還差 ${minLen - charLen} 字）！`);
+    showToast(`請完成第 ④ 步：寫下你的裁定理由（${maxLen} 字以內即可）！`);
     if (reasonEl) reasonEl.focus();
     return;
   }
@@ -999,7 +999,7 @@ function renderLaunchHub() {
 
       <h3>🌀 Threads 5 大角色扮演即時輿論現場（請優先進行）</h3>
       <p>
-        針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點（每則 30–120 字）。
+        針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點（每則 50 字以內即可）。
         全網即時同步，每人每案最多可選擇扮演 <strong>4 個角色留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
       </p>
 
@@ -1087,17 +1087,17 @@ function renderLaunchHub() {
         </div>
 
         <div class="ballot-step-head">
-          <span><span class="ballot-step-num">4</span>寫下你的裁定理由（30–120 字），按下送出即完成！</span>
+          <span><span class="ballot-step-num">4</span>寫下你的裁定理由（50 字以內即可），按下送出即完成！</span>
           ${(() => {
             const meta = typeof formatCharCounterMeta === "function"
               ? formatCharCounterMeta(homeVoteReason)
-              : { css: "char-counter-short", text: "字數規範：30–120 字" };
+              : { css: "char-counter-short", text: "字數限制：50 字以內即可" };
             return `<span id="homeReasonCounter" class="char-counter-bar ${meta.css}" style="margin-top:0;">${meta.text}</span>`;
           })()}
         </div>
         <div class="ballot-submit-row">
-          <input type="text" id="homeVoteReasonInput" class="ballot-reason-field" maxlength="120"
-            placeholder="請寫下你的裁定理由（請寫滿 30–120 字，將連同你選的主文與附帶條件一起貼上白板）..."
+          <input type="text" id="homeVoteReasonInput" class="ballot-reason-field" maxlength="50"
+            placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文與附帶條件一起貼上白板）..."
             value="${escapeHtml(homeVoteReason)}"
             oninput="onHomeVoteReasonInput(this.value)" />
           <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitHomeUnifiedVote()">
