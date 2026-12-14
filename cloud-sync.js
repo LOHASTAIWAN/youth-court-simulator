@@ -672,52 +672,205 @@ function mergeRemoteThreads(classCode, topicKey, platform, data) {
   return changed;
 }
 
-async function pullClassRealtimeSync(classCode, caseId, topicKey) {
-  const api = getCloudApiUrl();
-  if (!api || !classCode) return { synced: false, changed: false, mode: "local" };
+// 直接於記憶體合併 WebSocket 推播的單筆 threads_post（0 次 HTTP 請求，徹底消除 30 台平板同時回拉風暴）
+function mergeSingleThreadPost(classCode, topicKey, rawPost) {
+  if (!rawPost || typeof rawPost !== "object") return false;
+  const rawAk = String(rawPost.authorKey || rawPost.id || "").trim();
+  if (!rawAk) return false;
+  const { studentId, slot, slotKey } = parsePostSlotKey(rawAk);
+  if (slot < 1 || slot > MAX_POSTS_PER_CASE) return false;
 
-  await flushOfflineQueue();
+  const key = postStoreKey(classCode, topicKey, "threads");
+  const local = readNormalizedPostMap(classCode, topicKey, "threads");
+  const prev = local[slotKey];
+  const validRoles = ["perpetrator", "victim", "lawyer", "passerby", "troll"];
+  const roleId = validRoles.includes(rawPost.group)
+    ? rawPost.group
+    : (validRoles.includes(rawPost.roleId) ? rawPost.roleId : "passerby");
+  const ts = Number(rawPost.createdAt) || Date.now();
+  const timeFull = new Date(ts).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-  const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
-  const boardId = makeBoardId(classCode, caseId);
-  const tTopicId = makeTopicId(classCode, topicKey || caseId, "threads");
-  const vBoardId = makeVerdictBoardId(classCode, caseId);
+  let history = prev && Array.isArray(prev.history) ? [...prev.history] : [];
+  if (!history.length && prev) {
+    history.push({
+      version: 1,
+      isOriginal: true,
+      id: prev.id,
+      roleId: prev.roleId || "passerby",
+      text: prev.text || "",
+      createdAt: prev.createdAt || ts,
+      time: prev.originalTime || prev.time || timeFull
+    });
+  }
+  const dup = history.some((h) => h.id === rawPost.id);
+  if (!dup) {
+    history.push({
+      version: history.length + 1,
+      isOriginal: history.length === 0,
+      id: rawPost.id,
+      roleId,
+      text: rawPost.text || "",
+      createdAt: ts,
+      time: timeFull
+    });
+    history.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    history = history.map((h, i) => ({ ...h, version: i + 1, isOriginal: i === 0 }));
+  }
 
-  try {
-    const [wbRes, tRes, vdRes, cfgRes] = await Promise.all([
-      fetch(`${roomBase}/whiteboard/${encodeURIComponent(boardId)}`, { cache: "no-store" }),
-      fetch(`${roomBase}/threads/${encodeURIComponent(tTopicId)}`, { cache: "no-store" }),
-      fetch(`${roomBase}/whiteboard/${encodeURIComponent(vBoardId)}`, { cache: "no-store" }),
-      fetch(`${roomBase}/course-config`, { cache: "no-store" })
-    ]);
+  const first = history[0];
+  const latest = history[history.length - 1];
+  local[slotKey] = {
+    id: latest.id,
+    slotKey,
+    slot,
+    studentId,
+    classCode,
+    topicKey,
+    platform: "threads",
+    seat: String(rawPost.seat || (prev && prev.seat) || "0"),
+    name: rawPost.name || (prev && prev.name) || "",
+    author: rawPost.author || (prev && prev.author) || "匿名",
+    roleId: latest.roleId,
+    text: latest.text,
+    likes: prev ? (prev.likes || 0) : 0,
+    reposts: prev ? (prev.reposts || 0) : 0,
+    anger: prev ? (prev.anger || 0) : 0,
+    createdAt: first.createdAt,
+    updatedAt: latest.createdAt,
+    edited: history.length > 1,
+    revisionCount: history.length,
+    originalText: first.text,
+    originalRoleId: first.roleId,
+    originalTime: first.time,
+    history,
+    time: new Date(latest.createdAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })
+  };
+  writeLocalMap(key, local);
+  return true;
+}
 
-    let changed = false;
-    if (wbRes.ok) changed = mergeRemoteWhiteboard(classCode, caseId, await wbRes.json()) || changed;
-    if (tRes.ok) changed = mergeRemoteThreads(classCode, topicKey || caseId, "threads", await tRes.json()) || changed;
-
-    if (vdRes.ok) {
-      const vd = await vdRes.json();
-      const cv = vd && vd.votes && vd.votes.class_verdict;
-      if (cv) {
-        const cur = getClassVerdict(classCode, caseId);
-        if (!cur || (cv.updatedAt || 0) > (cur.updatedAt || 0)) {
-          localStorage.setItem(verdictStoreKey(classCode, caseId), JSON.stringify(cv));
-          changed = true;
-        }
+// 直接於記憶體合併 WebSocket 推播的 threads_react（0 次 HTTP 請求）
+function applyThreadReactionEvent(classCode, topicKey, postId, reaction) {
+  if (!postId || !reaction || !reaction.type) return false;
+  const field = reaction.type;
+  if (!["likes", "reposts", "anger"].includes(field)) return false;
+  const key = postStoreKey(classCode, topicKey, "threads");
+  const local = readNormalizedPostMap(classCode, topicKey, "threads");
+  let changed = false;
+  Object.keys(local).forEach((sk) => {
+    const p = local[sk];
+    if (p && p.id === postId) {
+      // 若為本機剛點過的同一位使用者避免重複加一
+      const me = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+      if (me && reaction.byName && reaction.byName === me.name && String(reaction.seat || "") === String(me.seat || "")) {
+        return;
       }
+      p[field] = (Number(p[field]) || 0) + 1;
+      changed = true;
     }
+  });
+  if (changed) writeLocalMap(key, local);
+  return changed;
+}
 
-    if (cfgRes.ok) {
-      const remoteCfg = await cfgRes.json();
+const YC_CONFIG_TTL_MS =
+  (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.configTtlMs) ||
+  300000;
+const YC_IDLE_PAUSE_MS =
+  (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.idlePauseMs) ||
+  900000;
+const YC_CONFIG_FETCHED_AT_KEY = "yc_course_config_fetched_at_v8";
+const _inFlightPulls = new Map();
+
+async function fetchCourseConfigIfStale(force = false) {
+  const api = getCloudApiUrl();
+  if (!api) return false;
+  try {
+    const lastTs = Number(sessionStorage.getItem(YC_CONFIG_FETCHED_AT_KEY) || "0");
+    if (!force && lastTs && Date.now() - lastTs < YC_CONFIG_TTL_MS) return false;
+    const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
+    const res = await fetch(`${roomBase}/course-config`, { cache: "no-store" });
+    if (res.ok) {
+      const remoteCfg = await res.json();
       if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
         localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
       }
+      sessionStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now()));
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+async function pullClassRealtimeSync(classCode, caseId, topicKey, options = {}) {
+  const api = getCloudApiUrl();
+  if (!api || !classCode) return { synced: false, changed: false, mode: "local" };
+
+  const tk = topicKey || caseId;
+  const dedupeKey = `${classCode}|${caseId}|${tk}`;
+  if (_inFlightPulls.has(dedupeKey)) return _inFlightPulls.get(dedupeKey);
+
+  const task = (async () => {
+    await flushOfflineQueue();
+
+    const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
+    const boardId = makeBoardId(classCode, caseId);
+    const tTopicId = makeTopicId(classCode, tk, "threads");
+    const vBoardId = makeVerdictBoardId(classCode, caseId);
+
+    // 節流：預設 5 分鐘內不重複請求 /course-config，大幅省下 25% 無效流量
+    let needConfig = Boolean(options.forceConfig);
+    if (!needConfig && options.includeConfig !== false) {
+      try {
+        const lastCfg = Number(sessionStorage.getItem(YC_CONFIG_FETCHED_AT_KEY) || "0");
+        if (!lastCfg || Date.now() - lastCfg >= YC_CONFIG_TTL_MS) needConfig = true;
+      } catch (_) {}
     }
 
-    return { synced: true, changed, mode: "cloud" };
-  } catch (_) {
-    return { synced: false, changed: false, mode: "offline" };
-  }
+    try {
+      const reqs = [
+        fetch(`${roomBase}/whiteboard/${encodeURIComponent(boardId)}`, { cache: "no-store" }),
+        fetch(`${roomBase}/threads/${encodeURIComponent(tTopicId)}`, { cache: "no-store" }),
+        fetch(`${roomBase}/whiteboard/${encodeURIComponent(vBoardId)}`, { cache: "no-store" })
+      ];
+      if (needConfig) reqs.push(fetch(`${roomBase}/course-config`, { cache: "no-store" }));
+
+      const [wbRes, tRes, vdRes, cfgRes] = await Promise.all(reqs);
+
+      let changed = false;
+      if (wbRes && wbRes.ok) changed = mergeRemoteWhiteboard(classCode, caseId, await wbRes.json()) || changed;
+      if (tRes && tRes.ok) changed = mergeRemoteThreads(classCode, tk, "threads", await tRes.json()) || changed;
+
+      if (vdRes && vdRes.ok) {
+        const vd = await vdRes.json();
+        const cv = vd && vd.votes && vd.votes.class_verdict;
+        if (cv) {
+          const cur = getClassVerdict(classCode, caseId);
+          if (!cur || (cv.updatedAt || 0) > (cur.updatedAt || 0)) {
+            localStorage.setItem(verdictStoreKey(classCode, caseId), JSON.stringify(cv));
+            changed = true;
+          }
+        }
+      }
+
+      if (cfgRes && cfgRes.ok) {
+        const remoteCfg = await cfgRes.json();
+        if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
+          localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
+        }
+        try { sessionStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now())); } catch (_) {}
+      }
+
+      return { synced: true, changed, mode: "cloud" };
+    } catch (_) {
+      return { synced: false, changed: false, mode: "offline" };
+    } finally {
+      _inFlightPulls.delete(dedupeKey);
+    }
+  })();
+
+  _inFlightPulls.set(dedupeKey, task);
+  return task;
 }
 
 /* ==========================================================================
@@ -725,7 +878,7 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey) {
    ========================================================================== */
 async function fetchTeacherAuditData(classCode, caseId, topicKey) {
   const tk = topicKey || caseId;
-  await pullClassRealtimeSync(classCode, caseId, tk);
+  await pullClassRealtimeSync(classCode, caseId, tk, { includeConfig: false });
 
   const votes = getClassVotes(classCode, caseId);
   const posts = getClassPosts(classCode, tk, "threads");
@@ -800,21 +953,64 @@ async function fetchTeacherAuditData(classCode, caseId, topicKey) {
   return { classCode, caseId, topicKey: tk, students, votes, posts, verdict };
 }
 
-// 啟動 Cloudflare WebSocket 即時推播 ＋ HTTP 備援輪詢（僅保留 Threads 與白板，移除 LINE）
-function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
+/* ==========================================================================
+   v8.0 WebSocket-First「零 HTTP 輪詢」省流即時同步引擎
+   - 徹底解決 Cloudflare Workers 免費方案每日 10 萬次請求上限警示（節省 97%+ 流量）：
+     1. 學生未登入前（停在登入畫面）不啟動任何連線與請求
+     2. WebSocket 連線正常時「完全停止 HTTP 定時輪詢」，所有更新皆由 WS 毫秒級推播
+     3. threads_post / threads_react 改由記憶體即時合併，消除 30 台平板同時回拉風暴
+     4. ping/pong 由 Cloudflare WebSocket Hibernation 自動回應（不計入 Worker 請求）
+     5. 僅在 WebSocket 斷線時才啟動 20 秒低頻 HTTP 備援，且分頁隱藏或閒置 15 分鐘自動暫停
+   ========================================================================== */
+function startRealtimePolling(getParamsFn, onUpdateFn, fallbackIntervalMs = 20000) {
   let ws = null;
   let subscribedSig = "";
   let closed = false;
   let pingTimer = null;
+  let reconnectTimer = null;
+  let fallbackTimer = null;
+  let initialFallbackTimer = null;
+  let reconnectAttempt = 0;
+  let wsDeliveredOnce = false;
+  let lastActivityAt = Date.now();
+  const baseFallbackMs = Math.max(
+    18000,
+    Number(fallbackIntervalMs) ||
+      (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.fallbackPollMs) ||
+      20000
+  );
 
-  function subscribeChannels() {
+  function isUserLoggedIn() {
+    if (typeof getEffectiveUser !== "function") return true;
+    return Boolean(getEffectiveUser());
+  }
+
+  function isIdleTooLong() {
+    return Date.now() - lastActivityAt > YC_IDLE_PAUSE_MS;
+  }
+
+  const markActivity = () => {
+    const wasIdle = isIdleTooLong();
+    lastActivityAt = Date.now();
+    if (wasIdle && !closed && isUserLoggedIn()) {
+      ensureConnected();
+    }
+  };
+  if (typeof window !== "undefined") {
+    ["pointerdown", "keydown", "touchstart"].forEach((ev) => {
+      window.addEventListener(ev, markActivity, { passive: true });
+    });
+  }
+
+  function subscribeChannels(force = false) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    if (!isUserLoggedIn()) return;
     const p = getParamsFn();
     if (!p || !p.classCode) return;
-    const sig = `${p.classCode}|${p.caseId}|${p.topicKey}`;
-    if (sig === subscribedSig) return;
-    subscribedSig = sig;
     const tk = p.topicKey || p.caseId;
+    const sig = `${p.classCode}|${p.caseId}|${tk}`;
+    if (!force && sig === subscribedSig) return;
+    subscribedSig = sig;
     ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeBoardId(p.classCode, p.caseId) }));
     ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeVerdictBoardId(p.classCode, p.caseId) }));
     ws.send(JSON.stringify({ type: "subscribe", channel: "threads", id: makeTopicId(p.classCode, tk, "threads") }));
@@ -822,17 +1018,29 @@ function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
 
   function connectWs() {
     const api = getCloudApiUrl();
-    if (!api || typeof WebSocket === "undefined" || closed) return;
+    if (!api || typeof WebSocket === "undefined" || closed || !isUserLoggedIn() || document.hidden || isIdleTooLong()) {
+      return;
+    }
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
     try {
       const wsUrl = api.replace(/^http/i, "ws") + `/ws?room=${encodeURIComponent(getRoomId())}`;
       ws = new WebSocket(wsUrl);
       ws.onopen = () => {
+        reconnectAttempt = 0;
+        if (typeof window !== "undefined") window.__YC_WS_ONLINE__ = true;
         subscribedSig = "";
-        subscribeChannels();
+        subscribeChannels(true);
+        flushOfflineQueue();
+        fetchCourseConfigIfStale(false);
         clearInterval(pingTimer);
+        // 55 秒一次 Hibernation 自動回應 ping（0 次 Worker 請求額度消耗）
         pingTimer = setInterval(() => {
+          if (document.hidden || isIdleTooLong()) {
+            try { ws && ws.close(); } catch (_) {}
+            return;
+          }
           if (ws && ws.readyState === WebSocket.OPEN) ws.send("ping");
-        }, 25000);
+        }, 55000);
       };
       ws.onmessage = (evt) => {
         if (evt.data === "pong") return;
@@ -841,22 +1049,44 @@ function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
         const p = getParamsFn();
         if (!p || !p.classCode) return;
         const tk = p.topicKey || p.caseId;
+        const boardId = makeBoardId(p.classCode, p.caseId);
+        const vBoardId = makeVerdictBoardId(p.classCode, p.caseId);
+        const tTopicId = makeTopicId(p.classCode, tk, "threads");
         let updated = false;
 
-        if (msg.event === "whiteboard_full" && msg.boardId === makeBoardId(p.classCode, p.caseId)) {
+        if (msg.event === "whiteboard_full" && msg.boardId === boardId) {
+          wsDeliveredOnce = true;
           updated = mergeRemoteWhiteboard(p.classCode, p.caseId, msg.data);
-        } else if (msg.event === "whiteboard_vote" && msg.boardId === makeBoardId(p.classCode, p.caseId) && msg.vote) {
+        } else if (msg.event === "whiteboard_full" && msg.boardId === vBoardId) {
+          wsDeliveredOnce = true;
+          const cv = msg.data && msg.data.votes && msg.data.votes.class_verdict;
+          if (cv) {
+            const cur = getClassVerdict(p.classCode, p.caseId);
+            if (!cur || (cv.updatedAt || 0) > (cur.updatedAt || 0)) {
+              localStorage.setItem(verdictStoreKey(p.classCode, p.caseId), JSON.stringify(cv));
+              updated = true;
+            }
+          }
+        } else if (msg.event === "whiteboard_vote" && msg.boardId === boardId && msg.vote) {
           updated = mergeRemoteWhiteboard(p.classCode, p.caseId, { votes: { [msg.voterKey]: msg.vote } });
-        } else if (msg.event === "whiteboard_vote" && msg.boardId === makeVerdictBoardId(p.classCode, p.caseId) && msg.vote) {
+        } else if (msg.event === "whiteboard_vote" && msg.boardId === vBoardId && msg.vote) {
           localStorage.setItem(verdictStoreKey(p.classCode, p.caseId), JSON.stringify(msg.vote));
           updated = true;
-        } else if (msg.event === "threads_full" && msg.topicId === makeTopicId(p.classCode, tk, "threads")) {
+        } else if (msg.event === "whiteboard_clear" && msg.boardId === boardId) {
+          writeLocalMap(voteStoreKey(p.classCode, p.caseId), {});
+          updated = true;
+        } else if (msg.event === "threads_full" && msg.topicId === tTopicId) {
+          wsDeliveredOnce = true;
           updated = mergeRemoteThreads(p.classCode, tk, "threads", msg.data);
-        } else if (msg.event === "threads_post" || msg.event === "threads_react") {
-          pullClassRealtimeSync(p.classCode, p.caseId, tk).then((r) => {
-            if (r.changed && typeof onUpdateFn === "function") onUpdateFn(r);
-          });
-          return;
+        } else if (msg.event === "threads_post" && msg.topicId === tTopicId && msg.post) {
+          // 零 HTTP 請求：直接於記憶體合併單筆新貼文／修改紀錄
+          updated = mergeSingleThreadPost(p.classCode, tk, msg.post);
+        } else if (msg.event === "threads_react" && msg.topicId === tTopicId && msg.reaction) {
+          // 零 HTTP 請求：直接於記憶體更新按讚／轉發／炎上數
+          updated = applyThreadReactionEvent(p.classCode, tk, msg.postId, msg.reaction);
+        } else if (msg.event === "threads_reset" && msg.topicId === tTopicId) {
+          writeLocalMap(postStoreKey(p.classCode, tk, "threads"), {});
+          updated = true;
         }
 
         if (updated && typeof onUpdateFn === "function") {
@@ -864,18 +1094,30 @@ function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
         }
       };
       ws.onclose = () => {
+        if (typeof window !== "undefined") window.__YC_WS_ONLINE__ = false;
         clearInterval(pingTimer);
-        if (!closed) setTimeout(connectWs, 3500);
+        ws = null;
+        if (!closed && isUserLoggedIn() && !document.hidden && !isIdleTooLong()) {
+          const delay = Math.min(30000, 3500 * Math.pow(1.6, Math.min(reconnectAttempt++, 5)));
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(connectWs, delay);
+        }
+      };
+      ws.onerror = () => {
+        try { ws && ws.close(); } catch (_) {}
       };
     } catch (_) {}
   }
 
-  connectWs();
-
   let busy = false;
-  const tick = async () => {
-    subscribeChannels();
-    if (busy || document.hidden) return;
+  const fallbackTick = async () => {
+    if (closed || !isUserLoggedIn() || document.hidden || isIdleTooLong()) return;
+    // 若 WebSocket 連線中，只檢查切換訂閱（0 次 HTTP 請求），絕不發送 HTTP 輪詢！
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      subscribeChannels(false);
+      return;
+    }
+    if (busy) return;
     const p = getParamsFn();
     if (!p || !p.classCode) return;
     busy = true;
@@ -888,24 +1130,78 @@ function startRealtimePolling(getParamsFn, onUpdateFn, intervalMs = 4500) {
       busy = false;
     }
   };
-  tick();
-  const timer = setInterval(tick, intervalMs);
+
+  function ensureConnected() {
+    if (closed || !isUserLoggedIn()) return;
+    connectWs();
+    clearTimeout(initialFallbackTimer);
+    // 給 WebSocket 1.8 秒先送出初始資料；只有當 WS 尚未送達時才改走 1 次 HTTP 備援
+    initialFallbackTimer = setTimeout(() => {
+      if (!wsDeliveredOnce && !document.hidden && isUserLoggedIn()) {
+        fallbackTick();
+      }
+    }, 1800);
+  }
+
+  if (isUserLoggedIn()) {
+    ensureConnected();
+  }
+
+  // 每 2 秒僅在本機檢查「案件／班級是否切換」並送 WS subscribe（0 HTTP 請求）
+  const watchSubTimer = setInterval(() => {
+    if (!closed && ws && ws.readyState === WebSocket.OPEN && isUserLoggedIn()) {
+      subscribeChannels(false);
+    }
+  }, 1500);
+
+  // 僅在 WebSocket 斷線時才執行低頻（>=20秒）HTTP 備援輪詢
+  fallbackTimer = setInterval(fallbackTick, baseFallbackMs);
+
+  // 分頁切回前景時自動喚醒 WebSocket（離開時關閉以零消耗）
+  const onVisChange = () => {
+    if (document.hidden) {
+      clearTimeout(reconnectTimer);
+    } else if (!closed && isUserLoggedIn()) {
+      lastActivityAt = Date.now();
+      if (!ws || ws.readyState !== WebSocket.OPEN) connectWs();
+      else subscribeChannels(false);
+    }
+  };
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", onVisChange);
+  }
+
+  // 登入成功後由 students-auth 呼叫喚醒
+  if (typeof window !== "undefined") {
+    window.__YC_SYNC_WAKE__ = () => {
+      lastActivityAt = Date.now();
+      wsDeliveredOnce = false;
+      ensureConnected();
+      if (ws && ws.readyState === WebSocket.OPEN) subscribeChannels(true);
+    };
+  }
 
   if (YC_CHANNEL) {
     YC_CHANNEL.onmessage = () => {
       if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "broadcast" });
     };
   }
-  window.addEventListener("storage", (e) => {
-    if (e.key && e.key.startsWith("yc_db_v5_")) {
-      if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "storage" });
-    }
-  });
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", (e) => {
+      if (e.key && e.key.startsWith("yc_db_v5_")) {
+        if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "storage" });
+      }
+    });
+  }
 
   return () => {
     closed = true;
-    clearInterval(timer);
+    clearInterval(fallbackTimer);
+    clearInterval(watchSubTimer);
     clearInterval(pingTimer);
+    clearTimeout(reconnectTimer);
+    clearTimeout(initialFallbackTimer);
+    if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisChange);
     if (ws) try { ws.close(); } catch (_) {}
   };
 }

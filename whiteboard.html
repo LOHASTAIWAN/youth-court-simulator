@@ -201,10 +201,20 @@
   <!-- 班級隔離提示橫幅 -->
   <div class="class-room-banner" id="wbClassBanner"></div>
 
+  <!-- 課堂三步驟順序對齊導覽條 -->
+  <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨三步驟順序">
+    <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
+    <a id="wbBackThreadsLink" href="social-full.html" class="flow-step-chip step-neon" style="text-decoration:none;">⚡ STEP 1 優先｜🌀 Threads 討論（限時 10 分鐘）</a>
+    <span class="flow-arrow">➜</span>
+    <span class="flow-step-chip step-court">🏛️ STEP 2 先討論｜本班合議庭最終裁定（下方金色主便利貼）</span>
+    <span class="flow-arrow">➜</span>
+    <span class="flow-step-chip step-vote">🗳️ STEP 3 再投票｜全班彩色便利貼四象限白板投票</span>
+  </div>
+
   <!-- 頂部案件標題與匯出操作列 -->
   <div class="summary-header" style="margin-bottom:16px;padding-bottom:12px;">
     <div>
-      <h2 id="wbTitle" style="font-family:var(--font-serif);font-size:1.4rem;">🗳️🏛️ 白板投票 × 合議庭最終裁定大白板</h2>
+      <h2 id="wbTitle" style="font-family:var(--font-serif);font-size:1.4rem;">🏛️🗳️ 先討論合議庭最終裁定 ➜ 再白板投票（整合大白板）</h2>
       <p id="wbSub" style="font-size:0.88rem;color:var(--ink-muted);">載入中...</p>
     </div>
     <div class="summary-actions" id="wbExportActions">
@@ -214,10 +224,10 @@
     </div>
   </div>
 
-  <!-- 整合區①：本班合議庭最終裁定（金色超大重點便利貼） -->
+  <!-- 整合區①（STEP 2 先討論）：本班合議庭最終裁定（金色超大重點便利貼） -->
   <section id="courtFinalVerdictCard" style="margin-bottom:18px;"></section>
 
-  <!-- 整合區②：學生個人彩色便利貼填寫區（每人限1票，可修改不可刪除） -->
+  <!-- 整合區②（STEP 3 再投票）：學生個人彩色便利貼填寫區（每人限1票，可修改不可刪除） -->
   <section class="vote-ballot-box" id="voteBallotBox"></section>
 
   <!-- 整合區③：四象限彩色便利貼大白板 -->
@@ -283,16 +293,24 @@ function populateCasePicker() {
   picker.innerHTML = visible.map((c) =>
     `<option value="${c.id}" ${c.id === selectedCaseId ? "selected" : ""}>#${c.seq} 案號 ${c.id}｜${c.title}（${c.age}歲）</option>`
   ).join("");
+  const backLink = document.getElementById("wbBackThreadsLink");
+  if (backLink) backLink.href = `social-full.html?topic=${encodeURIComponent(selectedCaseId)}`;
 }
 
 function switchWbCase(id) {
   selectedCaseId = id;
   loadedKeySig = "";
+  const backLink = document.getElementById("wbBackThreadsLink");
+  if (backLink) backLink.href = `social-full.html?topic=${encodeURIComponent(selectedCaseId)}`;
   loadMyExistingVote();
   renderAll();
-  pullClassRealtimeSync(getActiveClassCode(), selectedCaseId, selectedCaseId).then((r) => {
-    if (r.synced) renderAll();
-  });
+  if (window.__YC_WS_ONLINE__ && typeof window.__YC_SYNC_WAKE__ === "function") {
+    window.__YC_SYNC_WAKE__();
+  } else {
+    pullClassRealtimeSync(getActiveClassCode(), selectedCaseId, selectedCaseId, { includeConfig: false }).then((r) => {
+      if (r.synced) renderAll();
+    });
+  }
 }
 
 function loadMyExistingVote() {
@@ -394,10 +412,10 @@ function renderBallotBox() {
     <div class="ballot-row" style="justify-content:space-between;">
       <strong style="font-family:var(--font-serif);font-size:1.05rem;">
         <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:${palette.bg};border:2px solid ${palette.border};vertical-align:-2px;margin-right:6px;"></span>
-        我的專屬便利貼（${escapeHtml(voterLabel)}）
+        🗳️ STEP 3 再白板投票｜我的專屬彩色便利貼（${escapeHtml(voterLabel)}）
       </strong>
       <span style="font-size:0.82rem;color:var(--ink-secondary);font-weight:700;">
-        ${existing ? `✅ 您已在本案投過 1 票（可隨時修改更新，不可刪除）` : `📌 每案每人限貼 1 張便利貼（送出後可修改，不可刪除）`}
+        ${existing ? `✅ 您已在本案投過 1 票（可隨時修改更新，不可刪除）` : `📌 合議庭討論後，每人限貼 1 張便利貼表態（可修改・不可刪除）`}
       </span>
     </div>
 
@@ -561,26 +579,26 @@ function renderCourtFinalVerdict() {
     <div class="verdict-master-sticky">
       <div class="verdict-master-top">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 合議庭最終裁定（金色主便利貼）</span>
+          <span class="verdict-master-badge">🏛️ STEP 2 先討論｜${escapeHtml(classLabel)} 合議庭最終裁定（金色主便利貼）</span>
           <span style="font-size:0.78rem;font-weight:800;color:#78350f;">${consensusText}</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="applyMajorityConsensusToVerdict()">✨ 依白板多數決帶入</button>
           <button type="button" class="btn btn-sm btn-primary" onclick="toggleVerdictEditor()">
-            ${verdictEditorOpen ? "收合編輯面板" : (saved ? "✏️ 修改最終裁定" : "🏛️ 宣示合議庭最終裁定")}
+            ${verdictEditorOpen ? "收合編輯面板" : (saved ? "✏️ 修改合議庭裁定" : "🏛️ 開始合議庭討論與宣示裁定")}
           </button>
+          <button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="applyMajorityConsensusToVerdict()">✨ 依白板多數決更新</button>
         </div>
       </div>
 
       ${saved ? `
-        <div class="verdict-master-main">【最終裁定主文】${escapeHtml(saved.verdictText)}</div>
+        <div class="verdict-master-main">【本班合議庭裁定主文】${escapeHtml(saved.verdictText)}</div>
         <div class="verdict-master-meta">
           ${saved.conditions && saved.conditions.length ? `<div><strong>附帶條件：</strong>${escapeHtml(saved.conditions.join("、"))}</div>` : ""}
           <div><strong>共同理由：</strong>${escapeHtml(saved.reason)}</div>
           <div style="font-size:0.75rem;margin-top:4px;opacity:0.85;">宣示記錄者：${escapeHtml(saved.updatedBy || "")} · ${escapeHtml(saved.timeStr || "")}</div>
         </div>
       ` : `
-        <div class="verdict-master-main" style="opacity:0.85;">本班尚未宣示「合議庭最終裁定」——請先參考下方同學的彩色便利貼，再點擊右上角「✨ 依白板多數決帶入」或「🏛️ 宣示合議庭最終裁定」！</div>
+        <div class="verdict-master-main" style="opacity:0.85;">請先進行本班合議庭口頭討論並釘上金色裁定便利貼，完成討論後再請全班同學於下方「STEP 3 白板投票」貼上個人彩色便利貼表態！</div>
       `}
 
       ${verdictEditorOpen ? `
@@ -898,7 +916,7 @@ renderAll();
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: selectedCaseId, topicKey: selectedCaseId }),
   () => renderAll(),
-  2000
+  20000
 );
 </script>
 </body>

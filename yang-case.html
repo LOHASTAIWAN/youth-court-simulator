@@ -503,11 +503,21 @@
     <div id="yangPerspectivesArea"></div>
   </section>
 
-  <!-- 6. 整合專區：白板投票 × 本班合議庭最終裁定（彩色便利貼整合牆） -->
-  <section id="yangUnifiedBoard" style="margin-bottom:24px;"></section>
+  <!-- 課堂三步驟順序對齊導覽條 -->
+  <div class="flow-sequence-bar" role="navigation" aria-label="楊承勳命案課堂三步驟順序">
+    <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
+    <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 10 分鐘）</span>
+    <span class="flow-arrow">➜</span>
+    <span class="flow-step-chip step-court">🏛️ STEP 2 先討論｜合議庭最終裁定（金色主便利貼）</span>
+    <span class="flow-arrow">➜</span>
+    <span class="flow-step-chip step-vote">🗳️ STEP 3 再投票｜全班彩色便利貼白板投票</span>
+  </div>
 
-  <!-- 7. Threads 5 大角色扮演即時討論區（已移除 LINE，每人限 2 則，可修改不可刪除） -->
-  <section id="yangSocialSimMount" style="margin-bottom:28px;" aria-label="楊承勳命案 Threads 班級即時討論室"></section>
+  <!-- 6. 優先呈現：Threads 5 大角色扮演即時輿論現場（霓虹閃爍限時 10 分鐘・每人限 2 則） -->
+  <section id="yangSocialSimMount" style="margin-bottom:26px;" aria-label="六、楊承勳命案 Threads 優先討論室（限時10分鐘）"></section>
+
+  <!-- 7. 接續呈現：先討論合議庭最終裁定 → 再全班白板投票（彩色便利貼整合牆） -->
+  <section id="yangUnifiedBoard" style="margin-bottom:28px;" aria-label="七、先討論合議庭後再白板投票整合牆"></section>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -860,9 +870,9 @@ function renderYangUnifiedBoard() {
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
 
   const wbBtn = document.getElementById("yangTopWbBtn");
-  if (wbBtn) wbBtn.textContent = `↗ 白板 × 合議庭 (${votes.length})`;
+  if (wbBtn) wbBtn.textContent = `🏛️ 合議庭 × 白板 (${votes.length})`;
   const scBtn = document.getElementById("yangTopSocialBtn");
-  if (scBtn) scBtn.textContent = `↗ Threads 討論 (${tPosts.length})`;
+  if (scBtn) scBtn.textContent = `⚡ Threads 討論 (${tPosts.length})`;
 
   const gCount = votes.filter((v) => v.guilty).length;
   const ngCount = votes.length - gCount;
@@ -886,34 +896,34 @@ function renderYangUnifiedBoard() {
           </div>
         `;
       }).join("")
-    : `<div class="empty-state" style="width:100%;padding:20px;">目前 ${escapeHtml(classLabel)} 尚未貼上便利貼，點擊右上方按鈕前往全版四象限大白板貼上您的彩色便利貼！</div>`;
+    : `<div class="empty-state" style="width:100%;padding:20px;">請先完成上方「STEP 1 Threads 討論」與「STEP 2 合議庭討論」，再點按鈕前往全版四象限大白板貼上您的彩色便利貼！</div>`;
 
   document.getElementById("yangUnifiedBoard").innerHTML = `
     <div class="unified-verdict-board">
       <div class="unified-verdict-head">
         <div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)} 專屬整合牆</span>
+            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}｜STEP 2 先討論合議庭 ➜ STEP 3 再白板投票</span>
             <span class="badge age-minor">彩色便利貼 ${votes.length} 張 · 平均刑期 ${avgSev}/10</span>
             <span class="badge age-adult">每人限投 1 票（可修改・不可刪除）</span>
           </div>
-          <h3>🗳️🏛️ 六、白板投票 × 本班合議庭最終裁定（彩色便利貼整合牆）</h3>
+          <h3>🏛️🗳️ 七、先討論合議庭最終裁定 ➜ 再全班白板投票（彩色便利貼整合牆）</h3>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(YANG_CASE_ID)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
-          <button type="button" class="btn btn-sage" onclick="openYangFullWhiteboard()">↗ 全版四象限大白板投票（限 1 票・免重登）</button>
+          <button type="button" class="btn btn-sage" onclick="openYangFullWhiteboard()">↗ 全版合議庭 × 四象限大白板投票（限 1 票・免重登）</button>
         </div>
       </div>
 
-      <!-- ① 本班合議庭最終裁定：金色超大重點便利貼 -->
+      <!-- STEP 2 先討論：本班合議庭最終裁定（金色超大重點便利貼） -->
       <div class="verdict-master-sticky">
         <div class="verdict-master-top">
-          <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 合議庭最終裁定（金色主便利貼）</span>
+          <span class="verdict-master-badge">🏛️ STEP 2 先討論｜${escapeHtml(classLabel)} 合議庭最終裁定（金色主便利貼）</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="applyYangMajorityConsensus()">✨ 依白板多數決帶入</button>
             <button type="button" class="btn btn-sm btn-primary" onclick="toggleYangVerdictEditor()">
-              ${yangVerdictEditorOpen ? "收合編輯" : (saved ? "✏️ 修改最終裁定" : "🏛️ 宣示合議庭裁定")}
+              ${yangVerdictEditorOpen ? "收合編輯" : (saved ? "✏️ 修改合議庭裁定" : "🏛️ 開始合議庭討論與宣示裁定")}
             </button>
+            <button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="applyYangMajorityConsensus()">✨ 依白板多數決更新</button>
             ${saved ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyYangDecree()">📋 複製裁定書</button>` : ""}
           </div>
         </div>
@@ -1043,7 +1053,7 @@ startRealtimePolling(
     renderYangUnifiedBoard();
     window.yangSocialSim.render();
   },
-  2500
+  20000
 );
 </script>
 </body>

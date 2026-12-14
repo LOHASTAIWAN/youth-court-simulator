@@ -10,8 +10,10 @@ window.YOUTH_COURT_SYNC_CONFIG = {
   workerUrl: "https://youth-court-sync.fruit-a1-english.workers.dev",
   // 教室／學年度資料空間代碼（不同學年可更換此代碼以隔離舊紀錄）
   roomId: "cyhs-2026",
-  // WebSocket 斷線備援輪詢間隔（毫秒）；WebSocket 連線正常時為零輪詢即時推播
-  fallbackPollMs: 6000,
-  // 在線狀態心跳間隔（毫秒）
-  presenceIntervalMs: 30000
+  // WebSocket 斷線備援輪詢間隔（毫秒）；WebSocket 連線正常時為「完全零 HTTP 輪詢」即時推播
+  fallbackPollMs: 20000,
+  // 課程設定快取存活時間（毫秒，5 分鐘內不重複請求 /course-config）
+  configTtlMs: 300000,
+  // 無操作閒置自動休眠時間（毫秒，15 分鐘無操作自動暫停背景連線）
+  idlePauseMs: 900000
 };

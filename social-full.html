@@ -42,6 +42,7 @@
 
     <div class="toolbar">
       <select id="socialCasePicker" class="btn" onchange="switchSocialCase(this.value)" aria-label="切換案件"></select>
+      <a id="socialNextWbBtn" href="whiteboard.html" class="btn btn-sage" style="text-decoration:none;font-weight:800;" title="完成 10 分鐘 Threads 討論後，前往先討論合議庭再白板投票">下一步：🏛️ 合議庭 × 白板 →</a>
       <div id="studentStatusPill"></div>
       <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色投影">深色</button>
@@ -124,9 +125,15 @@ function loadCurrentTopic() {
 function switchSocialCase(id) {
   currentTopicKey = id;
   loadCurrentTopic();
-  pullClassRealtimeSync(getActiveClassCode(), currentTopicKey, currentTopicKey).then((r) => {
-    if (r.synced) window.fullSocialSim.render();
-  });
+  const nextBtn = document.getElementById("socialNextWbBtn");
+  if (nextBtn) nextBtn.href = `whiteboard.html?case=${encodeURIComponent(currentTopicKey)}`;
+  if (window.__YC_WS_ONLINE__ && typeof window.__YC_SYNC_WAKE__ === "function") {
+    window.__YC_SYNC_WAKE__();
+  } else {
+    pullClassRealtimeSync(getActiveClassCode(), currentTopicKey, currentTopicKey, { includeConfig: false }).then((r) => {
+      if (r.synced) window.fullSocialSim.render();
+    });
+  }
 }
 
 function onStudentAuthChanged() {
@@ -166,10 +173,12 @@ initPreferences();
 initStudentAuthGate();
 populateCasePicker();
 loadCurrentTopic();
+const nextBtnInit = document.getElementById("socialNextWbBtn");
+if (nextBtnInit) nextBtnInit.href = `whiteboard.html?case=${encodeURIComponent(currentTopicKey)}`;
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: currentTopicKey, topicKey: currentTopicKey }),
   () => window.fullSocialSim.render(),
-  2000
+  20000
 );
 </script>
 </body>

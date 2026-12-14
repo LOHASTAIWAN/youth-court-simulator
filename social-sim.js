@@ -340,7 +340,9 @@ class SocialSimController {
       : (heat >= 45 ? `⚡ 立場激烈拉鋸（輿論熱度 ${heat}°）` : `🌿 趨向理性對話（輿論熱度 ${heat}°）`);
 
     const syncStatus = typeof getCloudApiUrl === "function" && getCloudApiUrl()
-      ? `<span class="sync-badge sync-online">● 雲端資料庫即時同步中</span>`
+      ? (window.__YC_WS_ONLINE__
+          ? `<span class="sync-badge sync-online">● WebSocket 零輪詢即時同步</span>`
+          : `<span class="sync-badge sync-online">● 雲端資料庫即時同步中</span>`)
       : `<span class="sync-badge sync-local">● 本機即時同步</span>`;
 
     const slotSwitcherHtml = `
@@ -445,8 +447,23 @@ class SocialSimController {
     const teacherAuditBtn = isTeacher
       ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(this.topicKey)}" target="_blank" rel="noopener" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改）</a>`
       : "";
+    const timerText = window.YCThreadsTimer ? window.YCThreadsTimer.format() : "10:00";
+    const timerRunning = window.YCThreadsTimer && window.YCThreadsTimer.running;
 
     mount.innerHTML = `
+      <div class="social-neon-banner">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 10 分鐘</span>
+          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 扮演 5 大角色發表觀點，10 分鐘後再進入「先討論合議庭 → 再白板投票」！</span>
+        </div>
+        <div class="neon-timer-bar">
+          <span style="font-size:0.78rem;color:#94a3b8;font-weight:700;">⏱️ 討論倒數</span>
+          <span class="neon-countdown-text ${window.YCThreadsTimer && window.YCThreadsTimer.seconds <= 60 ? "urgent" : ""}">${timerText}</span>
+          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.toggle()">${timerRunning ? "⏸ 暫停" : "▶ 開始"}</button>
+          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.reset()">↺ 10:00</button>
+        </div>
+      </div>
+
       <div class="class-room-banner">
         <div>
           <strong>🏫 ${escapeSimHtml(classLabel)} 專屬 Threads 討論室</strong>
@@ -507,3 +524,63 @@ class SocialSimController {
     `;
   }
 }
+
+// 共用 10 分鐘 Threads 輿論討論倒數計時器（不觸發整頁重繪，絲滑倒數）
+window.YCThreadsTimer = window.YCThreadsTimer || (function () {
+  const state = {
+    seconds: 600,
+    running: false,
+    intervalId: null,
+    format() {
+      const m = String(Math.floor(this.seconds / 60)).padStart(2, "0");
+      const s = String(this.seconds % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    },
+    syncDom() {
+      const txt = this.format();
+      const urgent = this.seconds <= 60;
+      document.querySelectorAll(".neon-countdown-text").forEach((el) => {
+        el.textContent = txt;
+        el.classList.toggle("urgent", urgent);
+      });
+      document.querySelectorAll(".neon-timer-bar .neon-timer-btn:first-of-type").forEach((btn) => {
+        if (btn.textContent.includes("開始") || btn.textContent.includes("暫停") || btn.textContent.includes("繼續")) {
+          btn.textContent = this.running ? "⏸ 暫停" : (this.seconds < 600 && this.seconds > 0 ? "▶ 繼續" : "▶ 開始");
+        }
+      });
+    },
+    toggle() {
+      if (this.running) {
+        clearInterval(this.intervalId);
+        this.intervalId = null;
+        this.running = false;
+      } else {
+        if (this.seconds <= 0) this.seconds = 600;
+        this.running = true;
+        this.intervalId = setInterval(() => {
+          if (this.seconds > 0) {
+            this.seconds--;
+            this.syncDom();
+          } else {
+            clearInterval(this.intervalId);
+            this.intervalId = null;
+            this.running = false;
+            this.syncDom();
+            if (typeof showToast === "function") {
+              showToast("⏰ Threads 討論 10 分鐘時間到！請進入下一步：先討論合議庭最終裁定 → 再進行白板投票！");
+            }
+          }
+        }, 1000);
+      }
+      this.syncDom();
+    },
+    reset() {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+      this.running = false;
+      this.seconds = 600;
+      this.syncDom();
+    }
+  };
+  return state;
+})();

@@ -250,14 +250,14 @@ function renderCourseLessonBar() {
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
       ${canSeeFreeSwitch ? `
-        <label class="free-browse-switch" title="切換是否自由瀏覽全部 ${CASES_DATA.length} 案">
+        <label class="free-browse-switch" title="切換是否自由瀏覽全部 ${CASES_DATA.length} 案（楊承勳命案＋20大台日真實改編案）">
           <input type="checkbox" ${studentFreeBrowseOn ? "checked" : ""} onchange="toggleStudentFreeBrowse(this.checked)" />
           <span>🌐 自由瀏覽全部 ${CASES_DATA.length} 案${studentFreeBrowseOn ? "（開啟中）" : ""}</span>
         </label>
       ` : `
-        <span style="font-size:0.8rem;color:var(--ink-muted);">目前僅開放本節指定案件（其他 10 大案件暫時隱藏，老師開放後點左上角回首頁即顯示）</span>
+        <span style="font-size:0.8rem;color:var(--ink-muted);">目前僅開放本節指定案件（其餘 20 大台日真實改編案件暫時隱藏，老師開放後點左上角回首頁即顯示）</span>
       `}
-      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定（開放其他案件／3節課）</button>` : ""}
+      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定（開放其他20案／3節課）</button>` : ""}
     </div>
   `;
 }
@@ -273,9 +273,9 @@ function renderCategories() {
   const freeMode = isFreeBrowseActive();
   const activeCase = CASES_DATA.find((x) => x.id === selectedCaseId);
 
-  // 若目前僅開放唯一優先特案（楊承勳命案），隱藏其餘 10 大案並呈現專題導引橫幅
+  // 若目前僅開放唯一優先特案（楊承勳命案），隱藏其餘 20 大案並呈現專題導引橫幅
   if (!freeMode && pool.length === 1 && pool[0].id === "0-1") {
-    if (titleEl) titleEl.textContent = "🚨 第一節課最優先唯一討論案件：楊承勳命案（其他案件暫時隱藏，教師可於設定開放）";
+    if (titleEl) titleEl.textContent = "🚨 第一節課最優先唯一討論案件：楊承勳命案（其他 20 大台日改編案暫時隱藏，教師可於設定開放）";
     if (controlsWrap) controlsWrap.style.display = "none";
     grid.style.display = "block";
     grid.innerHTML = `
@@ -284,13 +284,13 @@ function renderCategories() {
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
             <span class="badge age-adult">第一節課唯一優先特案</span>
             <span class="badge badge-brass">刑事二審定讞 12年／11年 · 民事二審判賠 1,782 萬</span>
-            <span class="badge age-minor">Threads 限 2 則留言 · 白板限 1 票</span>
+            <span class="badge age-minor">① Threads 限時10分(限2則) → ② 合議庭 → ③ 白板(限1票)</span>
           </div>
           <h3 style="font-family:var(--font-serif);font-size:1.22rem;margin-bottom:4px;color:var(--ink);">
             新北校園割頸案（楊承勳命案）：少年事件處理法、假釋門檻與公平正義之辯
           </h3>
           <p style="font-size:0.88rem;color:var(--ink-secondary);line-height:1.65;">
-            完整整理案件始末、社會輿論與網友激辯、受害家屬不滿、《少事法》爭議、量刑過輕 vs 教化機會、民事賠償 1,782 萬合理性、一二審判決主文與假釋 1/3 規定，並整合班級即時 Threads 串文模擬（限 2 則）、四象限白板（限 1 票）與合議庭判決書！
+            完整整理案件始末、社會輿論與網友激辯、受害家屬不滿、《少事法》爭議、量刑過輕 vs 教化機會、民事賠償 1,782 萬合理性、一二審判決主文與假釋 1/3 規定，並依序進行「Threads 限時 10 分鐘討論 → 先討論合議庭 → 再白板投票」！
           </p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -307,7 +307,7 @@ function renderCategories() {
   grid.style.display = "";
   if (titleEl) {
     titleEl.textContent = freeMode
-      ? "開放自由瀏覽：楊承勳命案 ＋ 台灣前十大未成年犯罪類型（點擊切換）"
+      ? "開放自由瀏覽：楊承勳命案 ＋ 台灣前十大未成年犯罪類型 × 20大台日真實改編案（含5件性剝削／性暴力）"
       : `第${["","一","二","三"][activeLesson]}節課開放案件分類（共 ${pool.length} 案，其餘未指定案件已隱藏）`;
   }
 
@@ -432,7 +432,7 @@ function renderCaseList() {
   else if (!freeMode) statusEl.textContent = `第${["","一","二","三"][activeLesson]}節課指定案件`;
   else if (currentAgeFilter === "minor") statusEl.textContent = "15–17歲《少事法》";
   else if (currentAgeFilter === "adult") statusEl.textContent = "18歲成年邊界";
-  else statusEl.textContent = "自由瀏覽全部 10 大經典案";
+  else statusEl.textContent = "自由瀏覽全部 20 大台日案";
 
   if (!cases.length) {
     listEl.innerHTML = `<div class="empty-state" style="padding:24px 14px;">查無符合條件的案件，請切換節次或清除搜尋。</div>`;
@@ -445,6 +445,7 @@ function renderCaseList() {
         <span class="case-id"><span class="case-num-badge">#${c.seq}</span>案號 ${c.id}｜${c.catName.split("：")[1]}</span>
         <span class="age-tag ${c.isAdult ? "age-adult" : "age-minor"}">${c.age}歲${c.isAdult ? " 成年" : " 少年"}</span>
       </div>
+      ${c.sourceTag ? `<div style="margin-bottom:5px;"><span class="source-origin-badge">${escapeHtml(c.sourceTag.split("（")[0])}</span></div>` : ""}
       <h4>${c.title}</h4>
       <p>${escapeHtml(formatFactSnippet(c.fact))}</p>
     </div>
@@ -457,12 +458,17 @@ function selectCase(id) {
   activeSpeakerIdx = 0;
   loadSavedVerdictIntoDraft();
   renderAllHome();
-  pullClassRealtimeSync(getActiveClassCode(), selectedCaseId, selectedCaseId).then((r) => {
-    if (r.synced) {
-      renderLaunchHub();
-      renderClassSummary();
-    }
-  });
+  if (window.__YC_WS_ONLINE__ && typeof window.__YC_SYNC_WAKE__ === "function") {
+    // WebSocket 連線正常時由 WS subscribe 即時推播（0 次 HTTP 請求）
+    window.__YC_SYNC_WAKE__();
+  } else {
+    pullClassRealtimeSync(getActiveClassCode(), selectedCaseId, selectedCaseId, { includeConfig: false }).then((r) => {
+      if (r.synced) {
+        renderLaunchHub();
+        renderClassSummary();
+      }
+    });
+  }
 }
 
 /* ==========================================================================
@@ -498,14 +504,14 @@ function loadSavedVerdictIntoDraft() {
 
 function chooseVerdict(idx) {
   chosenVerdictIdx = idx;
-  renderBench();
+  renderLaunchHub();
 }
 
 function toggleCondition(idx) {
   const cond = REPAIR_CONDITIONS[idx];
   if (chosenConditions.has(cond)) chosenConditions.delete(cond);
   else chosenConditions.add(cond);
-  renderBench();
+  renderLaunchHub();
 }
 
 function appendReasonPrompt(idx) {
@@ -650,6 +656,7 @@ function renderBench() {
           <span class="badge ${c.isAdult ? "age-adult" : "age-minor"}">
             行為人年齡：${c.age} 歲（${c.isAdult ? "滿18歲完全刑事責任能力" : "14–17歲限制責任能力"}）
           </span>
+          ${c.sourceTag ? `<span class="source-origin-badge">${escapeHtml(c.sourceTag)}</span>` : ""}
         </div>
         <span style="font-size:0.8rem;color:var(--ink-muted);font-family:var(--font-mono);">${c.rank}</span>
       </div>
@@ -817,9 +824,9 @@ function renderLaunchHub() {
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
 
   const topWbBtn = document.getElementById("jumpWhiteboardBtn");
-  if (topWbBtn) topWbBtn.textContent = `↗ 白板 × 合議庭 (${votes.length})`;
+  if (topWbBtn) topWbBtn.textContent = `🏛️ 合議庭 × 白板 (${votes.length})`;
   const topSocialBtn = document.getElementById("topSocialBtn");
-  if (topSocialBtn) topSocialBtn.textContent = `↗ Threads 討論 (${tPosts.length})`;
+  if (topSocialBtn) topSocialBtn.textContent = `⚡ Threads 討論 (${tPosts.length})`;
 
   const gCount = votes.filter((v) => v.guilty).length;
   const ngCount = votes.length - gCount;
@@ -832,9 +839,12 @@ function renderLaunchHub() {
   const hub = document.getElementById("launchHubSection");
   if (!hub) return;
 
-  // 若正在輸入合議庭理由，避免背景輪詢重繪打斷游標
+  // 若正在輸入合議庭理由，避免背景推播重繪打斷游標
   const activeEl = document.activeElement;
   if (activeEl && activeEl.id === "reasonInput") return;
+
+  const timerText = window.YCThreadsTimer ? window.YCThreadsTimer.format() : "10:00";
+  const timerRunning = window.YCThreadsTimer && window.YCThreadsTimer.running;
 
   const stickyNotesHtml = votes.length
     ? votes.slice(0, 18).map((v) => {
@@ -850,52 +860,92 @@ function renderLaunchHub() {
           </div>
         `;
       }).join("")
-    : `<div class="empty-state" style="width:100%;padding:20px;">目前 ${escapeHtml(classLabel)} 尚未貼上便利貼，點擊右側按鈕開啟大白板貼上您的第一張彩色便利貼！</div>`;
+    : `<div class="empty-state" style="width:100%;padding:20px;">請先完成上方「STEP 1 Threads 討論」與「STEP 2 合議庭討論」，再點按鈕開啟大白板貼上您的彩色便利貼！</div>`;
 
   hub.innerHTML = `
-    <!-- 整合主面板：白板投票 × 合議庭最終裁定（彩色便利貼整合牆） -->
+    <!-- 課堂三步驟順序對齊導覽條 -->
+    <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨三步驟順序">
+      <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
+      <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 10 分鐘）</span>
+      <span class="flow-arrow">➜</span>
+      <span class="flow-step-chip step-court">🏛️ STEP 2 先討論｜合議庭最終裁定（金色主便利貼）</span>
+      <span class="flow-arrow">➜</span>
+      <span class="flow-step-chip step-vote">🗳️ STEP 3 再投票｜全班彩色便利貼白板投票</span>
+    </div>
+
+    <!-- ① 最優先呈現：🌀 Threads 5 大角色扮演即時輿論現場（霓虹閃爍標示限時 10 分鐘） -->
+    <div class="neon-threads-priority-card">
+      <div class="neon-priority-top">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 10 分鐘</span>
+          <span class="badge" style="background:rgba(56,189,248,0.2);color:#e0f2fe;border:1px solid rgba(56,189,248,0.45);">🏫 ${escapeHtml(classLabel)} 專屬 Threads</span>
+          <span class="badge" style="background:rgba(244,63,94,0.22);color:#ffe4e6;border:1px solid rgba(244,63,94,0.45);">目前已有 ${tPosts.length} 則學生串文</span>
+        </div>
+        <div class="neon-timer-bar">
+          <span style="font-size:0.78rem;color:#94a3b8;font-weight:700;">⏱️ 討論倒數</span>
+          <span class="neon-countdown-text ${window.YCThreadsTimer && window.YCThreadsTimer.seconds <= 60 ? "urgent" : ""}">${timerText}</span>
+          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.toggle()">${timerRunning ? "⏸ 暫停" : "▶ 開始"}</button>
+          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.reset()">↺ 10:00</button>
+        </div>
+      </div>
+
+      <h3>🌀 Threads 5 大角色扮演即時輿論現場（請優先進行）</h3>
+      <p>
+        針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 10 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點。
+        全網即時同步，每人每案限發 <strong>2 則留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
+      </p>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+        <button type="button" class="btn neon-cta-btn" onclick="openFullSocial()">
+          🚀 優先開啟全版 Threads 討論（限時 10 分鐘・限 2 則・免重登）
+        </button>
+        ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
+      </div>
+    </div>
+
+    <!-- ② 接續呈現：🏛️ STEP 2 先討論合議庭最終裁定 ➜ 🗳️ STEP 3 再全班白板投票（彩色便利貼整合牆） -->
     <div class="unified-verdict-board">
       <div class="unified-verdict-head">
         <div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)} 專屬整合牆</span>
+            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}｜STEP 2 先討論合議庭 ➜ STEP 3 再白板投票</span>
             <span class="badge age-minor">彩色便利貼 ${votes.length} 張 · 平均刑期 ${avgSev}/10</span>
           </div>
-          <h3>🗳️🏛️ 白板投票 × 本班合議庭最終裁定（彩色便利貼整合牆）</h3>
+          <h3>🏛️🗳️ 合議庭最終裁定 × 白板投票整合牆（彩色便利貼）</h3>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
-          <button type="button" class="btn btn-sage" onclick="openFullWhiteboard()">↗ 全版四象限大白板投票（限 1 票・免重登）</button>
+          <button type="button" class="btn btn-sage" onclick="openFullWhiteboard()">↗ 開啟全版合議庭 × 四象限白板投票（限 1 票・免重登）</button>
         </div>
       </div>
 
-      <!-- ① 合議庭最終裁定：金色超大主便利貼 -->
+      <!-- STEP 2 先討論：合議庭最終裁定（金色超大主便利貼） -->
       <div class="verdict-master-sticky">
         <div class="verdict-master-top">
-          <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 合議庭最終裁定（金色主便利貼）</span>
+          <span class="verdict-master-badge">🏛️ STEP 2 先討論｜${escapeHtml(classLabel)} 合議庭最終裁定（金色主便利貼）</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="applyHomeMajorityConsensus()">✨ 依白板多數決帶入</button>
             <button type="button" class="btn btn-sm btn-primary" onclick="toggleHomeVerdictEditor()">
-              ${homeVerdictEditorOpen ? "收合編輯" : (savedVerdict ? "✏️ 修改最終裁定" : "🏛️ 宣示合議庭裁定")}
+              ${homeVerdictEditorOpen ? "收合編輯" : (savedVerdict ? "✏️ 修改合議庭裁定" : "🏛️ 開始合議庭討論與宣示裁定")}
             </button>
+            <button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="applyHomeMajorityConsensus()">✨ 依白板多數決更新</button>
             ${savedVerdict ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyVerdict()">📋 複製裁定書</button>` : ""}
           </div>
         </div>
 
         ${savedVerdict ? `
-          <div class="verdict-master-main">【最終裁定主文】${escapeHtml(savedVerdict.verdictText)}</div>
+          <div class="verdict-master-main">【本班合議庭裁定主文】${escapeHtml(savedVerdict.verdictText)}</div>
           <div class="verdict-master-meta">
             ${savedVerdict.conditions && savedVerdict.conditions.length ? `<div><strong>附帶條件：</strong>${escapeHtml(savedVerdict.conditions.join("、"))}</div>` : ""}
-            <div><strong>共同理由：</strong>${escapeHtml(savedVerdict.reason)}</div>
+            <div><strong>合議庭共同理由：</strong>${escapeHtml(savedVerdict.reason)}</div>
             <div style="font-size:0.74rem;margin-top:3px;opacity:0.85;">宣示記錄者：${escapeHtml(savedVerdict.updatedBy || "")} · ${escapeHtml(savedVerdict.timeStr || "")}</div>
           </div>
         ` : `
-          <div class="verdict-master-main" style="opacity:0.85;">尚未宣示本案合議庭最終裁定——參考下方全班彩色便利貼後，點「✨ 依白板多數決帶入」即可快速產生本班最終裁定！</div>
+          <div class="verdict-master-main" style="opacity:0.85;">請先進行本班合議庭口頭評議並釘上金色裁定便利貼，完成討論後再請全班於下方「STEP 3 白板投票」貼上個人彩色便利貼表態！</div>
         `}
 
         ${homeVerdictEditorOpen ? `
           <div class="verdict-quick-editor">
-            <div style="font-weight:800;font-size:0.85rem;color:var(--ink);margin-bottom:7px;">① 選擇最終裁定主文：</div>
+            <div style="font-weight:800;font-size:0.85rem;color:var(--ink);margin-bottom:7px;">① 選擇合議庭裁定主文：</div>
             <div class="verdict-options" style="margin-bottom:10px;">
               ${opts.map((v, idx) => `
                 <button type="button" class="verdict-btn ${chosenVerdictIdx === idx ? "chosen" : ""}" onclick="chooseVerdict(${idx})">
@@ -921,7 +971,11 @@ function renderLaunchHub() {
         ` : ""}
       </div>
 
-      <!-- ② 全班立場拉鋸條 ＋ 大小適當的彩色便利貼牆 -->
+      <!-- STEP 3 再白板投票：全班立場拉鋸條 ＋ 大小適當的彩色便利貼牆 -->
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <span style="font-weight:900;font-size:0.9rem;color:var(--sage);">🗳️ STEP 3 再白板投票：合議庭討論後，每位同學貼上自己的彩色便利貼（每人 1 票）</span>
+        <button type="button" class="btn btn-sm btn-sage" onclick="openFullWhiteboard()">🗳️ 立即前往大白板貼便利貼 →</button>
+      </div>
       <div style="margin-bottom:8px;">
         <div class="tug-labels" style="font-size:0.82rem;">
           <span style="color:var(--sage);">🟢 無罪／從輕：${ngCount} 人</span>
@@ -934,25 +988,7 @@ function renderLaunchHub() {
       </div>
 
       <div class="compact-sticky-wall">${stickyNotesHtml}</div>
-      ${votes.length > 18 ? `<div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:8px;">僅預覽前 18 張便利貼，點擊上方「全版四象限大白板」可檢視全班 ${votes.length} 張便利貼並匯出 PDF／Docs！</div>` : ""}
-    </div>
-
-    <!-- 🌀 Threads 討論專屬啟動卡（已移除 LINE，專注保留 Threads） -->
-    <div class="launch-card launch-card-social">
-      <div>
-        <div class="launch-stat-row" style="margin-bottom:8px;">
-          <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)} 專屬 Threads 討論室</span>
-          <span class="badge age-minor">目前已有 ${tPosts.length} 則學生串文</span>
-        </div>
-        <h3>🌀 Threads 5 大角色扮演即時輿論現場</h3>
-        <p>
-          針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點。
-          全網即時同步，每人每案限發 <strong>2 則留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
-        </p>
-      </div>
-      <button type="button" class="btn btn-primary launch-cta-btn" onclick="openFullSocial()">
-        ↗ 新分頁開啟全版 Threads 討論（限 2 則・免重登）
-      </button>
+      ${votes.length > 18 ? `<div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:8px;">僅預覽前 18 張便利貼，點擊上方「開啟全版合議庭 × 四象限白板投票」可檢視全班 ${votes.length} 張便利貼並匯出 PDF／Docs！</div>` : ""}
     </div>
   `;
 }
@@ -1154,5 +1190,5 @@ startRealtimePolling(
     renderLaunchHub();
     renderClassSummary();
   },
-  2500
+  20000
 );

@@ -3071,3 +3071,232 @@ body.gate-locked .site-footer {
   .compact-sticky-note { width: calc(50% - 6px); min-width: 142px; }
   .student-top-badge { padding: 5px 10px; }
 }
+
+/* ==========================================================================
+   v8.0 霓虹閃爍限時10分鐘標示 × 課堂討論順序導覽條 × 台日真實改編徽章
+   ========================================================================== */
+@keyframes neonBorderPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(0, 229, 255, 0.55), 0 0 20px rgba(236, 72, 153, 0.42), inset 0 0 12px rgba(0, 229, 255, 0.12);
+    border-color: #06b6d4;
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(236, 72, 153, 0.85), 0 0 32px rgba(139, 92, 246, 0.65), inset 0 0 16px rgba(236, 72, 153, 0.18);
+    border-color: #ec4899;
+  }
+}
+
+@keyframes neonBadgeBlink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(244, 63, 94, 0.85), 0 0 22px rgba(6, 182, 212, 0.7);
+  }
+  50% {
+    opacity: 0.84;
+    transform: scale(1.045);
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.95), 0 0 36px rgba(236, 72, 153, 0.85);
+  }
+}
+
+.flow-sequence-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  padding: 11px 15px;
+  margin-bottom: 16px;
+}
+
+.flow-step-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--ink);
+}
+
+.flow-step-chip.step-neon {
+  background: linear-gradient(135deg, #0f172a, #3b0764);
+  color: #f8fafc;
+  border-color: #ec4899;
+  animation: neonBadgeBlink 1.35s ease-in-out infinite;
+}
+
+.flow-step-chip.step-court {
+  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  color: #78350f;
+  border-color: #d97706;
+}
+
+.flow-step-chip.step-vote {
+  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+  color: #14532d;
+  border-color: #16a34a;
+}
+
+.flow-arrow {
+  font-weight: 900;
+  color: var(--brass);
+  font-size: 0.95rem;
+}
+
+/* 優先呈現：Threads 霓虹閃爍限時10分鐘主卡 */
+.neon-threads-priority-card {
+  position: relative;
+  border-radius: 18px;
+  padding: 20px 22px;
+  margin-bottom: 22px;
+  background: linear-gradient(145deg, #0b1120 0%, #17153b 52%, #2b1047 100%);
+  color: #f8fafc;
+  border: 2.5px solid #06b6d4;
+  animation: neonBorderPulse 2.1s ease-in-out infinite;
+}
+
+.neon-threads-priority-card h3 {
+  font-family: var(--font-serif);
+  font-size: 1.34rem;
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+  margin: 6px 0 8px;
+}
+
+.neon-threads-priority-card p {
+  color: #e2e8f0;
+  font-size: 0.91rem;
+  line-height: 1.72;
+  margin-bottom: 14px;
+}
+
+.neon-priority-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.neon-flash-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  background: linear-gradient(90deg, #ec4899 0%, #f43f5e 45%, #f59e0b 100%);
+  border: 1.5px solid #fde047;
+  animation: neonBadgeBlink 1.25s ease-in-out infinite;
+  white-space: nowrap;
+}
+
+.neon-timer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  border-radius: 12px;
+  padding: 7px 12px;
+}
+
+.neon-countdown-text {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #38bdf8;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+  min-width: 58px;
+  text-align: center;
+}
+
+.neon-countdown-text.urgent {
+  color: #fb7185;
+  text-shadow: 0 0 12px rgba(251, 113, 133, 0.95);
+}
+
+.neon-timer-btn {
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.neon-timer-btn:hover {
+  background: rgba(56, 189, 248, 0.34);
+  color: #ffffff;
+}
+
+.neon-cta-btn {
+  background: linear-gradient(90deg, #06b6d4 0%, #8b5cf6 52%, #ec4899 100%) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.5) !important;
+  font-weight: 900 !important;
+  font-size: 0.96rem !important;
+  padding: 11px 20px !important;
+  box-shadow: 0 6px 22px rgba(236, 72, 153, 0.45);
+}
+
+.neon-cta-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+/* SocialSim 模組內部的霓虹限時10分鐘橫幅 */
+.social-neon-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #3b0764 100%);
+  color: #f8fafc;
+  border: 2px solid #06b6d4;
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  animation: neonBorderPulse 2.1s ease-in-out infinite;
+}
+
+.source-origin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  color: var(--navy);
+  border: 1px solid var(--navy-border);
+}
+
+[data-theme="dark"] .source-origin-badge {
+  color: #7dd3fc;
+  background: rgba(56, 189, 248, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neon-threads-priority-card,
+  .neon-flash-pill,
+  .social-neon-banner,
+  .flow-step-chip.step-neon {
+    animation: none;
+  }
+}

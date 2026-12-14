@@ -163,13 +163,16 @@ function getCurrentStudent() {
 
 function setCurrentStudent(student) {
   localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(student));
+  if (typeof window !== "undefined" && typeof window.__YC_SYNC_WAKE__ === "function") {
+    try { window.__YC_SYNC_WAKE__(); } catch (_) {}
+  }
 }
 
 const TABLET_SESSION_KEY = "youth_court_tablet_session_v1";
 
 function clearPreviousTabletData() {
   // 僅清除前一位學生登入的個人班級、座號、學號、姓名資料
-  // 絕對保留資料庫中的 Threads／LINE 串文模擬、白板投票與班級合議庭紀錄，供日後課堂持續討論！
+  // 絕對保留資料庫中的 Threads 串文模擬、白板投票與班級合議庭紀錄，供日後課堂持續討論！
   try { localStorage.removeItem(STUDENT_SESSION_KEY); } catch (_) {}
   try { localStorage.removeItem("cyhs_teacher_sso_v1"); } catch (_) {}
 }
