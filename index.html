@@ -140,6 +140,23 @@
       </label>
     </div>
 
+    <!-- Threads 討論限時設定（預設 10 分鐘，可自訂 1–60 分鐘，儲存後同步全班） -->
+    <div style="background:var(--amber-soft);border:1px solid rgba(217,119,6,0.35);border-radius:10px;padding:12px 15px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+      <div>
+        <div style="font-weight:800;color:var(--amber);font-size:0.92rem;">⏱️ Threads 角色扮演討論限時設定（預設 10 分鐘）</div>
+        <div style="font-size:0.79rem;color:var(--ink-secondary);">可點選常用分鐘數或輸入 1–60 分鐘；按「儲存課程設定」後將同步至全班平板（課堂中也可直接在計時條下拉微調）。</div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+        <button type="button" class="btn btn-sm" onclick="setTeacherDraftTimerMins(5)">5分</button>
+        <button type="button" class="btn btn-sm" onclick="setTeacherDraftTimerMins(8)">8分</button>
+        <button type="button" class="btn btn-sm" onclick="setTeacherDraftTimerMins(10)">10分(預設)</button>
+        <button type="button" class="btn btn-sm" onclick="setTeacherDraftTimerMins(12)">12分</button>
+        <button type="button" class="btn btn-sm" onclick="setTeacherDraftTimerMins(15)">15分</button>
+        <input type="number" id="teacherTimerMinsInput" min="1" max="60" value="10" style="width:72px;padding:6px 8px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--ink);font-weight:800;text-align:center;" oninput="setTeacherDraftTimerMins(this.value, true)" aria-label="自訂討論分鐘數" />
+        <span style="font-size:0.84rem;font-weight:800;color:var(--ink);">分鐘</span>
+      </div>
+    </div>
+
     <!-- 三節課指定案件挑選器 -->
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <div class="segmented" id="teacherLessonTabs">

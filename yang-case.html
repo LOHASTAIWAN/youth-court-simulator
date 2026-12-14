@@ -506,7 +506,7 @@
   <!-- 課堂步驟順序導覽條 -->
   <div class="flow-sequence-bar" role="navigation" aria-label="楊承勳命案課堂步驟順序">
     <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
-    <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 10 分鐘）</span>
+    <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 <span class="neon-timer-mins-text">10</span> 分鐘）</span>
     <span class="flow-arrow">➜</span>
     <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋附帶條件＋貼便利貼）</span>
     <span class="flow-arrow">➜</span>
@@ -1296,6 +1296,9 @@ renderYangPerspectives();
 loadSavedYangVerdict();
 renderYangUnifiedBoard();
 loadYangSocialSim();
+if (window.YCThreadsTimer && typeof window.YCThreadsTimer.syncDom === "function") {
+  window.YCThreadsTimer.syncDom();
+}
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: YANG_CASE_ID, topicKey: YANG_CASE_ID }),
   () => {

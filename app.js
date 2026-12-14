@@ -132,7 +132,8 @@ const DEFAULT_COURSE_CONFIG = {
     2: [],
     3: []
   },
-  freeBrowseAllowed: false
+  freeBrowseAllowed: false,
+  threadsTimerMinutes: 10
 };
 
 function sanitizeCourseConfig(rawCfg) {
@@ -142,10 +143,13 @@ function sanitizeCourseConfig(rawCfg) {
     const arr = Array.isArray(rawCfg.lessons[n]) ? rawCfg.lessons[n].filter((id) => VALID_CASE_IDS.has(id)).slice(0, 5) : [];
     cleanLessons[n] = (n === 1 && !arr.length) ? ["0-1"] : arr;
   });
+  const rawMins = Math.round(Number(rawCfg.threadsTimerMinutes));
+  const cleanMins = Number.isFinite(rawMins) && rawMins >= 1 && rawMins <= 60 ? rawMins : 10;
   return {
     version: 2,
     lessons: cleanLessons,
-    freeBrowseAllowed: Boolean(rawCfg.freeBrowseAllowed)
+    freeBrowseAllowed: Boolean(rawCfg.freeBrowseAllowed),
+    threadsTimerMinutes: cleanMins
   };
 }
 
@@ -947,8 +951,10 @@ function renderLaunchHub() {
   const activeEl = document.activeElement;
   if (activeEl && (activeEl.id === "reasonInput" || activeEl.id === "homeVoteReasonInput")) return;
 
-  const timerText = window.YCThreadsTimer ? window.YCThreadsTimer.format() : "10:00";
-  const timerRunning = window.YCThreadsTimer && window.YCThreadsTimer.running;
+  const timerMins = window.YCThreadsTimer ? window.YCThreadsTimer.getMinutes() : 10;
+  const timerBarHtml = window.YCThreadsTimer && typeof window.YCThreadsTimer.renderTimerBarHtml === "function"
+    ? window.YCThreadsTimer.renderTimerBarHtml()
+    : "";
 
   const stickyNotesHtml = votes.length
     ? votes.slice(0, 18).map((v) => {
@@ -973,38 +979,33 @@ function renderLaunchHub() {
     <!-- 課堂步驟順序導覽條 -->
     <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨步驟順序">
       <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
-      <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 10 分鐘）</span>
+      <span class="flow-step-chip step-neon">⚡ STEP 1 優先｜🌀 Threads 5大角色討論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘）</span>
       <span class="flow-arrow">➜</span>
       <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋附帶條件＋貼便利貼）</span>
       <span class="flow-arrow">➜</span>
       <span class="flow-step-chip step-court">👑 自動即時彙整｜本班合議庭多數決最終裁定</span>
     </div>
 
-    <!-- ① 最優先呈現：🌀 Threads 5 大角色扮演即時輿論現場（霓虹閃爍標示限時 10 分鐘） -->
+    <!-- ① 最優先呈現：🌀 Threads 5 大角色扮演即時輿論現場（霓虹閃爍標示・預設 10 分鐘可調） -->
     <div class="neon-threads-priority-card">
       <div class="neon-priority-top">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 10 分鐘</span>
+          <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</span>
           <span class="badge" style="background:rgba(56,189,248,0.2);color:#e0f2fe;border:1px solid rgba(56,189,248,0.45);">🏫 ${escapeHtml(classLabel)} 專屬 Threads</span>
           <span class="badge" style="background:rgba(244,63,94,0.22);color:#ffe4e6;border:1px solid rgba(244,63,94,0.45);">目前已有 ${tPosts.length} 則學生串文</span>
         </div>
-        <div class="neon-timer-bar">
-          <span style="font-size:0.78rem;color:#94a3b8;font-weight:700;">⏱️ 討論倒數</span>
-          <span class="neon-countdown-text ${window.YCThreadsTimer && window.YCThreadsTimer.seconds <= 60 ? "urgent" : ""}">${timerText}</span>
-          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.toggle()">${timerRunning ? "⏸ 暫停" : "▶ 開始"}</button>
-          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.reset()">↺ 10:00</button>
-        </div>
+        ${timerBarHtml}
       </div>
 
       <h3>🌀 Threads 5 大角色扮演即時輿論現場（請優先進行）</h3>
       <p>
-        針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 10 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點。
+        針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點（每則 30–120 字）。
         全網即時同步，每人每案最多可選擇扮演 <strong>4 個角色留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
       </p>
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
         <button type="button" class="btn neon-cta-btn" onclick="openFullSocial()">
-          🚀 優先開啟全版 Threads 討論（限時 10 分鐘・最多 4 角色・免重登）
+          🚀 優先開啟全版 Threads 討論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘・最多 4 角色・免重登）
         </button>
         ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
       </div>
@@ -1201,16 +1202,31 @@ function renderClassSummary() {
 /* ==========================================================================
    教師課程設定與雲端資料庫連線管理視窗
    ========================================================================== */
+function setTeacherDraftTimerMins(val, fromInput = false) {
+  if (!teacherDraftConfig) return;
+  const n = Math.round(Number(val));
+  const clean = Number.isFinite(n) ? Math.max(1, Math.min(60, n)) : 10;
+  teacherDraftConfig.threadsTimerMinutes = clean;
+  const inp = document.getElementById("teacherTimerMinsInput");
+  if (inp && !fromInput) inp.value = String(clean);
+}
+
 function openCourseSettingsModal() {
   if (typeof isTeacherUser === "function" && !isTeacherUser()) {
     showToast("僅教師模式可開啟課程與雲端設定！");
     return;
   }
   teacherDraftConfig = JSON.parse(JSON.stringify(courseConfig));
+  if (!teacherDraftConfig.threadsTimerMinutes) {
+    teacherDraftConfig.threadsTimerMinutes = window.YCThreadsTimer ? window.YCThreadsTimer.getMinutes() : 10;
+  }
   teacherEditingLesson = activeLesson || 1;
 
   const apiInput = document.getElementById("cloudApiInput");
   if (apiInput) apiInput.value = getCloudApiUrl();
+
+  const timerInput = document.getElementById("teacherTimerMinsInput");
+  if (timerInput) timerInput.value = String(teacherDraftConfig.threadsTimerMinutes || 10);
 
   const toggle = document.getElementById("teacherFreeBrowseToggle");
   const label = document.getElementById("teacherFreeBrowseLabel");
@@ -1312,14 +1328,19 @@ function resetCourseConfigDefault() {
   const label = document.getElementById("teacherFreeBrowseLabel");
   if (toggle) toggle.checked = false;
   if (label) label.textContent = "目前：關閉";
+  const timerInput = document.getElementById("teacherTimerMinsInput");
+  if (timerInput) timerInput.value = "10";
   renderTeacherCoursePicker();
-  showToast("已還原預設（第一節課僅開放楊承勳命案，其餘隱藏），請按「儲存課程設定」生效");
+  showToast("已還原預設（第一節課僅開放楊承勳命案・討論限時 10 分鐘），請按「儲存課程設定」生效");
 }
 
 async function saveCourseSettings() {
   if (!teacherDraftConfig) return;
   courseConfig = sanitizeCourseConfig(teacherDraftConfig);
   localStorage.setItem(COURSE_CONFIG_KEY, JSON.stringify(courseConfig));
+  if (window.YCThreadsTimer && typeof window.YCThreadsTimer.setMinutes === "function") {
+    window.YCThreadsTimer.setMinutes(courseConfig.threadsTimerMinutes, { silent: true });
+  }
   await saveCourseConfigCloud(courseConfig);
   closeCourseSettingsModal();
 
@@ -1330,8 +1351,8 @@ async function saveCourseSettings() {
   }
   renderAllHome();
   showToast(courseConfig.freeBrowseAllowed
-    ? "已儲存並開放自由瀏覽！（學生點左上角回首頁或重整首頁即可看到開關）"
-    : "已儲存三節課指定案件設定！");
+    ? `已儲存（Threads 限時 ${courseConfig.threadsTimerMinutes} 分鐘，並開放自由瀏覽）！`
+    : `已儲存課程設定（Threads 討論限時：${courseConfig.threadsTimerMinutes} 分鐘）！`);
 }
 
 function copyTabletSyncLink() {

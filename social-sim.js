@@ -540,27 +540,24 @@ class SocialSimController {
     const teacherAuditBtn = isTeacher
       ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(this.topicKey)}" target="_blank" rel="noopener" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改）</a>`
       : "";
-    const timerText = window.YCThreadsTimer ? window.YCThreadsTimer.format() : "10:00";
-    const timerRunning = window.YCThreadsTimer && window.YCThreadsTimer.running;
+    const timerMins = window.YCThreadsTimer ? window.YCThreadsTimer.getMinutes() : 10;
+    const timerBarHtml = window.YCThreadsTimer && typeof window.YCThreadsTimer.renderTimerBarHtml === "function"
+      ? window.YCThreadsTimer.renderTimerBarHtml()
+      : "";
 
     mount.innerHTML = `
       <div class="social-neon-banner">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-          <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 10 分鐘</span>
-          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 選擇扮演最多 4 個角色發表觀點，10 分鐘後再進入「先討論合議庭 → 再白板投票」！</span>
+          <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</span>
+          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 選擇扮演最多 4 個角色發表觀點，<span class="neon-timer-mins-text">${timerMins}</span> 分鐘後再進入「一站式白板投票 × 合議庭裁定」！</span>
         </div>
-        <div class="neon-timer-bar">
-          <span style="font-size:0.78rem;color:#94a3b8;font-weight:700;">⏱️ 討論倒數</span>
-          <span class="neon-countdown-text ${window.YCThreadsTimer && window.YCThreadsTimer.seconds <= 60 ? "urgent" : ""}">${timerText}</span>
-          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.toggle()">${timerRunning ? "⏸ 暫停" : "▶ 開始"}</button>
-          <button type="button" class="neon-timer-btn" onclick="window.YCThreadsTimer.reset()">↺ 10:00</button>
-        </div>
+        ${timerBarHtml}
       </div>
 
       <div class="class-room-banner">
         <div>
           <strong>🏫 ${escapeSimHtml(classLabel)} 專屬 Threads 討論室</strong>
-          <span>本區資料依班級獨立存檔，僅同班同學可見；全網統一規範：每人每案最多可扮演 <strong>${maxSlots} 個角色留言</strong>（皆可修改、不可刪除）。</span>
+          <span>本區資料依班級獨立存檔，僅同班同學可見；全網統一規範：每人每案最多可扮演 <strong>${maxSlots} 個角色留言</strong>（30–120 字，可修改、不可刪除）。</span>
         </div>
         ${syncStatus}
       </div>
@@ -618,29 +615,135 @@ class SocialSimController {
   }
 }
 
-// 共用 10 分鐘 Threads 輿論討論倒數計時器（不觸發整頁重繪，絲滑倒數）
+// 共用 Threads 輿論討論倒數計時器（預設 10 分鐘，可隨時調整 1–60 分鐘並支援雲端課程同步）
 window.YCThreadsTimer = window.YCThreadsTimer || (function () {
+  const STORAGE_KEY = "yc_threads_timer_mins_v1";
+  const PRESETS = [3, 5, 8, 10, 12, 15, 20];
+
+  function clampMins(val) {
+    const n = Math.round(Number(val));
+    if (!Number.isFinite(n) || n < 1) return 10;
+    return Math.min(60, n);
+  }
+
+  function loadInitialMinutes() {
+    try {
+      const savedLocal = localStorage.getItem(STORAGE_KEY);
+      if (savedLocal) return clampMins(savedLocal);
+      const rawCfg = localStorage.getItem(typeof YC_COURSE_CONFIG_KEY === "string" ? YC_COURSE_CONFIG_KEY : "youth_court_course_config_v2");
+      if (rawCfg) {
+        const parsed = JSON.parse(rawCfg);
+        if (parsed && parsed.threadsTimerMinutes) return clampMins(parsed.threadsTimerMinutes);
+      }
+    } catch (_) {}
+    return 10;
+  }
+
+  const initMins = loadInitialMinutes();
   const state = {
-    seconds: 600,
+    defaultMinutes: initMins,
+    seconds: initMins * 60,
     running: false,
     intervalId: null,
+    getMinutes() {
+      return this.defaultMinutes;
+    },
     format() {
       const m = String(Math.floor(this.seconds / 60)).padStart(2, "0");
       const s = String(this.seconds % 60).padStart(2, "0");
       return `${m}:${s}`;
     },
+    renderSelectOptions() {
+      const cur = this.defaultMinutes;
+      const list = PRESETS.includes(cur) ? PRESETS : [...PRESETS, cur].sort((a, b) => a - b);
+      return list.map((m) =>
+        `<option value="${m}" ${m === cur ? "selected" : ""}>${m} 分鐘${m === 10 ? "（預設）" : ""}</option>`
+      ).join("") + `<option value="custom">⚙️ 自訂分鐘...</option>`;
+    },
+    renderTimerBarHtml() {
+      const m = this.defaultMinutes;
+      const txt = this.format();
+      const totalSec = m * 60;
+      const toggleLabel = this.running ? "⏸ 暫停" : (this.seconds < totalSec && this.seconds > 0 ? "▶ 繼續" : "▶ 開始");
+      return `
+        <div class="neon-timer-bar">
+          <span style="font-size:0.78rem;color:#94a3b8;font-weight:700;">⏱️ 討論倒數</span>
+          <span class="neon-countdown-text ${this.seconds <= 60 ? "urgent" : ""}">${txt}</span>
+          <select class="neon-timer-select" aria-label="設定 Threads 討論限時分鐘數" title="調整討論時間（預設 10 分鐘，可選 1–60 分鐘）" onchange="window.YCThreadsTimer.handleSelectChange(this)">
+            ${this.renderSelectOptions()}
+          </select>
+          <button type="button" class="neon-timer-btn neon-timer-toggle-btn" onclick="window.YCThreadsTimer.toggle()">${toggleLabel}</button>
+          <button type="button" class="neon-timer-btn neon-timer-reset-btn" onclick="window.YCThreadsTimer.reset()">↺ ${String(m).padStart(2, "0")}:00</button>
+        </div>
+      `;
+    },
     syncDom() {
       const txt = this.format();
+      const m = this.defaultMinutes;
+      const totalSec = m * 60;
       const urgent = this.seconds <= 60;
+      const toggleLabel = this.running ? "⏸ 暫停" : (this.seconds < totalSec && this.seconds > 0 ? "▶ 繼續" : "▶ 開始");
+
       document.querySelectorAll(".neon-countdown-text").forEach((el) => {
         el.textContent = txt;
         el.classList.toggle("urgent", urgent);
       });
-      document.querySelectorAll(".neon-timer-bar .neon-timer-btn:first-of-type").forEach((btn) => {
-        if (btn.textContent.includes("開始") || btn.textContent.includes("暫停") || btn.textContent.includes("繼續")) {
-          btn.textContent = this.running ? "⏸ 暫停" : (this.seconds < 600 && this.seconds > 0 ? "▶ 繼續" : "▶ 開始");
-        }
+      document.querySelectorAll(".neon-timer-mins-text").forEach((el) => {
+        el.textContent = String(m);
       });
+      document.querySelectorAll(".neon-timer-toggle-btn").forEach((btn) => {
+        btn.textContent = toggleLabel;
+      });
+      document.querySelectorAll(".neon-timer-reset-btn").forEach((btn) => {
+        btn.textContent = `↺ ${String(m).padStart(2, "0")}:00`;
+      });
+      document.querySelectorAll(".neon-timer-select").forEach((sel) => {
+        sel.innerHTML = this.renderSelectOptions();
+        sel.value = String(m);
+      });
+    },
+    setMinutes(mins, options = {}) {
+      const clean = clampMins(mins);
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+      this.running = false;
+      this.defaultMinutes = clean;
+      this.seconds = clean * 60;
+      try { localStorage.setItem(STORAGE_KEY, String(clean)); } catch (_) {}
+      this.syncDom();
+      if (!options.silent && typeof showToast === "function") {
+        showToast(`⏱️ 已將 Threads 討論限時調整為 ${clean} 分鐘！`);
+      }
+    },
+    syncFromCourseConfig(remoteMins) {
+      const clean = clampMins(remoteMins);
+      if (this.running || clean === this.defaultMinutes) return;
+      this.defaultMinutes = clean;
+      this.seconds = clean * 60;
+      try { localStorage.setItem(STORAGE_KEY, String(clean)); } catch (_) {}
+      this.syncDom();
+    },
+    handleSelectChange(selEl) {
+      if (!selEl) return;
+      if (selEl.value === "custom") {
+        this.promptCustomMinutes();
+        return;
+      }
+      this.setMinutes(Number(selEl.value));
+    },
+    promptCustomMinutes() {
+      const raw = prompt("請輸入 Threads 討論限時分鐘數（1–60 分鐘，預設為 10 分鐘）：", String(this.defaultMinutes));
+      if (raw === null) {
+        this.syncDom();
+        return;
+      }
+      const n = Math.round(Number(raw));
+      if (!Number.isFinite(n) || n < 1 || n > 60) {
+        if (typeof showToast === "function") showToast("請輸入 1 到 60 之間的整數分鐘數！");
+        this.syncDom();
+        return;
+      }
+      this.setMinutes(n);
     },
     toggle() {
       if (this.running) {
@@ -648,7 +751,7 @@ window.YCThreadsTimer = window.YCThreadsTimer || (function () {
         this.intervalId = null;
         this.running = false;
       } else {
-        if (this.seconds <= 0) this.seconds = 600;
+        if (this.seconds <= 0) this.seconds = this.defaultMinutes * 60;
         this.running = true;
         this.intervalId = setInterval(() => {
           if (this.seconds > 0) {
@@ -660,7 +763,7 @@ window.YCThreadsTimer = window.YCThreadsTimer || (function () {
             this.running = false;
             this.syncDom();
             if (typeof showToast === "function") {
-              showToast("⏰ Threads 討論 10 分鐘時間到！請進入下一步：先討論合議庭最終裁定 → 再進行白板投票！");
+              showToast(`⏰ Threads 討論 ${this.defaultMinutes} 分鐘時間到！請進入下一步：一站式白板投票 × 合議庭裁定！`);
             }
           }
         }, 1000);
@@ -671,7 +774,7 @@ window.YCThreadsTimer = window.YCThreadsTimer || (function () {
       clearInterval(this.intervalId);
       this.intervalId = null;
       this.running = false;
-      this.seconds = 600;
+      this.seconds = this.defaultMinutes * 60;
       this.syncDom();
     }
   };

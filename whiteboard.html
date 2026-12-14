@@ -204,7 +204,7 @@
   <!-- 課堂步驟順序導覽條 -->
   <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨步驟順序">
     <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
-    <a id="wbBackThreadsLink" href="social-full.html" class="flow-step-chip step-neon" style="text-decoration:none;">⚡ STEP 1 優先｜🌀 Threads 討論（限時 10 分鐘）</a>
+    <a id="wbBackThreadsLink" href="social-full.html" class="flow-step-chip step-neon" style="text-decoration:none;">⚡ STEP 1 優先｜🌀 Threads 討論（限時 <span class="neon-timer-mins-text">10</span> 分鐘）</a>
     <span class="flow-arrow">➜</span>
     <span class="flow-step-chip step-vote">🗳️ STEP 2 一站式合議庭投票（選立場＋裁定主文＋附帶條件＋貼便利貼）</span>
     <span class="flow-arrow">➜</span>
@@ -1033,6 +1033,12 @@ initPreferences();
 initStudentAuthGate();
 populateCasePicker();
 loadMyExistingVote();
+try {
+  const savedMins = Number(localStorage.getItem("yc_threads_timer_mins_v1") || "0");
+  if (savedMins >= 1 && savedMins <= 60) {
+    document.querySelectorAll(".neon-timer-mins-text").forEach((el) => { el.textContent = String(Math.round(savedMins)); });
+  }
+} catch (_) {}
 renderAll();
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: selectedCaseId, topicKey: selectedCaseId }),

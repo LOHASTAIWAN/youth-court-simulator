@@ -965,6 +965,9 @@ async function fetchCourseConfigIfStale(force = false) {
       const remoteCfg = await res.json();
       if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
         localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
+        if (remoteCfg.threadsTimerMinutes && typeof window !== "undefined" && window.YCThreadsTimer && typeof window.YCThreadsTimer.syncFromCourseConfig === "function") {
+          window.YCThreadsTimer.syncFromCourseConfig(remoteCfg.threadsTimerMinutes);
+        }
       }
       localStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now()));
       return true;
@@ -1028,6 +1031,9 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey, options = {}) 
         const remoteCfg = await cfgRes.json();
         if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
           localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
+          if (remoteCfg.threadsTimerMinutes && typeof window !== "undefined" && window.YCThreadsTimer && typeof window.YCThreadsTimer.syncFromCourseConfig === "function") {
+            window.YCThreadsTimer.syncFromCourseConfig(remoteCfg.threadsTimerMinutes);
+          }
         }
         try { localStorage.setItem(YC_CONFIG_FETCHED_AT_KEY, String(Date.now())); } catch (_) {}
       }
