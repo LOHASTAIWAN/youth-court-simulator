@@ -12,6 +12,42 @@ const YC_TEACHER_CLASS_KEY = "youth_court_teacher_view_class_v5";
 const YC_OFFLINE_QUEUE_KEY = "youth_court_offline_queue_v5";
 const YC_COURSE_CONFIG_KEY = "youth_court_course_config_v2";
 const MAX_POSTS_PER_CASE = 4;
+const MIN_MESSAGE_CHARS = 30;
+const MAX_MESSAGE_CHARS = 120;
+
+function countMessageChars(str) {
+  return Array.from(String(str || "").trim()).length;
+}
+
+function clampMessageChars(str, maxLen = MAX_MESSAGE_CHARS) {
+  return Array.from(String(str || "").trim()).slice(0, maxLen).join("");
+}
+
+function formatCharCounterMeta(str) {
+  const len = countMessageChars(str);
+  if (len < MIN_MESSAGE_CHARS) {
+    return {
+      len,
+      ok: false,
+      css: "char-counter-short",
+      text: `目前 ${len} / ${MAX_MESSAGE_CHARS} 字（還差 ${MIN_MESSAGE_CHARS - len} 字，需滿 ${MIN_MESSAGE_CHARS} 字）`
+    };
+  }
+  if (len > MAX_MESSAGE_CHARS) {
+    return {
+      len,
+      ok: false,
+      css: "char-counter-over",
+      text: `目前 ${len} / ${MAX_MESSAGE_CHARS} 字（超過 ${len - MAX_MESSAGE_CHARS} 字，請精簡至 ${MAX_MESSAGE_CHARS} 字內）`
+    };
+  }
+  return {
+    len,
+    ok: true,
+    css: "char-counter-ok",
+    text: `✅ 目前 ${len} / ${MAX_MESSAGE_CHARS} 字（符合 ${MIN_MESSAGE_CHARS}–${MAX_MESSAGE_CHARS} 字規範）`
+  };
+}
 
 const DEFAULT_CLOUD_API_URL =
   (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.workerUrl) ||
@@ -369,7 +405,7 @@ async function upsertClassVote(voteData) {
   const severity = Math.max(1, Math.min(10, Number(voteData.severity) || 5));
   const guilty = Boolean(voteData.guilty);
   const quadrant = String(voteData.quadrant || computeQuadrant(guilty, severity));
-  const reason = String(voteData.reason || "").trim().slice(0, 120);
+  const reason = clampMessageChars(voteData.reason, MAX_MESSAGE_CHARS);
   const verdictCode = String(voteData.verdictCode || "").slice(0, 8);
   const verdictText = String(voteData.verdictText || "").trim().slice(0, 120);
   const conditions = Array.isArray(voteData.conditions)
@@ -602,7 +638,7 @@ async function upsertClassPost(postData) {
   const existing = map[slotKey];
   const now = Date.now();
   const postId = `p_${slotKey}_${now}`;
-  const cleanText = String(postData.text || "").trim().slice(0, 240);
+  const cleanText = clampMessageChars(postData.text, MAX_MESSAGE_CHARS);
   const roleId = String(postData.roleId || "passerby");
   const timeFull = new Date(now).toLocaleString("zh-TW", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 

@@ -264,7 +264,21 @@ class SocialSimController {
         input.value = this.draftText;
         input.focus();
       }
+      this.updateCharCounter(this.draftText);
     }
+  }
+
+  onDraftInput(val) {
+    this.draftText = val;
+    this.updateCharCounter(val);
+  }
+
+  updateCharCounter(val) {
+    const el = document.getElementById(`${this.containerId}_charCounter`);
+    if (!el || typeof formatCharCounterMeta !== "function") return;
+    const meta = formatCharCounterMeta(val);
+    el.className = `char-counter-bar ${meta.css}`;
+    el.textContent = meta.text;
   }
 
   async react(targetSlotKey, field) {
@@ -284,7 +298,24 @@ class SocialSimController {
 
     const input = document.getElementById(`${this.containerId}_input`);
     const text = (input ? input.value : this.draftText).trim();
-    if (!text) return;
+    const minLen = typeof MIN_MESSAGE_CHARS === "number" ? MIN_MESSAGE_CHARS : 30;
+    const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 120;
+    const charLen = typeof countMessageChars === "function" ? countMessageChars(text) : Array.from(text).length;
+
+    if (charLen < minLen) {
+      if (typeof showToast === "function") {
+        showToast(`Threads 角色留言字數不足！目前 ${charLen} 字，需寫滿 ${minLen}–${maxLen} 字（還差 ${minLen - charLen} 字）！`);
+      }
+      if (input) input.focus();
+      return;
+    }
+    if (charLen > maxLen) {
+      if (typeof showToast === "function") {
+        showToast(`Threads 角色留言超過上限！目前 ${charLen} 字，請精簡至 ${maxLen} 字以內！`);
+      }
+      if (input) input.focus();
+      return;
+    }
 
     const classCode = this.getClassCode();
     const role = getSimRole(this.roleId);
@@ -436,12 +467,18 @@ class SocialSimController {
           目前扮演 <strong>${role.name}</strong> ｜ ${composerHint}
         </div>
         <div class="composer-row">
-          <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="240"
+          <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="120"
             value="${escapeSimHtml(this.draftText)}"
-            oninput="window.${inst}.draftText = this.value"
-            placeholder="寫下你扮演「${role.name}」的第 ${this.activeSlot} 則 Threads 觀點（最多240字）..." required />
+            oninput="window.${inst}.onDraftInput(this.value)"
+            placeholder="寫下你扮演「${role.name}」的第 ${this.activeSlot} 則 Threads 觀點（請寫滿 30–120 字）..." required />
           <button type="submit" class="btn btn-primary">${submitLabel}</button>
         </div>
+        ${(() => {
+          const meta = typeof formatCharCounterMeta === "function"
+            ? formatCharCounterMeta(this.draftText)
+            : { css: "char-counter-short", text: "字數規範：30–120 字" };
+          return `<div id="${this.containerId}_charCounter" class="char-counter-bar ${meta.css}">${meta.text}</div>`;
+        })()}
       </form>
       <div>
         ${allThreads.map((p) => {

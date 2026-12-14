@@ -752,6 +752,16 @@ function toggleHomeVoteCond(idx) {
   renderLaunchHub();
 }
 
+function onHomeVoteReasonInput(val) {
+  homeVoteReason = val;
+  const el = document.getElementById("homeReasonCounter");
+  if (el && typeof formatCharCounterMeta === "function") {
+    const meta = formatCharCounterMeta(val);
+    el.className = `char-counter-bar ${meta.css}`;
+    el.textContent = meta.text;
+  }
+}
+
 async function submitHomeUnifiedVote() {
   const user = requireVerifiedUser("送出裁定與白板便利貼");
   if (!user) return;
@@ -766,8 +776,16 @@ async function submitHomeUnifiedVote() {
   }
   const reasonEl = document.getElementById("homeVoteReasonInput");
   homeVoteReason = (reasonEl ? reasonEl.value : homeVoteReason).trim();
-  if (!homeVoteReason) {
-    showToast("請完成第 ④ 步：寫下至少一句你的裁定理由！");
+  const minLen = typeof MIN_MESSAGE_CHARS === "number" ? MIN_MESSAGE_CHARS : 30;
+  const maxLen = typeof MAX_MESSAGE_CHARS === "number" ? MAX_MESSAGE_CHARS : 120;
+  const charLen = typeof countMessageChars === "function" ? countMessageChars(homeVoteReason) : Array.from(homeVoteReason).length;
+  if (charLen < minLen) {
+    showToast(`便利貼投票理由字數不足！目前 ${charLen} 字，需寫滿 ${minLen}–${maxLen} 字（還差 ${minLen - charLen} 字）！`);
+    if (reasonEl) reasonEl.focus();
+    return;
+  }
+  if (charLen > maxLen) {
+    showToast(`便利貼投票理由超過上限！目前 ${charLen} 字，請精簡至 ${maxLen} 字以內！`);
     if (reasonEl) reasonEl.focus();
     return;
   }
@@ -1068,13 +1086,19 @@ function renderLaunchHub() {
         </div>
 
         <div class="ballot-step-head">
-          <span><span class="ballot-step-num">4</span>寫下一句你的裁定理由，按下送出即完成！</span>
+          <span><span class="ballot-step-num">4</span>寫下你的裁定理由（30–120 字），按下送出即完成！</span>
+          ${(() => {
+            const meta = typeof formatCharCounterMeta === "function"
+              ? formatCharCounterMeta(homeVoteReason)
+              : { css: "char-counter-short", text: "字數規範：30–120 字" };
+            return `<span id="homeReasonCounter" class="char-counter-bar ${meta.css}" style="margin-top:0;">${meta.text}</span>`;
+          })()}
         </div>
         <div class="ballot-submit-row">
           <input type="text" id="homeVoteReasonInput" class="ballot-reason-field" maxlength="120"
-            placeholder="請寫下你的裁定理由（將連同你選的主文與附帶條件一起貼上白板，限120字）..."
+            placeholder="請寫下你的裁定理由（請寫滿 30–120 字，將連同你選的主文與附帶條件一起貼上白板）..."
             value="${escapeHtml(homeVoteReason)}"
-            oninput="homeVoteReason = this.value" />
+            oninput="onHomeVoteReasonInput(this.value)" />
           <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitHomeUnifiedVote()">
             ${myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的裁定與白板便利貼"}
           </button>
