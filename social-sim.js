@@ -286,9 +286,20 @@ class SocialSimController {
   }
 
   async react(targetSlotKey, field) {
-    if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("按讚或互動")) return;
+    if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("對留言按讚或回應")) return;
+    const labels = { likes: "認同", reposts: "轉發", anger: "炎上" };
     if (typeof reactClassPost === "function") {
-      await reactClassPost(this.getClassCode(), this.topicKey, targetSlotKey, field);
+      const res = await reactClassPost(this.getClassCode(), this.topicKey, targetSlotKey, field);
+      if (res && res.duplicate) {
+        const chosen = labels[res.existingType] || "已回應";
+        if (typeof showToast === "function") {
+          showToast(`每則留言僅有 1 次回應機會，您已對這則留言選擇「${chosen}」！`);
+        }
+      } else if (res && res.ok) {
+        if (typeof showToast === "function") {
+          showToast(`已送出「${labels[field] || "回應"}」（每人對每則留言三選一限回應 1 次）`);
+        }
+      }
     }
     this.patchLiveFeed();
   }
@@ -425,6 +436,20 @@ class SocialSimController {
         </details>
       ` : "";
 
+      const myReaction = (!p.isSeed && myStudentId && p.reactedBy && typeof p.reactedBy === "object")
+        ? (p.reactedBy[myStudentId] || "")
+        : "";
+      const hasReacted = Boolean(myReaction);
+      const rxBtn = (field, emoji, label, count) => {
+        const isChosen = myReaction === field;
+        const cls = isChosen ? "thread-act-btn reacted-chosen" : (hasReacted ? "thread-act-btn reacted-locked" : "thread-act-btn");
+        const text = isChosen ? `✅ 已${label} ${count}` : `${emoji} ${label} ${count}`;
+        const tip = isChosen
+          ? `您已對這則留言選擇「${label}」（每則留言三選一僅限 1 次）`
+          : (hasReacted ? "每則留言僅有 1 次回應機會，您已回應過此則留言" : `對這則留言選擇「${label}」（每則留言三選一僅限 1 次）`);
+        return `<button type="button" class="${cls}" ${hasReacted ? "disabled" : ""} title="${tip}" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', '${field}')">${text}</button>`;
+      };
+
       return `
         <div class="threads-post ${isMine ? "my-post-highlight" : ""}">
           <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
@@ -441,9 +466,10 @@ class SocialSimController {
             ${teacherHistoryHtml}
             ${p.isSeed ? `<div class="thread-actions"><span>📰 情境範例串文（點上方發表您的觀點）</span></div>` : `
               <div class="thread-actions">
-                <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'likes')">🤍 認同 ${p.likes || 0}</button>
-                <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'reposts')">🔁 轉發 ${p.reposts || 0}</button>
-                <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'anger')">🔥 炎上 ${p.anger || 0}</button>
+                ${rxBtn("likes", "🤍", "認同", p.likes || 0)}
+                ${rxBtn("reposts", "🔁", "轉發", p.reposts || 0)}
+                ${rxBtn("anger", "🔥", "炎上", p.anger || 0)}
+                ${hasReacted ? `<span class="thread-reacted-note">🔒 已回應（每則限 1 次）</span>` : `<span class="thread-reacted-note">三選一限 1 次</span>`}
                 ${isMine ? `<button type="button" class="thread-act-btn" style="color:var(--brass);font-weight:800;" onclick="window.${inst}.selectSlot(${slotNum})">✏️ 修改這則</button>` : ""}
               </div>
             `}
@@ -621,7 +647,7 @@ class SocialSimController {
       <div class="social-neon-banner">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
           <span class="neon-flash-pill">⚡ STEP 1 優先呈現｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</span>
-          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 扮演最多 4 個角色討論（50 字內），<span class="neon-timer-mins-text">${timerMins}</span> 分鐘後進入「🏛️ STEP 2 合議庭最終裁定」→「🗳️ STEP 3 白板投票」！</span>
+          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 扮演最多 4 個角色討論（50 字內・認同／轉發／炎上每則限回應 1 次），<span class="neon-timer-mins-text">${timerMins}</span> 分鐘後進入「🏛️🗳️ STEP 2 合議庭裁定 × 白板投票」！</span>
         </div>
         ${timerBarHtml}
       </div>

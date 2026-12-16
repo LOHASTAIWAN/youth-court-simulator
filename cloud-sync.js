@@ -353,17 +353,19 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
   const rawPosts = (data && data.posts) ? Object.values(data.posts) : [];
   const rawReactions = (data && data.reactions) ? data.reactions : {};
 
-  // 先計算每個 post_id 的反應數
-  const rxCountByPost = {};
+  // 先保留每個 post_id 的反應明細（userKey -> { type, ... }）
+  const rxByPost = {};
   Object.keys(rawReactions).forEach((pid) => {
-    const counts = { likes: 0, reposts: 0, anger: 0 };
-    Object.values(rawReactions[pid] || {}).forEach((rx) => {
-      if (rx && counts[rx.type] !== undefined) counts[rx.type]++;
+    const map = {};
+    Object.entries(rawReactions[pid] || {}).forEach(([uk, rx]) => {
+      if (rx && ["likes", "reposts", "anger"].includes(rx.type)) {
+        map[String(uk)] = rx.type;
+      }
     });
-    rxCountByPost[pid] = counts;
+    rxByPost[pid] = map;
   });
 
-  // 依 slotKey（studentId__s1 或 studentId__s2）蒐集所有版本，按時間正序排列以保留「未修改原稿」
+  // 依 slotKey（studentId__s1..s4）蒐集所有版本，按時間正序排列以保留「未修改原稿」
   const versionsBySlot = {};
   rawPosts.forEach((p) => {
     const rawAk = String(p.authorKey || p.id || "").trim();
@@ -382,7 +384,18 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
     list.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
     const latest = list[list.length - 1];
     const first = list[0];
-    const rx = rxCountByPost[latest.id] || { likes: 0, reposts: 0, anger: 0 };
+    // 彙整該則留言各版本的互動者（每人對每則留言三選一僅限一次，修改留言也不會重設）
+    const reactedBy = {};
+    const rx = { likes: 0, reposts: 0, anger: 0 };
+    list.forEach((item) => {
+      const m = rxByPost[item.id] || {};
+      Object.entries(m).forEach(([uk, type]) => {
+        if (!reactedBy[uk]) {
+          reactedBy[uk] = type;
+          rx[type]++;
+        }
+      });
+    });
     const ts = Number(latest.createdAt) || Date.now();
     const firstTs = Number(first.createdAt) || ts;
 
@@ -415,6 +428,7 @@ function normalizeCloudThreadsPayload(data, classCode, topicKey, platform) {
       likes: rx.likes,
       reposts: rx.reposts,
       anger: rx.anger,
+      reactedBy,
       createdAt: firstTs,
       updatedAt: ts,
       edited: list.length > 1,
@@ -737,6 +751,7 @@ async function upsertClassPost(postData) {
     likes: existing ? (existing.likes || 0) : 0,
     reposts: existing ? (existing.reposts || 0) : 0,
     anger: existing ? (existing.anger || 0) : 0,
+    reactedBy: existing && existing.reactedBy && typeof existing.reactedBy === "object" ? { ...existing.reactedBy } : {},
     createdAt: existing ? existing.createdAt : now,
     updatedAt: now,
     edited: history.length > 1,
@@ -758,7 +773,7 @@ async function upsertClassPost(postData) {
     roleId: record.roleId,
     group: record.roleId, // 保留扮演角色於 SQLite grp 欄位
     author: record.author,
-    authorKey: slotKey, // 以 studentId__s1 / studentId__s2 區分兩則發言槽位
+    authorKey: slotKey, // 以 studentId__s1..s4 區分最多四則發言槽位
     classCode,
     seat: record.seat,
     name: user ? user.name : record.author,
@@ -771,26 +786,54 @@ async function upsertClassPost(postData) {
 }
 
 async function reactClassPost(classCode, topicKey, targetSlotKey, field) {
+  if (!["likes", "reposts", "anger"].includes(field)) return { ok: false };
   const key = postStoreKey(classCode, topicKey, "threads");
   const map = readNormalizedPostMap(classCode, topicKey, "threads");
   const target = map[targetSlotKey] || map[makePostSlotKey(targetSlotKey, 1)];
   const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   if (!target || !user) return { ok: false };
 
+  const uid = String(user.studentId);
+  if (!target.reactedBy || typeof target.reactedBy !== "object") target.reactedBy = {};
+
+  // 每人對每則留言的「認同／轉發／炎上」三選一僅限回應一次
+  if (target.reactedBy[uid]) {
+    return { ok: false, duplicate: true, existingType: target.reactedBy[uid] };
+  }
+
+  target.reactedBy[uid] = field;
   target[field] = (target[field] || 0) + 1;
   map[target.slotKey] = target;
   writeLocalMap(key, map);
   broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform: "threads" });
 
   const topicId = makeTopicId(classCode, topicKey, "threads");
-  return sendToWorker(`/threads/${encodeURIComponent(topicId)}/react`, "POST", {
+  const cloudRes = await sendToWorker(`/threads/${encodeURIComponent(topicId)}/react`, "POST", {
     postId: target.id,
-    userKey: String(user.studentId),
+    userKey: uid,
     type: field,
     byName: user.name,
     classCode: user.classCode,
     seat: user.seat
   });
+
+  // 若伺服器端判定已於其他裝置／分頁回應過，回滾樂觀計數並以伺服器原紀錄為準
+  if (cloudRes && cloudRes.data && cloudRes.data.duplicate) {
+    const existingType = (cloudRes.data.existing && cloudRes.data.existing.type) || field;
+    const latestMap = readNormalizedPostMap(classCode, topicKey, "threads");
+    const cur = latestMap[target.slotKey];
+    if (cur) {
+      if (!cur.reactedBy || typeof cur.reactedBy !== "object") cur.reactedBy = {};
+      cur[field] = Math.max(0, (cur[field] || 1) - 1);
+      cur.reactedBy[uid] = existingType;
+      latestMap[target.slotKey] = cur;
+      writeLocalMap(key, latestMap);
+      broadcastSyncEvent({ type: "post_updated", classCode, topicKey, platform: "threads" });
+    }
+    return { ok: false, duplicate: true, existingType, cloudRes };
+  }
+
+  return { ok: true, field, cloudRes };
 }
 
 // 供各分頁（whiteboard.html / social-full.html）查詢目前身分可見之案件清單
@@ -878,15 +921,20 @@ function mergeRemoteThreads(classCode, topicKey, platform, data) {
     const lp = local[slotKey];
     const rLen = Array.isArray(rp.history) ? rp.history.length : 1;
     const lLen = lp && Array.isArray(lp.history) ? lp.history.length : 0;
+    const rRxCnt = rp.reactedBy ? Object.keys(rp.reactedBy).length : 0;
+    const lRxCnt = lp && lp.reactedBy ? Object.keys(lp.reactedBy).length : 0;
     if (
       !lp ||
       (rp.updatedAt || 0) > (lp.updatedAt || 0) ||
       rLen > lLen ||
       rp.likes !== lp.likes ||
       rp.reposts !== lp.reposts ||
-      rp.anger !== lp.anger
+      rp.anger !== lp.anger ||
+      rRxCnt !== lRxCnt
     ) {
-      local[slotKey] = rp;
+      // 保留遠端完整 reactedBy 並合併本機尚未回傳的互動紀錄
+      const mergedRx = { ...(lp && lp.reactedBy ? lp.reactedBy : {}), ...(rp.reactedBy || {}) };
+      local[slotKey] = { ...rp, reactedBy: mergedRx };
       changed = true;
     }
   });
@@ -957,6 +1005,7 @@ function mergeSingleThreadPost(classCode, topicKey, rawPost) {
     likes: prev ? (prev.likes || 0) : 0,
     reposts: prev ? (prev.reposts || 0) : 0,
     anger: prev ? (prev.anger || 0) : 0,
+    reactedBy: prev && prev.reactedBy && typeof prev.reactedBy === "object" ? { ...prev.reactedBy } : {},
     createdAt: first.createdAt,
     updatedAt: latest.createdAt,
     edited: history.length > 1,
@@ -971,22 +1020,25 @@ function mergeSingleThreadPost(classCode, topicKey, rawPost) {
   return true;
 }
 
-// 直接於記憶體合併 WebSocket 推播的 threads_react（0 次 HTTP 請求）
-function applyThreadReactionEvent(classCode, topicKey, postId, reaction) {
+// 直接於記憶體合併 WebSocket 推播的 threads_react（0 次 HTTP 請求，且保證每人每則僅計一次）
+function applyThreadReactionEvent(classCode, topicKey, postId, reaction, userKey) {
   if (!postId || !reaction || !reaction.type) return false;
   const field = reaction.type;
   if (!["likes", "reposts", "anger"].includes(field)) return false;
   const key = postStoreKey(classCode, topicKey, "threads");
   const local = readNormalizedPostMap(classCode, topicKey, "threads");
+  const uk = userKey ? String(userKey) : "";
   let changed = false;
   Object.keys(local).forEach((sk) => {
     const p = local[sk];
     if (p && p.id === postId) {
-      // 若為本機剛點過的同一位使用者避免重複加一
+      if (!p.reactedBy || typeof p.reactedBy !== "object") p.reactedBy = {};
+      if (uk && p.reactedBy[uk]) return; // 已計入此人回應，避免重複加一
       const me = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
-      if (me && reaction.byName && reaction.byName === me.name && String(reaction.seat || "") === String(me.seat || "")) {
+      if (!uk && me && reaction.byName && reaction.byName === me.name && String(reaction.seat || "") === String(me.seat || "")) {
         return;
       }
+      if (uk) p.reactedBy[uk] = field;
       p[field] = (Number(p[field]) || 0) + 1;
       changed = true;
     }
@@ -1312,8 +1364,8 @@ function startRealtimePolling(getParamsFn, onUpdateFn, fallbackIntervalMs = 2000
           // 零 HTTP 請求：直接於記憶體合併單筆新貼文／修改紀錄
           updated = mergeSingleThreadPost(p.classCode, tk, msg.post);
         } else if (msg.event === "threads_react" && msg.topicId === tTopicId && msg.reaction) {
-          // 零 HTTP 請求：直接於記憶體更新按讚／轉發／炎上數
-          updated = applyThreadReactionEvent(p.classCode, tk, msg.postId, msg.reaction);
+          // 零 HTTP 請求：直接於記憶體更新按讚／轉發／炎上數並記錄已回應者
+          updated = applyThreadReactionEvent(p.classCode, tk, msg.postId, msg.reaction, msg.userKey);
         } else if (msg.event === "threads_reset" && msg.topicId === tTopicId) {
           writeLocalMap(postStoreKey(p.classCode, tk, "threads"), {});
           updated = true;

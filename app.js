@@ -729,7 +729,7 @@ function setHomeVoteGuilt(val) {
     ? "認為已侵害他人權益或安全，應承擔明確法律責任"
     : "認為情有可原，優先以輔導、社福或修復取代重罰";
   openChoiceConfirmModal({
-    badge: "🗳️ STEP 3 確認基本立場",
+    badge: "🏛️🗳️ STEP 2 確認基本立場",
     title: label,
     subtitle: "確認後將反白放大標示您所選擇的立場，請按下「確定選擇」完成選取。",
     detail,
@@ -742,12 +742,12 @@ function setHomeVoteGuilt(val) {
 }
 
 function selectHomeVoteVerdict(idx) {
-  if (!requireVerifiedUser("選擇裁定主文")) return;
+  if (!requireVerifiedUser("選擇合議庭裁定主文")) return;
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   const opt = opts[idx];
   if (!opt) return;
   openChoiceConfirmModal({
-    badge: "🗳️ STEP 3 確認裁定主文",
+    badge: "🏛️🗳️ STEP 2 確認合議庭裁定主文",
     title: `${opt.code}. ${opt.title}`,
     subtitle: `${opt.law || ""}｜${opt.tag || ""}`,
     detail: opt.text || opt.title,
@@ -798,7 +798,7 @@ async function submitHomeUnifiedVote() {
   }
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   if (homeVoteVerdictIdx < 0 || !opts[homeVoteVerdictIdx]) {
-    showToast("請先完成第 ② 步：點選一項「裁定主文」！");
+    showToast("請先完成第 ② 步：點選一項「合議庭裁定主文」！");
     return;
   }
   const reasonEl = document.getElementById("homeVoteReasonInput");
@@ -862,7 +862,7 @@ function chooseVerdict(idx) {
   const opt = opts[idx];
   if (!opt) return;
   openChoiceConfirmModal({
-    badge: "🏛️ STEP 2 確認合議庭裁定主文",
+    badge: "🏛️🗳️ STEP 2 確認合議庭最終裁定主文",
     title: `${opt.code}. ${opt.title}`,
     subtitle: `${opt.law || ""}｜${opt.tag || ""}`,
     detail: opt.text || opt.title,
@@ -895,7 +895,7 @@ function copyVerdict() {
     txt += `\n【本班合議庭宣示主文】\n主文：${saved.verdictText}\n理由：${saved.reason}\n`;
   }
   if (consensus && consensus.topVerdict) {
-    txt += `\n【STEP 3 白板投票統計】\n總票數：${consensus.total}票（有罪 ${consensus.gCount} vs 無罪/從輕 ${consensus.ngCount}，平均刑期 ${consensus.avgSev}/10）\n`;
+    txt += `\n【全班白板投票統計】\n總票數：${consensus.total}票（有罪 ${consensus.gCount} vs 無罪/從輕 ${consensus.ngCount}，平均刑期 ${consensus.avgSev}/10）\n`;
     txt += `最高票主文：${consensus.topVerdict.text}（${consensus.topVerdict.count}票 / ${consensus.topVerdict.pct}%）\n`;
   }
   navigator.clipboard.writeText(txt).then(() => {
@@ -911,7 +911,7 @@ async function applyHomeMajorityConsensus() {
   const votes = getClassVotes(classCode, c.id);
   const consensus = computeClassConsensusFromVotes(votes, c.id);
   if (!consensus || !consensus.topVerdict) {
-    showToast("目前白板尚無投票紀錄，請先讓同學於 STEP 3 貼上便利貼後再一鍵更新！");
+    showToast("目前白板尚無投票紀錄，請先讓同學完成投票貼上便利貼後再一鍵更新！");
     return;
   }
   const opts = getUnifiedVerdictOptions(c.id);
@@ -977,7 +977,7 @@ async function saveSingleCourtVerdict() {
 }
 
 /* ==========================================================================
-   整合互動區：STEP 1 Threads 優先（青紫粉霓虹）➜ STEP 2 合議庭最終裁定（金橘霓虹）➜ STEP 3 白板投票（翠綠青霓虹）
+   整合互動區：STEP 1 Threads 優先（青紫粉霓虹）➜ STEP 2 合議庭裁定 × 白板投票合併整合（金橘霓虹）
    ========================================================================== */
 function openFullSocial() {
   if (!requireVerifiedUser("進入 Threads 討論室")) return;
@@ -1043,17 +1043,15 @@ function renderLaunchHub() {
           </div>
         `;
       }).join("")
-    : `<div class="empty-state" style="width:100%;padding:20px;">請在上方 STEP 3 投票單依序完成 ①～③ 步送出，您的彩色便利貼就會立即出現在這裡！</div>`;
+    : `<div class="empty-state" style="width:100%;padding:20px;">請在上方「合議庭裁定 × 白板投票單」依序完成 ①～③ 步送出，您的彩色便利貼就會立即出現在這裡！</div>`;
 
   hub.innerHTML = `
-    <!-- 課堂步驟順序導覽條（三步驟三色霓虹閃爍標示） -->
+    <!-- 課堂步驟順序導覽條（兩步驟霓虹閃爍標示：Threads 優先 ➜ 合議庭 × 白板合併） -->
     <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨步驟順序">
       <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
       <a href="#homeStep1Card" class="flow-step-chip step-neon" style="text-decoration:none;">⚡ STEP 1 優先呈現｜🌀 Threads 5 大角色即時輿論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘）</a>
       <span class="flow-arrow">➜</span>
-      <a href="#homeStep2Card" class="flow-step-chip step-court" style="text-decoration:none;">🏛️ STEP 2 先討論｜本班合議庭最終裁定（金色主便利貼）</a>
-      <span class="flow-arrow">➜</span>
-      <a href="#homeStep3Card" class="flow-step-chip step-vote" style="text-decoration:none;">🗳️ STEP 3 再投票｜全班彩色便利貼白板投票（每人 1 票）</a>
+      <a href="#homeStep2Card" class="flow-step-chip step-court" style="text-decoration:none;">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（每人 1 票・即時彙整金色主便利貼）</a>
     </div>
 
     <!-- ⚡ STEP 1 優先呈現（青紫粉霓虹閃爍）：🌀 Threads 5 大角色扮演即時輿論現場 -->
@@ -1069,7 +1067,7 @@ function renderLaunchHub() {
 
       <h3>🌀 Threads 5 大角色扮演即時輿論現場（請優先進行）</h3>
       <p>
-        針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點（每則 50 字以內即可）。
+        針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點（每則 50 字以內・認同／轉發／炎上每則留言三選一限 1 次）。
         全網即時同步，每人每案最多可選擇扮演 <strong>4 個角色留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
       </p>
 
@@ -1081,15 +1079,16 @@ function renderLaunchHub() {
       </div>
     </div>
 
-    <!-- 🏛️ STEP 2 先討論 ➜ 🗳️ STEP 3 再投票 整合審判與白板區 -->
-    <div class="unified-verdict-board">
+    <!-- 🏛️🗳️ STEP 2 合併整合區（金橘霓虹閃爍）：合議庭裁定 × 全班彩色便利貼白板投票 -->
+    <div class="unified-verdict-board neon-step2-card" id="homeStep2Card">
       <div class="unified-verdict-head">
         <div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
-            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}｜先討論合議庭 ➜ 再白板投票</span>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;">
+            <span class="neon-step2-pill">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合・每人 1 票）</span>
+            <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}</span>
             <span class="badge age-minor">彩色便利貼 ${votes.length} 張 · 平均刑期 ${avgSev}/10</span>
           </div>
-          <h3>🏛️🗳️ 合議庭最終裁定 × 全班白板投票整合牆</h3>
+          <h3>🏛️🗳️ 合議庭最終裁定 × 全班白板投票整合牆（一次完成）</h3>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
           ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
@@ -1097,87 +1096,16 @@ function renderLaunchHub() {
         </div>
       </div>
 
-      <!-- 🏛️ STEP 2 先討論（金橘霓虹閃爍）：本班合議庭最終裁定（金色主便利貼） -->
-      <div class="verdict-master-sticky neon-step2-card" id="homeStep2Card">
-        <div class="verdict-master-top">
-          <span class="neon-step2-pill">🏛️ STEP 2 先討論｜本班合議庭最終裁定（金色主便利貼）</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${(savedVerdict || consensus) ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyVerdict()">📋 複製裁定摘要</button>` : ""}
-            <button type="button" class="btn btn-sm btn-primary" onclick="toggleHomeVerdictEditor()">
-              ${homeVerdictEditorOpen ? "收合編輯" : (savedVerdict ? "✏️ 修改合議庭裁定" : "🏛️ 開始合議庭討論與宣示裁定")}
-            </button>
-            <button type="button" class="btn btn-sm btn-sage" onclick="applyHomeMajorityConsensus()" title="依 STEP 3 白板投票最高票主文一鍵更新本班合議庭裁定">
-              ✨ 依白板多數決更新
-            </button>
-          </div>
-        </div>
-
-        ${savedVerdict ? `
-          <div class="verdict-master-main">【${escapeHtml(classLabel)} 合議庭宣示主文】${escapeHtml(savedVerdict.verdictText)}</div>
-          <div class="verdict-master-meta">
-            <div><strong>合議庭共同理由：</strong>${escapeHtml(savedVerdict.reason)}</div>
-            <div style="margin-top:4px;font-size:0.76rem;opacity:0.85;">登錄／更新者：${escapeHtml(savedVerdict.updatedBy || "合議庭")} · ${escapeHtml(savedVerdict.timeStr || "")}</div>
-            ${consensus && consensus.topVerdict ? `
-              <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.35);">
-                <strong>📊 STEP 3 白板多數決即時對照：</strong>${escapeHtml(consensus.topVerdict.text)}（${consensus.topVerdict.count} 票 · ${consensus.topVerdict.pct}%）
-              </div>
-            ` : ""}
-          </div>
-        ` : (consensus ? `
-          <div class="verdict-master-main">
-            【白板多數決參考主文】${consensus.topVerdict ? `${escapeHtml(consensus.topVerdict.text)}（${consensus.topVerdict.count} 票 · ${consensus.topVerdict.pct}%）` : "統計中"}
-          </div>
-          <div class="verdict-master-meta">
-            ${consensus.verdictBreakdown.length > 1 ? `
-              <div class="consensus-stat-chips">
-                ${consensus.verdictBreakdown.slice(0, 4).map((vb) => `
-                  <span class="consensus-stat-chip">${vb.code ? vb.code + ". " : ""}${escapeHtml(vb.text.slice(0, 22))}${vb.text.length > 22 ? "…" : ""}（${vb.count}票）</span>
-                `).join("")}
-              </div>
-            ` : ""}
-            ${consensus.sampleReasons.length ? `<div style="margin-top:6px;"><strong>代表理由摘錄：</strong>${escapeHtml(consensus.sampleReasons.join("；"))}</div>` : ""}
-            <div style="margin-top:6px;font-size:0.8rem;color:#92400e;">💡 可點擊右上角「✨ 依白板多數決更新」直接定案為本班合議庭金色主便利貼！</div>
-          </div>
-        ` : `
-          <div class="verdict-master-main" style="opacity:0.88;">請先進行班級合議庭討論並點右上角「🏛️ 開始合議庭討論與宣示裁定」釘上金色主便利貼；於下方 STEP 3 投票後，也可一鍵點「✨ 依白板多數決更新」！</div>
-        `)}
-
-        ${homeVerdictEditorOpen ? `
-          <div class="verdict-quick-editor">
-            <div style="font-weight:800;font-size:0.9rem;color:var(--ink);margin-bottom:7px;">🏛️ 選擇本班合議庭最終裁定主文（點選後將跳出放大確認小視窗）：</div>
-            <div class="verdict-options" style="margin-bottom:10px;">
-              ${opts.map((v, idx) => `
-                <button type="button" class="verdict-btn ${chosenVerdictIdx === idx ? "chosen" : ""}" onclick="chooseVerdict(${idx})">
-                  <div class="verdict-title" style="font-size:0.88rem;">${v.code}. ${escapeHtml(v.title)}</div>
-                  <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
-                </button>
-              `).join("")}
-            </div>
-            <textarea id="reasonInput" style="min-height:66px;margin-bottom:10px;" placeholder="輸入本班合議庭共同理由..."
-              oncompositionstart="homeReasonComposing=true"
-              oncompositionend="homeReasonComposing=false;draftReason=this.value"
-              oninput="draftReason = this.value">${escapeHtml(draftReason)}</textarea>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn btn-sage" onclick="saveSingleCourtVerdict()">📌 釘上金色合議庭裁定主便利貼</button>
-              <button type="button" class="btn" onclick="toggleHomeVerdictEditor()">取消</button>
-            </div>
-          </div>
-        ` : ""}
-      </div>
-
-      <!-- 🗳️ STEP 3 再投票（翠綠青霓虹閃爍）：全班彩色便利貼白板投票（每人 1 票） -->
-      <div class="unified-ballot-card neon-step3-card" id="homeStep3Card">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
-          <span class="neon-step3-pill">🗳️ STEP 3 再投票｜全班彩色便利貼白板投票（每人 1 票）</span>
-          <span style="font-size:0.8rem;color:var(--ink-secondary);font-weight:700;">
-            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 合議庭討論後，依序完成 ①～③ 步貼上你的彩色便利貼！"}
-          </span>
-        </div>
+      <!-- 合併整合投票裁定單（每人 1 票・立場 ＋ 合議庭主文 ＋ 50字理由） -->
+      <div class="unified-ballot-card" style="margin-bottom:16px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
           <strong style="font-family:var(--font-serif);font-size:1.08rem;">
             <span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${myPalette.bg};border:2px solid ${myPalette.border};vertical-align:-2px;margin-right:6px;"></span>
-            🗳️ 我的白板便利貼投票單（每人限 1 票，可隨時修改）
+            🏛️🗳️ 我的合議庭裁定 × 白板投票單（每人限 1 票，可隨時修改）
           </strong>
+          <span style="font-size:0.8rem;color:var(--ink-secondary);font-weight:700;">
+            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序完成 ①～③ 步按下送出，立刻貼上便利貼並同步計入下方金色主便利貼！"}
+          </span>
         </div>
 
         <div class="ballot-step-head">
@@ -1195,7 +1123,7 @@ function renderLaunchHub() {
         </div>
 
         <div class="ballot-step-head">
-          <span><span class="ballot-step-num">2</span>裁定主文（點選一項將放大確認小視窗，並自動對應建議刑期輕重）</span>
+          <span><span class="ballot-step-num">2</span>合議庭裁定主文（點選一項將放大確認小視窗，並自動對應建議刑期輕重）</span>
           <span style="font-size:0.84rem;font-weight:900;color:var(--brass);">${homeVoteVerdictIdx >= 0 && opts[homeVoteVerdictIdx] ? `✅ 已選：${opts[homeVoteVerdictIdx].code}. ${escapeHtml(opts[homeVoteVerdictIdx].title)}` : "尚未點選主文"}</span>
         </div>
         <div class="verdict-options" style="margin-bottom:10px;">
@@ -1232,9 +1160,77 @@ function renderLaunchHub() {
             oncompositionend="homeReasonComposing=false;onHomeVoteReasonInput(this.value)"
             oninput="onHomeVoteReasonInput(this.value)" />
           <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitHomeUnifiedVote()">
-            ${myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的裁定與白板便利貼"}
+            ${myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的合議庭裁定與白板便利貼"}
           </button>
         </div>
+      </div>
+
+      <!-- 合併即時連動：本班合議庭最終裁定（金色主便利貼） -->
+      <div class="verdict-master-sticky">
+        <div class="verdict-master-top">
+          <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 本班合議庭最終裁定（金色主便利貼・依白板即時彙整）</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${(savedVerdict || consensus) ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyVerdict()">📋 複製裁定摘要</button>` : ""}
+            <button type="button" class="btn btn-sm btn-sage" onclick="applyHomeMajorityConsensus()" title="依白板投票最高票主文一鍵更新本班合議庭裁定">
+              ✨ 依白板多數決更新
+            </button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="toggleHomeVerdictEditor()">
+              ${homeVerdictEditorOpen ? "收合編輯" : (savedVerdict ? "✏️ 修改合議庭裁定" : "🏛️ 手動宣示／補充裁定")}
+            </button>
+          </div>
+        </div>
+
+        ${savedVerdict ? `
+          <div class="verdict-master-main">【${escapeHtml(classLabel)} 合議庭宣示主文】${escapeHtml(savedVerdict.verdictText)}</div>
+          <div class="verdict-master-meta">
+            <div><strong>合議庭共同理由：</strong>${escapeHtml(savedVerdict.reason)}</div>
+            <div style="margin-top:4px;font-size:0.76rem;opacity:0.85;">登錄／更新者：${escapeHtml(savedVerdict.updatedBy || "合議庭")} · ${escapeHtml(savedVerdict.timeStr || "")}</div>
+            ${consensus && consensus.topVerdict ? `
+              <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(180,83,9,0.35);">
+                <strong>📊 本班白板多數決即時對照：</strong>${escapeHtml(consensus.topVerdict.text)}（${consensus.topVerdict.count} 票 · ${consensus.topVerdict.pct}%）
+              </div>
+            ` : ""}
+          </div>
+        ` : (consensus ? `
+          <div class="verdict-master-main">
+            【本班多數決裁定主文】${consensus.topVerdict ? `${escapeHtml(consensus.topVerdict.text)}（${consensus.topVerdict.count} 票 · ${consensus.topVerdict.pct}%）` : "統計中"}
+          </div>
+          <div class="verdict-master-meta">
+            ${consensus.verdictBreakdown.length > 1 ? `
+              <div class="consensus-stat-chips">
+                ${consensus.verdictBreakdown.slice(0, 4).map((vb) => `
+                  <span class="consensus-stat-chip">${vb.code ? vb.code + ". " : ""}${escapeHtml(vb.text.slice(0, 22))}${vb.text.length > 22 ? "…" : ""}（${vb.count}票）</span>
+                `).join("")}
+              </div>
+            ` : ""}
+            ${consensus.sampleReasons.length ? `<div style="margin-top:6px;"><strong>代表理由摘錄：</strong>${escapeHtml(consensus.sampleReasons.join("；"))}</div>` : ""}
+            <div style="margin-top:6px;font-size:0.8rem;color:#92400e;">💡 可點擊右上角「✨ 依白板多數決更新」直接定案為本班合議庭金色主便利貼！</div>
+          </div>
+        ` : `
+          <div class="verdict-master-main" style="opacity:0.88;">同學於上方完成投票後，此金色主便利貼即會自動彙整「本班最高票裁定主文」；亦可點右上角手動宣示或「✨ 依白板多數決更新」！</div>
+        `)}
+
+        ${homeVerdictEditorOpen ? `
+          <div class="verdict-quick-editor">
+            <div style="font-weight:800;font-size:0.9rem;color:var(--ink);margin-bottom:7px;">🏛️ 選擇本班合議庭最終裁定主文（點選後將跳出放大確認小視窗）：</div>
+            <div class="verdict-options" style="margin-bottom:10px;">
+              ${opts.map((v, idx) => `
+                <button type="button" class="verdict-btn ${chosenVerdictIdx === idx ? "chosen" : ""}" onclick="chooseVerdict(${idx})">
+                  <div class="verdict-title" style="font-size:0.88rem;">${v.code}. ${escapeHtml(v.title)}</div>
+                  <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
+                </button>
+              `).join("")}
+            </div>
+            <textarea id="reasonInput" style="min-height:66px;margin-bottom:10px;" placeholder="輸入本班合議庭共同理由..."
+              oncompositionstart="homeReasonComposing=true"
+              oncompositionend="homeReasonComposing=false;draftReason=this.value"
+              oninput="draftReason = this.value">${escapeHtml(draftReason)}</textarea>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-sage" onclick="saveSingleCourtVerdict()">📌 釘上金色合議庭裁定主便利貼</button>
+              <button type="button" class="btn" onclick="toggleHomeVerdictEditor()">取消</button>
+            </div>
+          </div>
+        ` : ""}
       </div>
 
       <!-- 全班立場拉鋸條 ＋ 彩色便利貼牆 -->
