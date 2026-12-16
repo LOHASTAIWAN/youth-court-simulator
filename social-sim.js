@@ -145,6 +145,9 @@ class SocialSimController {
     this.draftText = "";
     this.activeSlot = 1; // 1..4（每人每案最多可扮演 4 個角色留言）
     this.loadedExistingForKey = "";
+    this.isComposing = false;
+    this._shellKey = "";
+    this._liveTimer = null;
   }
 
   loadTopic({ topicKey, topicTitle, hashtag, seedThreads }) {
@@ -153,8 +156,9 @@ class SocialSimController {
     this.hashtag = hashtag || "#法治思辨";
     this.seedThreads = seedThreads || [];
     this.loadedExistingForKey = "";
+    this._shellKey = "";
     this.syncComposerSlot(false);
-    this.render();
+    this.render(true);
   }
 
   getClassCode() {
@@ -225,7 +229,7 @@ class SocialSimController {
       }
     }
     this.loadedExistingForKey = `${this.getClassCode()}|${this.topicKey}|threads`;
-    this.render();
+    this.render(true);
     if (focusInput) {
       const input = document.getElementById(`${this.containerId}_input`);
       if (input) {
@@ -252,7 +256,7 @@ class SocialSimController {
       }
     }
     this.loadedExistingForKey = `${this.getClassCode()}|${this.topicKey}|threads`;
-    this.render();
+    this.render(true);
   }
 
   fillQuickLine(idx) {
@@ -286,7 +290,7 @@ class SocialSimController {
     if (typeof reactClassPost === "function") {
       await reactClassPost(this.getClassCode(), this.topicKey, targetSlotKey, field);
     }
-    this.render();
+    this.patchLiveFeed();
   }
 
   async submit(e) {
@@ -357,7 +361,7 @@ class SocialSimController {
       this.draftText = text;
     }
     this.loadedExistingForKey = `${classCode}|${this.topicKey}|threads`;
-    this.render();
+    this.render(true);
 
     if (typeof showToast === "function") {
       const modeTag = res.cloudRes && res.cloudRes.mode === "cloud" ? "（已即時存檔至雲端資料庫）" : "（已即時存檔）";
@@ -387,12 +391,122 @@ class SocialSimController {
     return Math.max(10, Math.min(96, Math.round(score)));
   }
 
-  render() {
+  buildSyncBadgeHtml() {
+    return typeof getCloudApiUrl === "function" && getCloudApiUrl()
+      ? (window.__YC_WS_ONLINE__
+          ? `<span class="sync-badge sync-online">● WebSocket 零輪詢即時同步</span>`
+          : `<span class="sync-badge sync-online">● 雲端資料庫即時同步中</span>`)
+      : `<span class="sync-badge sync-local">● 本機即時同步</span>`;
+  }
+
+  buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots) {
+    const inst = this.instanceName;
+    return allThreads.map((p) => {
+      const r = getSimRole(p.roleId);
+      const isMine = !p.isSeed && String(p.studentId) === myStudentId;
+      const slotNum = Math.min(maxSlots, Math.max(1, Number(p.slot) || 1));
+      const targetKey = p.slotKey || `${p.studentId}__s${slotNum}`;
+      const hist = Array.isArray(p.history) ? p.history : [];
+      const teacherHistoryHtml = (isTeacher && !p.isSeed && hist.length > 0) ? `
+        <details style="margin-top:8px;background:var(--bg-subtle);border:1px dashed var(--brass);border-radius:8px;padding:6px 10px;font-size:0.78rem;">
+          <summary style="cursor:pointer;font-weight:800;color:var(--brass);">
+            🔐 教師檢視完整歷程：${hist.length > 1 ? `含未修改原稿共 ${hist.length} 版` : "原始未修改（1 版）"}
+          </summary>
+          <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
+            ${hist.map((h) => `
+              <div style="padding:5px 8px;border-radius:6px;background:var(--surface);border-left:3px solid ${h.isOriginal ? "var(--sage)" : "var(--amber)"};">
+                <div style="font-weight:800;color:${h.isOriginal ? "var(--sage)" : "var(--amber)"};">
+                  ${h.isOriginal ? "🟢 未修改原稿（第1版）" : `🟡 修改版（第${h.version}版）`} · ${escapeSimHtml(getSimRole(h.roleId).name)} · ${escapeSimHtml(h.time || "")}
+                </div>
+                <div style="color:var(--ink);margin-top:2px;">${escapeSimHtml(h.text)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </details>
+      ` : "";
+
+      return `
+        <div class="threads-post ${isMine ? "my-post-highlight" : ""}">
+          <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
+          <div>
+            <div class="thread-head">
+              <span class="thread-author">${escapeSimHtml(p.author)}</span>
+              <span class="thread-role-tag">${r.name}</span>
+              ${!p.isSeed ? `<span style="font-size:0.72rem;color:var(--ink-muted);font-family:var(--font-mono);">#${slotNum}</span>` : ""}
+              ${isMine ? `<span class="badge badge-brass" style="padding:1px 7px;font-size:0.7rem;">我的第 ${slotNum} 角色</span>` : ""}
+              ${p.edited ? `<span style="font-size:0.72rem;color:var(--brass);font-weight:700;">（已修改）</span>` : ""}
+              <span class="thread-time">${escapeSimHtml(p.time || "")}</span>
+            </div>
+            <div class="thread-body">${escapeSimHtml(p.text)}</div>
+            ${teacherHistoryHtml}
+            ${p.isSeed ? `<div class="thread-actions"><span>📰 情境範例串文（點上方發表您的觀點）</span></div>` : `
+              <div class="thread-actions">
+                <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'likes')">🤍 認同 ${p.likes || 0}</button>
+                <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'reposts')">🔁 轉發 ${p.reposts || 0}</button>
+                <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'anger')">🔥 炎上 ${p.anger || 0}</button>
+                ${isMine ? `<button type="button" class="thread-act-btn" style="color:var(--brass);font-weight:800;" onclick="window.${inst}.selectSlot(${slotNum})">✏️ 修改這則</button>` : ""}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // 防打斷防卡頓：僅局部更新串文列表與溫度計，絕不重建輸入框（解決平板打字中斷與多人同時送出卡頓）
+  patchLiveFeed() {
+    const feedEl = document.getElementById(`${this.containerId}_feedList`);
+    if (!feedEl) {
+      this.render(true);
+      return;
+    }
+    const maxSlots = this.getMaxSlots();
+    const classCode = this.getClassCode();
+    const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+    const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+    const myStudentId = user ? String(user.studentId) : "";
+    const studentThreads = typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : [];
+    const allThreads = [...studentThreads, ...this.seedThreads];
+
+    feedEl.innerHTML = this.buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots);
+
+    const countEl = document.getElementById(`${this.containerId}_postCount`);
+    if (countEl) countEl.textContent = String(studentThreads.length);
+
+    const heat = this.computeHeat(studentThreads);
+    const heatTitle = heat >= 72
+      ? `🔥 高度炎上公審（輿論熱度 ${heat}°）`
+      : (heat >= 45 ? `⚡ 立場激烈拉鋸（輿論熱度 ${heat}°）` : `🌿 趨向理性對話（輿論熱度 ${heat}°）`);
+    const heatTitleEl = document.getElementById(`${this.containerId}_heatTitle`);
+    if (heatTitleEl) heatTitleEl.textContent = heatTitle;
+    const heatNeedleEl = document.getElementById(`${this.containerId}_heatNeedle`);
+    if (heatNeedleEl) heatNeedleEl.style.left = `${heat}%`;
+
+    const syncEl = document.getElementById(`${this.containerId}_syncStatus`);
+    if (syncEl) syncEl.innerHTML = this.buildSyncBadgeHtml();
+  }
+
+  // 節流合併多人同時送出的推播事件（120ms 批次局部更新），完全不卡頓且絕不干擾打字
+  scheduleLiveRender() {
+    clearTimeout(this._liveTimer);
+    this._liveTimer = setTimeout(() => {
+      this._liveTimer = null;
+      const existingInput = document.getElementById(`${this.containerId}_input`);
+      if (existingInput) {
+        this.patchLiveFeed();
+      } else {
+        this.render(true);
+      }
+    }, 120);
+  }
+
+  render(forceFull = false) {
     const mount = document.getElementById(this.containerId);
     if (!mount) return;
 
     const existingInput = document.getElementById(`${this.containerId}_input`);
-    if (existingInput && document.activeElement === existingInput) {
+    const isTypingInInput = Boolean(existingInput && (document.activeElement === existingInput || this.isComposing));
+    if (existingInput && isTypingInInput) {
       this.draftText = existingInput.value;
     }
 
@@ -413,17 +527,22 @@ class SocialSimController {
     const usedCount = myPosts.length;
     const activeExisting = this.getMyPostForSlot(this.activeSlot);
 
+    const nextShellKey = `${classCode}|${this.topicKey}|${this.activeSlot}|${this.roleId}|${usedCount}|${isTeacher}|${myStudentId}|${this.isFullPage}`;
+
+    // 若外框已掛載且（使用者正在輸入/組字，或僅為他人新留言推播），絕不重建整個 DOM！只做局部更新！
+    if (existingInput && ((!forceFull && this._shellKey === nextShellKey) || (!forceFull && isTypingInInput))) {
+      this.patchLiveFeed();
+      return;
+    }
+
+    this._shellKey = nextShellKey;
     const allThreads = [...studentThreads, ...this.seedThreads];
     const heat = this.computeHeat(studentThreads);
     const heatTitle = heat >= 72
       ? `🔥 高度炎上公審（輿論熱度 ${heat}°）`
       : (heat >= 45 ? `⚡ 立場激烈拉鋸（輿論熱度 ${heat}°）` : `🌿 趨向理性對話（輿論熱度 ${heat}°）`);
 
-    const syncStatus = typeof getCloudApiUrl === "function" && getCloudApiUrl()
-      ? (window.__YC_WS_ONLINE__
-          ? `<span class="sync-badge sync-online">● WebSocket 零輪詢即時同步</span>`
-          : `<span class="sync-badge sync-online">● 雲端資料庫即時同步中</span>`)
-      : `<span class="sync-badge sync-local">● 本機即時同步</span>`;
+    const syncStatus = this.buildSyncBadgeHtml();
 
     const slotBtnsHtml = [];
     for (let s = 1; s <= maxSlots; s++) {
@@ -459,7 +578,7 @@ class SocialSimController {
     const feedHtml = `
       <div class="platform-topbar">
         <strong>🌀 Threads 公開串文｜${escapeSimHtml(classLabel)} 專屬討論室</strong>
-        <span style="font-size:0.8rem;color:var(--ink-muted);">本班已有 <strong>${studentThreads.length}</strong> 則學生發言（每人最多扮演 ${maxSlots} 個角色）</span>
+        <span style="font-size:0.8rem;color:var(--ink-muted);">本班已有 <strong id="${this.containerId}_postCount">${studentThreads.length}</strong> 則學生發言（每人最多扮演 ${maxSlots} 個角色）</span>
       </div>
       <form class="composer-box" onsubmit="window.${inst}.submit(event)">
         ${slotSwitcherHtml}
@@ -467,8 +586,10 @@ class SocialSimController {
           目前扮演 <strong>${role.name}</strong> ｜ ${composerHint}
         </div>
         <div class="composer-row">
-          <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="50"
+          <input type="text" id="${this.containerId}_input" class="composer-input" maxlength="50" autocomplete="off"
             value="${escapeSimHtml(this.draftText)}"
+            oncompositionstart="window.${inst}.isComposing = true"
+            oncompositionend="window.${inst}.isComposing = false; window.${inst}.onDraftInput(this.value)"
             oninput="window.${inst}.onDraftInput(this.value)"
             placeholder="寫下你扮演「${role.name}」的第 ${this.activeSlot} 則 Threads 觀點（50 字以內即可）..." required />
           <button type="submit" class="btn btn-primary">${submitLabel}</button>
@@ -480,57 +601,8 @@ class SocialSimController {
           return `<div id="${this.containerId}_charCounter" class="char-counter-bar ${meta.css}">${meta.text}</div>`;
         })()}
       </form>
-      <div>
-        ${allThreads.map((p) => {
-          const r = getSimRole(p.roleId);
-          const isMine = !p.isSeed && String(p.studentId) === myStudentId;
-          const slotNum = Math.min(maxSlots, Math.max(1, Number(p.slot) || 1));
-          const targetKey = p.slotKey || `${p.studentId}__s${slotNum}`;
-          const hist = Array.isArray(p.history) ? p.history : [];
-          const teacherHistoryHtml = (isTeacher && !p.isSeed && hist.length > 0) ? `
-            <details style="margin-top:8px;background:var(--bg-subtle);border:1px dashed var(--brass);border-radius:8px;padding:6px 10px;font-size:0.78rem;">
-              <summary style="cursor:pointer;font-weight:800;color:var(--brass);">
-                🔐 教師檢視完整歷程：${hist.length > 1 ? `含未修改原稿共 ${hist.length} 版` : "原始未修改（1 版）"}
-              </summary>
-              <div style="margin-top:6px;display:flex;flex-direction:column;gap:5px;">
-                ${hist.map((h) => `
-                  <div style="padding:5px 8px;border-radius:6px;background:var(--surface);border-left:3px solid ${h.isOriginal ? "var(--sage)" : "var(--amber)"};">
-                    <div style="font-weight:800;color:${h.isOriginal ? "var(--sage)" : "var(--amber)"};">
-                      ${h.isOriginal ? "🟢 未修改原稿（第1版）" : `🟡 修改版（第${h.version}版）`} · ${escapeSimHtml(getSimRole(h.roleId).name)} · ${escapeSimHtml(h.time || "")}
-                    </div>
-                    <div style="color:var(--ink);margin-top:2px;">${escapeSimHtml(h.text)}</div>
-                  </div>
-                `).join("")}
-              </div>
-            </details>
-          ` : "";
-
-          return `
-            <div class="threads-post ${isMine ? "my-post-highlight" : ""}">
-              <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
-              <div>
-                <div class="thread-head">
-                  <span class="thread-author">${escapeSimHtml(p.author)}</span>
-                  <span class="thread-role-tag">${r.name}</span>
-                  ${!p.isSeed ? `<span style="font-size:0.72rem;color:var(--ink-muted);font-family:var(--font-mono);">#${slotNum}</span>` : ""}
-                  ${isMine ? `<span class="badge badge-brass" style="padding:1px 7px;font-size:0.7rem;">我的第 ${slotNum} 角色</span>` : ""}
-                  ${p.edited ? `<span style="font-size:0.72rem;color:var(--brass);font-weight:700;">（已修改）</span>` : ""}
-                  <span class="thread-time">${escapeSimHtml(p.time || "")}</span>
-                </div>
-                <div class="thread-body">${escapeSimHtml(p.text)}</div>
-                ${teacherHistoryHtml}
-                ${p.isSeed ? `<div class="thread-actions"><span>📰 情境範例串文（點上方發表您的觀點）</span></div>` : `
-                  <div class="thread-actions">
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'likes')">🤍 認同 ${p.likes || 0}</button>
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'reposts')">🔁 轉發 ${p.reposts || 0}</button>
-                    <button type="button" class="thread-act-btn" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', 'anger')">🔥 炎上 ${p.anger || 0}</button>
-                    ${isMine ? `<button type="button" class="thread-act-btn" style="color:var(--brass);font-weight:800;" onclick="window.${inst}.selectSlot(${slotNum})">✏️ 修改這則</button>` : ""}
-                  </div>
-                `}
-              </div>
-            </div>
-          `;
-        }).join("")}
+      <div id="${this.containerId}_feedList">
+        ${this.buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots)}
       </div>
     `;
 
@@ -548,8 +620,8 @@ class SocialSimController {
     mount.innerHTML = `
       <div class="social-neon-banner">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-          <span class="neon-flash-pill">⚡ STEP 1 優先討論｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</span>
-          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 選擇扮演最多 4 個角色發表觀點，<span class="neon-timer-mins-text">${timerMins}</span> 分鐘後再進入「一站式白板投票 × 合議庭裁定」！</span>
+          <span class="neon-flash-pill">⚡ STEP 1 優先呈現｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</span>
+          <span style="font-size:0.86rem;color:#e2e8f0;font-weight:700;">請先在 Threads 扮演最多 4 個角色討論（50 字內），<span class="neon-timer-mins-text">${timerMins}</span> 分鐘後進入「🏛️ STEP 2 合議庭最終裁定」→「🗳️ STEP 3 白板投票」！</span>
         </div>
         ${timerBarHtml}
       </div>
@@ -559,7 +631,7 @@ class SocialSimController {
           <strong>🏫 ${escapeSimHtml(classLabel)} 專屬 Threads 討論室</strong>
           <span>本區資料依班級獨立存檔，僅同班同學可見；全網統一規範：每人每案最多可扮演 <strong>${maxSlots} 個角色留言</strong>（50 字以內即可，可修改、不可刪除）。</span>
         </div>
-        ${syncStatus}
+        <span id="${this.containerId}_syncStatus">${syncStatus}</span>
       </div>
 
       <div class="summary-header" style="border-bottom:none;padding-bottom:8px;margin-bottom:10px;">
@@ -586,9 +658,9 @@ class SocialSimController {
 
         <aside class="heat-panel">
           <div class="section-label">本班輿論即時溫度計</div>
-          <div style="font-family:var(--font-serif);font-size:1.08rem;font-weight:700;">${heatTitle}</div>
+          <div id="${this.containerId}_heatTitle" style="font-family:var(--font-serif);font-size:1.08rem;font-weight:700;">${heatTitle}</div>
           <div class="heat-meter-track">
-            <div class="heat-needle" style="left:${heat}%;"></div>
+            <div id="${this.containerId}_heatNeedle" class="heat-needle" style="left:${heat}%;"></div>
           </div>
           <div style="display:flex;justify-content:space-between;font-size:0.76rem;color:var(--ink-muted);margin-bottom:14px;">
             <span>🟢 理性對話</span>

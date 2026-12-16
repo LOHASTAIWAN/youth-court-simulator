@@ -49,6 +49,57 @@ function formatCharCounterMeta(str) {
   };
 }
 
+// 點選「無罪／有罪」或「裁定主文」時跳出大字清晰確認小視窗，按下確定按鍵才消失
+let _ycChoiceConfirmCallback = null;
+
+function closeChoiceConfirmModal() {
+  const existing = document.getElementById("ycChoiceConfirmModal");
+  if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+  _ycChoiceConfirmCallback = null;
+}
+
+function confirmChoiceModalAction() {
+  const cb = _ycChoiceConfirmCallback;
+  closeChoiceConfirmModal();
+  if (typeof cb === "function") cb();
+}
+
+function openChoiceConfirmModal({ badge = "確認您的選擇", title = "", subtitle = "", detail = "", accent = "gold", onConfirm }) {
+  if (typeof document === "undefined") {
+    if (typeof onConfirm === "function") onConfirm();
+    return;
+  }
+  closeChoiceConfirmModal();
+  _ycChoiceConfirmCallback = onConfirm;
+
+  const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const accentCls = accent === "sage" ? "accent-sage" : (accent === "crimson" ? "accent-crimson" : "accent-gold");
+  const btnStyle = accent === "sage"
+    ? "background:#16a34a;color:#fff;border-color:#15803d;"
+    : (accent === "crimson" ? "background:#dc2626;color:#fff;border-color:#b91c1c;" : "");
+
+  const wrap = document.createElement("div");
+  wrap.id = "ycChoiceConfirmModal";
+  wrap.className = "yc-choice-modal-backdrop";
+  wrap.setAttribute("role", "dialog");
+  wrap.setAttribute("aria-modal", "true");
+  wrap.innerHTML = `
+    <div class="yc-choice-modal-card ${accentCls}">
+      <div class="yc-choice-modal-badge">${esc(badge)}</div>
+      <div class="yc-choice-modal-title">${esc(title)}</div>
+      ${subtitle ? `<div class="yc-choice-modal-sub">${esc(subtitle)}</div>` : ""}
+      ${detail ? `<div class="yc-choice-modal-detail">${esc(detail)}</div>` : ""}
+      <div class="yc-choice-modal-actions">
+        <button type="button" class="btn" style="min-height:46px;padding:0 18px;font-size:0.95rem;" onclick="closeChoiceConfirmModal()">✕ 取消重選</button>
+        <button type="button" class="btn btn-primary yc-choice-confirm-btn" style="${btnStyle}" onclick="confirmChoiceModalAction()">✅ 確定選擇</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(wrap);
+  const confirmBtn = wrap.querySelector(".yc-choice-confirm-btn");
+  if (confirmBtn) setTimeout(() => confirmBtn.focus(), 30);
+}
+
 const DEFAULT_CLOUD_API_URL =
   (typeof window !== "undefined" && window.YOUTH_COURT_SYNC_CONFIG && window.YOUTH_COURT_SYNC_CONFIG.workerUrl) ||
   "https://youth-court-sync.fruit-a1-english.workers.dev";

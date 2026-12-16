@@ -373,12 +373,12 @@ function toggleFontSize() {
 
 function onStudentAuthChanged() {
   window.buSocialSim.loadedExistingForKey = "";
-  window.buSocialSim.render();
+  window.buSocialSim.render(true);
   renderBuPoll();
 }
 function onTeacherClassChanged() {
   window.buSocialSim.loadedExistingForKey = "";
-  window.buSocialSim.render();
+  window.buSocialSim.render(true);
   renderBuPoll();
 }
 
@@ -389,7 +389,7 @@ renderBuPoll();
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: BU_TOPIC_KEY, topicKey: BU_TOPIC_KEY }),
   () => {
-    window.buSocialSim.render();
+    window.buSocialSim.scheduleLiveRender();
     renderBuPoll();
   },
   20000

@@ -52,6 +52,14 @@
 </header>
 
 <main class="fullpage-container">
+  <div class="flow-sequence-bar" role="navigation" aria-label="課堂三步驟順序">
+    <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
+    <span class="flow-step-chip step-neon">⚡ STEP 1 優先呈現｜🌀 Threads 5 大角色扮演（限時 <span class="neon-timer-mins-text">10</span> 分鐘）</span>
+    <span class="flow-arrow">➜</span>
+    <a id="socialStep2Link" href="whiteboard.html" class="flow-step-chip step-court" style="text-decoration:none;">🏛️ STEP 2 先討論｜本班合議庭最終裁定（金色主便利貼）</a>
+    <span class="flow-arrow">➜</span>
+    <a id="socialStep3Link" href="whiteboard.html" class="flow-step-chip step-vote" style="text-decoration:none;">🗳️ STEP 3 再投票｜全班彩色便利貼白板投票（每人 1 票）</a>
+  </div>
   <section id="fullSocialSimMount"></section>
 </main>
 
@@ -78,6 +86,14 @@ const payload = JSON.parse(localStorage.getItem("social_full_payload_v1") || "nu
 
 window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount");
 window.fullSocialSim.isFullPage = true;
+
+function syncWbLinks() {
+  const wbUrl = `whiteboard.html?case=${encodeURIComponent(currentTopicKey)}`;
+  ["socialNextWbBtn", "socialStep2Link", "socialStep3Link"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.href = wbUrl;
+  });
+}
 
 function populateCasePicker() {
   const picker = document.getElementById("socialCasePicker");
@@ -120,18 +136,17 @@ function loadCurrentTopic() {
       seedThreads: seeds.threads
     });
   }
+  syncWbLinks();
 }
 
 function switchSocialCase(id) {
   currentTopicKey = id;
   loadCurrentTopic();
-  const nextBtn = document.getElementById("socialNextWbBtn");
-  if (nextBtn) nextBtn.href = `whiteboard.html?case=${encodeURIComponent(currentTopicKey)}`;
   if (window.__YC_WS_ONLINE__ && typeof window.__YC_SYNC_WAKE__ === "function") {
     window.__YC_SYNC_WAKE__();
   } else {
     pullClassRealtimeSync(getActiveClassCode(), currentTopicKey, currentTopicKey, { includeConfig: false }).then((r) => {
-      if (r.synced) window.fullSocialSim.render();
+      if (r.synced) window.fullSocialSim.scheduleLiveRender();
     });
   }
 }
@@ -140,12 +155,12 @@ function onStudentAuthChanged() {
   populateCasePicker();
   loadCurrentTopic();
   window.fullSocialSim.loadedExistingForKey = "";
-  window.fullSocialSim.render();
+  window.fullSocialSim.render(true);
 }
 function onTeacherClassChanged() {
   populateCasePicker();
   window.fullSocialSim.loadedExistingForKey = "";
-  window.fullSocialSim.render();
+  window.fullSocialSim.render(true);
 }
 
 function initPreferences() {
@@ -173,11 +188,12 @@ initPreferences();
 initStudentAuthGate();
 populateCasePicker();
 loadCurrentTopic();
-const nextBtnInit = document.getElementById("socialNextWbBtn");
-if (nextBtnInit) nextBtnInit.href = `whiteboard.html?case=${encodeURIComponent(currentTopicKey)}`;
+if (window.YCThreadsTimer && typeof window.YCThreadsTimer.syncDom === "function") {
+  window.YCThreadsTimer.syncDom();
+}
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: currentTopicKey, topicKey: currentTopicKey }),
-  () => window.fullSocialSim.render(),
+  () => window.fullSocialSim.scheduleLiveRender(),
   20000
 );
 </script>
