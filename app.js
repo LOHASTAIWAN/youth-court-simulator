@@ -121,9 +121,13 @@ document.addEventListener("keydown", (e) => {
 
 /* ==========================================================================
    三節課指定案件（每節最多 5 案）× 自由瀏覽開關（重整首頁才顯現）
-   預設：第一節課唯一優先案件為「楊承勳命案（0-1）」，其餘案件先隱藏（教師可設定開放）
+   - 預設：第一節課唯一優先案件為「楊承勳命案（0-1）」
+   - 登入後自動檢查資料庫：若本班已完成《楊承勳命案》Threads 模擬討論＋白板投票，
+     立刻設定並進入「第二節課唯一指定討論 3 案」：#11(6-1)、#09(5-1)、#15(7-2)
+   - 老師依然可於「教師設定」隨時修改課程內容，並隨時暫停／恢復 Threads 與合議庭白板功能
    ========================================================================== */
 const COURSE_CONFIG_KEY = "youth_court_course_config_v2";
+const LESSON2_AUTO_CASES = ["6-1", "5-1", "7-2"]; // #11(6-1) 兒少性剝削、#09(5-1) 妨害名譽、#15(7-2) 性暴力
 const VALID_CASE_IDS = new Set(CASES_DATA.map((c) => c.id));
 const DEFAULT_COURSE_CONFIG = {
   version: 2,
@@ -132,8 +136,11 @@ const DEFAULT_COURSE_CONFIG = {
     2: [],
     3: []
   },
+  manualLesson2Override: false,
   freeBrowseAllowed: false,
-  threadsTimerMinutes: 10
+  threadsTimerMinutes: 10,
+  pauseThreads: false,
+  pauseWhiteboard: false
 };
 
 function sanitizeCourseConfig(rawCfg) {
@@ -148,8 +155,11 @@ function sanitizeCourseConfig(rawCfg) {
   return {
     version: 2,
     lessons: cleanLessons,
+    manualLesson2Override: Boolean(rawCfg.manualLesson2Override),
     freeBrowseAllowed: Boolean(rawCfg.freeBrowseAllowed),
-    threadsTimerMinutes: cleanMins
+    threadsTimerMinutes: cleanMins,
+    pauseThreads: Boolean(rawCfg.pauseThreads),
+    pauseWhiteboard: Boolean(rawCfg.pauseWhiteboard)
   };
 }
 
@@ -182,29 +192,92 @@ let courseConfig = loadCourseConfig();
 // 頁面載入當下快照：老師開啟「自由瀏覽」後，學生必須點擊左上角回首頁或重整首頁才會看到自由瀏覽開關
 const pageLoadedFreeBrowseAllowed = Boolean(courseConfig.freeBrowseAllowed);
 let activeLesson = 1;
+let userManuallyPickedLesson = false;
 let studentFreeBrowseOn = false;
 let teacherEditingLesson = 1;
 let teacherDraftConfig = null;
+let classLesson1Status = { classCode: "", checked: false, completed: false, threadsCount: 0, votesCount: 0 };
 
 function isFreeBrowseActive() {
   if (typeof isTeacherUser === "function" && isTeacherUser()) return studentFreeBrowseOn;
   return pageLoadedFreeBrowseAllowed && studentFreeBrowseOn;
 }
 
+function getEffectiveLessonCaseIds(lessonNum) {
+  const configured = (courseConfig.lessons && Array.isArray(courseConfig.lessons[lessonNum]))
+    ? courseConfig.lessons[lessonNum]
+    : [];
+  if (lessonNum === 2) {
+    if (courseConfig.manualLesson2Override) return configured;
+    if (classLesson1Status && classLesson1Status.completed) {
+      return configured.length ? configured : LESSON2_AUTO_CASES;
+    }
+  }
+  return configured;
+}
+
 function getAllowedCasesPool() {
   if (isFreeBrowseActive()) return CASES_DATA;
-  const ids = (courseConfig.lessons && courseConfig.lessons[activeLesson]) || [];
-  const pool = CASES_DATA.filter((c) => ids.includes(c.id));
+  const ids = getEffectiveLessonCaseIds(activeLesson);
+  // 依指定順序回傳（確保第二節課依序呈現 #11(6-1)、#09(5-1)、#15(7-2)）
+  const pool = ids.map((id) => CASES_DATA.find((c) => c.id === id)).filter(Boolean);
   return pool.length ? pool : [CASES_DATA[0]];
 }
 
+async function applyAutoLessonProgression(forceCheck = false, silentToast = false) {
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  if (!user) return;
+  const classCode = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
+  if (!classCode) return;
+
+  const prevCompleted = classLesson1Status.classCode === classCode && classLesson1Status.completed;
+  const status = typeof checkClassLesson1Completed === "function"
+    ? await checkClassLesson1Completed(classCode, forceCheck)
+    : { classCode, checked: true, completed: false, threadsCount: 0, votesCount: 0 };
+
+  classLesson1Status = status;
+
+  if (status.completed) {
+    const l2Ids = getEffectiveLessonCaseIds(2);
+    if (l2Ids.length && (!userManuallyPickedLesson || activeLesson === 1)) {
+      activeLesson = 2;
+      studentFreeBrowseOn = false;
+      const pool = getAllowedCasesPool();
+      if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
+        currentCat = pool[0].catId;
+        selectedCaseId = pool[0].id;
+        loadSavedVerdictIntoDraft(true);
+      }
+      if (!silentToast && !prevCompleted) {
+        const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
+        showToast(`✅ ${classLabel}已完成第一節課《楊承勳命案》（Threads ${status.threadsCount}則・白板 ${status.votesCount}票），已自動進入第二節課指定 3 案！`);
+      }
+      if (typeof window.__YC_SYNC_WAKE__ === "function") window.__YC_SYNC_WAKE__();
+    }
+  } else if (!userManuallyPickedLesson) {
+    const l2Manual = courseConfig.manualLesson2Override && (courseConfig.lessons[2] || []).length > 0;
+    if (!l2Manual && activeLesson === 2) {
+      activeLesson = 1;
+      const pool = getAllowedCasesPool();
+      if (pool.length) {
+        currentCat = pool[0].catId;
+        selectedCaseId = pool[0].id;
+        loadSavedVerdictIntoDraft(true);
+      }
+    }
+  }
+  renderAllHome();
+}
+
 function selectActiveLesson(lessonNum) {
-  const ids = (courseConfig.lessons && courseConfig.lessons[lessonNum]) || [];
-  if (!ids.length && !(typeof isTeacherUser === "function" && isTeacherUser())) {
+  const ids = getEffectiveLessonCaseIds(lessonNum);
+  const teacher = typeof isTeacherUser === "function" && isTeacherUser();
+  if (!ids.length && !teacher) {
     showToast("此節課目前由教師設定暫時隱藏，尚未開放案件！");
     return;
   }
   activeLesson = lessonNum;
+  userManuallyPickedLesson = true;
   studentFreeBrowseOn = false;
   currentAgeFilter = "all";
   searchQuery = "";
@@ -215,9 +288,10 @@ function selectActiveLesson(lessonNum) {
   if (pool.length) {
     currentCat = pool[0].catId;
     selectedCaseId = pool[0].id;
-    loadSavedVerdictIntoDraft();
+    loadSavedVerdictIntoDraft(true);
   }
   renderAllHome();
+  if (typeof window.__YC_SYNC_WAKE__ === "function") window.__YC_SYNC_WAKE__();
 }
 
 function toggleStudentFreeBrowse(checked) {
@@ -240,22 +314,47 @@ function renderCourseLessonBar() {
   const teacher = typeof isTeacherUser === "function" && isTeacherUser();
   const canSeeFreeSwitch = teacher || pageLoadedFreeBrowseAllowed;
   const lessonNames = { 1: "第一節課", 2: "第二節課", 3: "第三節課" };
+  const classCode = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
+  const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
+  const l1Done = Boolean(classLesson1Status && classLesson1Status.completed);
 
-  // 學生只看到已有開放案件的節次（預設僅第一節課：楊承勳命案）；其餘節次隱藏直到教師設定開放
+  // 若本班已完成第一節課《楊承勳命案》，學生預設以第二節課（#11・#09・#15）為唯一指定討論
   const visibleLessons = [1, 2, 3].filter((n) => {
-    const cnt = ((courseConfig.lessons && courseConfig.lessons[n]) || []).length;
+    const cnt = getEffectiveLessonCaseIds(n).length;
+    if (l1Done && !teacher && !isFreeBrowseActive() && !courseConfig.manualLesson2Override) {
+      return n === 2 || (n === 3 && cnt > 0);
+    }
     return n === 1 || cnt > 0;
   });
 
+  const teacherQuickPauseHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml() : "";
+  const autoLesson2BannerHtml = l1Done ? `
+    <div class="lesson2-auto-banner" style="width:100%;margin-bottom:8px;">
+      <div>
+        <strong>✅ 資料庫自動檢測：${escapeHtml(classLabel)} 已完成第一節課《楊承勳命案》（Threads ${classLesson1Status.threadsCount} 則・白板 ${classLesson1Status.votesCount} 票）</strong>
+        <div style="font-size:0.82rem;color:var(--ink-secondary);margin-top:2px;">
+          已自動設定「第二節課唯一指定討論 3 案」：<strong>編號 #11（6-1）兒少性剝削</strong>、<strong>編號 #09（5-1）妨害名譽</strong>、<strong>編號 #15（7-2）性暴力</strong>！
+        </div>
+      </div>
+      ${teacher ? `<button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第一節課《楊承勳命案》</button>` : ""}
+    </div>
+  ` : "";
+
   bar.innerHTML = `
+    ${teacherQuickPauseHtml ? `<div style="width:100%;">${teacherQuickPauseHtml}</div>` : ""}
+    ${autoLesson2BannerHtml}
     <div class="course-tabs">
       <span style="font-weight:800;font-size:0.88rem;color:var(--navy);">📚 指定課程：</span>
       ${visibleLessons.map((n) => {
-        const cnt = ((courseConfig.lessons && courseConfig.lessons[n]) || []).length;
+        const ids = getEffectiveLessonCaseIds(n);
+        const cnt = ids.length;
         const active = !isFreeBrowseActive() && activeLesson === n;
-        const label = n === 1 && cnt === 1 && courseConfig.lessons[1][0] === "0-1"
-          ? `第一節課：🚨 楊承勳命案（唯一優先）`
-          : `${lessonNames[n]}（${cnt} 案）`;
+        let label = `${lessonNames[n]}（${cnt} 案）`;
+        if (n === 1 && cnt === 1 && ids[0] === "0-1") {
+          label = l1Done ? `第一節課：🚨 楊承勳命案（✅ 已完成）` : `第一節課：🚨 楊承勳命案（唯一優先）`;
+        } else if (n === 2 && l1Done && !courseConfig.manualLesson2Override) {
+          label = `第二節課：📌 唯一指定討論 3 案（#11・#09・#15）`;
+        }
         return `<button type="button" class="course-tab-btn ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${label}</button>`;
       }).join("")}
       <a href="yang-case.html" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 進入《楊承勳命案》專題網頁 →</a>
@@ -267,9 +366,9 @@ function renderCourseLessonBar() {
           <span>🌐 自由瀏覽全部 ${CASES_DATA.length} 案${studentFreeBrowseOn ? "（開啟中）" : ""}</span>
         </label>
       ` : `
-        <span style="font-size:0.8rem;color:var(--ink-muted);">目前僅開放本節指定案件（其餘 20 大台日真實改編案件暫時隱藏，老師開放後點左上角回首頁即顯示）</span>
+        <span style="font-size:0.8rem;color:var(--ink-muted);">目前僅開放本節指定案件（其餘未指定案件暫時隱藏，老師開放後點左上角回首頁即顯示）</span>
       `}
-      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定（開放其他20案／3節課）</button>` : ""}
+      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定（課程／暫停控制／3節課）</button>` : ""}
     </div>
   `;
 }
@@ -287,7 +386,7 @@ function renderCategories() {
 
   // 若目前僅開放唯一優先特案（楊承勳命案），隱藏其餘 20 大案並呈現專題導引橫幅
   if (!freeMode && pool.length === 1 && pool[0].id === "0-1") {
-    if (titleEl) titleEl.textContent = "🚨 第一節課最優先唯一討論案件：楊承勳命案（其他 20 大台日改編案暫時隱藏，教師可於設定開放）";
+    if (titleEl) titleEl.textContent = "🚨 第一節課最優先唯一討論案件：楊承勳命案（完成 Threads 與白板投票後，登入將自動進入第二節課指定 3 案）";
     if (controlsWrap) controlsWrap.style.display = "none";
     grid.style.display = "block";
     grid.innerHTML = `
@@ -296,13 +395,13 @@ function renderCategories() {
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
             <span class="badge age-adult">第一節課唯一優先特案</span>
             <span class="badge badge-brass">刑事二審定讞 12年／11年 · 民事二審判賠 1,782 萬</span>
-            <span class="badge age-minor">① Threads 限時10分(最多4角色) → ② 合議庭 → ③ 白板(限1票)</span>
+            <span class="badge age-minor">① Threads 限時10分(最多4角色) ➜ ② 合議庭裁定 × 白板投票(限1票)</span>
           </div>
           <h3 style="font-family:var(--font-serif);font-size:1.22rem;margin-bottom:4px;color:var(--ink);">
             新北校園割頸案（楊承勳命案）：少年事件處理法、假釋門檻與公平正義之辯
           </h3>
           <p style="font-size:0.88rem;color:var(--ink-secondary);line-height:1.65;">
-            完整整理案件始末、社會輿論與網友激辯、受害家屬不滿、《少事法》爭議、量刑過輕 vs 教化機會、民事賠償 1,782 萬合理性、一二審判決主文與假釋 1/3 規定，並依序進行「Threads 限時 10 分鐘討論 → 先討論合議庭 → 再白板投票」！
+            完整整理案件始末、社會輿論與網友激辯、受害家屬不滿、《少事法》爭議、量刑過輕 vs 教化機會、民事賠償 1,782 萬合理性、一二審判決主文與假釋 1/3 規定，並依序進行「STEP 1 Threads 限時 10 分鐘討論 ➜ STEP 2 合議庭裁定 × 白板投票」！
           </p>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -320,19 +419,21 @@ function renderCategories() {
   if (titleEl) {
     titleEl.textContent = freeMode
       ? "開放自由瀏覽：楊承勳命案 ＋ 台灣前十大未成年犯罪類型 × 20大台日真實改編案（含5件性剝削／性暴力）"
-      : `第${["","一","二","三"][activeLesson]}節課開放案件分類（共 ${pool.length} 案，其餘未指定案件已隱藏）`;
+      : (activeLesson === 2 && classLesson1Status.completed && !courseConfig.manualLesson2Override
+          ? "📌 第二節課唯一指定討論 3 案：#11(6-1) 兒少性剝削・#09(5-1) 妨害名譽・#15(7-2) 性暴力"
+          : `第${["","一","二","三"][activeLesson]}節課開放案件分類（共 ${pool.length} 案，其餘未指定案件已隱藏）`);
   }
 
-  // 只渲染「已開放」的分類，隱藏未開放的案件類別
+  // 只渲染「已開放」的分類，並依照 pool 順序排列
   const visibleCats = freeMode
     ? CATEGORIES
-    : CATEGORIES.filter((c) => pool.some((item) => item.catId === c.id));
+    : pool.map((item) => CATEGORIES.find((c) => c.id === item.catId)).filter((c, i, arr) => c && arr.indexOf(c) === i);
 
   grid.innerHTML = visibleCats.map((c) => {
     const matchInPool = pool.find((item) => item.catId === c.id);
     const active = activeCase && activeCase.catId === c.id;
     const barWidth = Math.min(100, Math.round((c.weight / 24) * 100));
-    const rightText = c.isSpecial ? "最優先特案" : (freeMode ? `#${String(c.id).padStart(2, "0")} · ${c.pct}` : `本節 #${matchInPool.seq}`);
+    const rightText = c.isSpecial ? "最優先特案" : (freeMode ? `#${String(c.id).padStart(2, "0")} · ${c.pct}` : `本節 #${matchInPool.seq}（${matchInPool.id}）`);
     const prefix = c.isSpecial ? "🚨 " : `${c.id}. `;
     return `
       <button class="cat-pill ${active ? "active" : ""}" onclick="selectCategory(${c.id})">
@@ -722,8 +823,18 @@ function homeSeverityLabel(sev) {
   return `${n}/10 極重（感化教育／移送刑法重判）`;
 }
 
+function guardWhiteboardPaused() {
+  const isT = typeof isTeacherUser === "function" && isTeacherUser();
+  if (!isT && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
+    showToast("⏸️ 老師目前已暫停「合議庭裁定 × 白板投票」功能，請專心聽講或等候老師重新開放！");
+    return true;
+  }
+  return false;
+}
+
 function setHomeVoteGuilt(val) {
   if (!requireVerifiedUser("參與白板投票")) return;
+  if (guardWhiteboardPaused()) return;
   const label = val ? "🔴 認定有罪 ／ 依法追究" : "🟢 傾向無罪 ／ 從輕原諒";
   const detail = val
     ? "認為已侵害他人權益或安全，應承擔明確法律責任"
@@ -743,6 +854,7 @@ function setHomeVoteGuilt(val) {
 
 function selectHomeVoteVerdict(idx) {
   if (!requireVerifiedUser("選擇合議庭裁定主文")) return;
+  if (guardWhiteboardPaused()) return;
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   const opt = opts[idx];
   if (!opt) return;
@@ -771,6 +883,7 @@ function setHomeVoteSeverity(val) {
 
 function toggleHomeVoteCond(idx) {
   if (!requireVerifiedUser("勾選附帶修復與矯正條件")) return;
+  if (guardWhiteboardPaused()) return;
   const list = getUnifiedRepairConditions(selectedCaseId);
   const cond = list[idx];
   if (!cond) return;
@@ -792,6 +905,7 @@ function onHomeVoteReasonInput(val) {
 async function submitHomeUnifiedVote() {
   const user = requireVerifiedUser("送出裁定與白板便利貼");
   if (!user) return;
+  if (guardWhiteboardPaused()) return;
   if (homeVoteGuilty === null) {
     showToast("請先完成第 ① 步：點選「🟢 傾向無罪／從輕」或「🔴 認定有罪／追究」！");
     return;
@@ -851,6 +965,7 @@ async function submitHomeUnifiedVote() {
 
 function toggleHomeVerdictEditor() {
   if (!requireVerifiedUser("參與本班合議庭討論與宣示裁定")) return;
+  if (guardWhiteboardPaused()) return;
   homeVerdictEditorOpen = !homeVerdictEditorOpen;
   if (homeVerdictEditorOpen) loadSavedVerdictIntoDraft(false);
   renderLaunchHub();
@@ -858,6 +973,7 @@ function toggleHomeVerdictEditor() {
 
 function chooseVerdict(idx) {
   if (!requireVerifiedUser("選擇合議庭最終裁定主文")) return;
+  if (guardWhiteboardPaused()) return;
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   const opt = opts[idx];
   if (!opt) return;
@@ -906,6 +1022,7 @@ function copyVerdict() {
 async function applyHomeMajorityConsensus() {
   const user = requireVerifiedUser("依白板多數決更新合議庭裁定");
   if (!user) return;
+  if (guardWhiteboardPaused()) return;
   const c = CASES_DATA.find((item) => item.id === selectedCaseId) || CASES_DATA[0];
   const classCode = getActiveClassCode();
   const votes = getClassVotes(classCode, c.id);
@@ -946,6 +1063,7 @@ async function applyHomeMajorityConsensus() {
 async function saveSingleCourtVerdict() {
   const user = requireVerifiedUser("宣示本班合議庭最終裁定");
   if (!user) return;
+  if (guardWhiteboardPaused()) return;
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   if (chosenVerdictIdx < 0 || !opts[chosenVerdictIdx]) {
     showToast("請先點選一項「最終裁定主文」再釘上金色主便利貼！");
@@ -989,7 +1107,9 @@ function openFullWhiteboard() {
   window.open(`whiteboard.html?case=${encodeURIComponent(selectedCaseId)}`, "_blank", "noopener");
 }
 
-function renderLaunchHub() {
+let _homeLastPauseSig = "";
+
+function renderLaunchHub(forceRender = false) {
   const c = CASES_DATA.find((item) => item.id === selectedCaseId) || CASES_DATA[0];
   const classCode = getActiveClassCode();
   const classLabel = getActiveClassLabel(classCode);
@@ -1002,11 +1122,15 @@ function renderLaunchHub() {
   const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const myExistingVote = user ? getStudentVote(classCode, c.id, user.studentId) : null;
   const myPalette = getStickyPalette(user ? getStickyColorIndex(user.studentId) : 0);
+  const threadsPaused = typeof isThreadsPaused === "function" && isThreadsPaused();
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const wbLockedForStudent = Boolean(wbPaused && !isTeacher);
+  const pauseSig = `${threadsPaused}|${wbPaused}`;
 
   const topWbBtn = document.getElementById("jumpWhiteboardBtn");
-  if (topWbBtn) topWbBtn.textContent = `🏛️ 合議庭 × 白板 (${votes.length})`;
+  if (topWbBtn) topWbBtn.textContent = wbPaused ? `⏸️ 合議庭 × 白板 (${votes.length})` : `🏛️ 合議庭 × 白板 (${votes.length})`;
   const topSocialBtn = document.getElementById("topSocialBtn");
-  if (topSocialBtn) topSocialBtn.textContent = `⚡ Threads 討論 (${tPosts.length})`;
+  if (topSocialBtn) topSocialBtn.textContent = threadsPaused ? `⏸️ Threads 討論 (${tPosts.length})` : `⚡ Threads 討論 (${tPosts.length})`;
 
   const gCount = votes.filter((v) => v.guilty).length;
   const ngCount = votes.length - gCount;
@@ -1019,14 +1143,36 @@ function renderLaunchHub() {
   const hub = document.getElementById("launchHubSection");
   if (!hub) return;
 
-  // 若正在輸入理由或注音組字中，避免背景推播重繪打斷游標
+  // 若正在輸入理由或注音組字中，避免背景推播重繪打斷游標（但教師切換暫停開關時必須立即鎖定／解鎖！）
   const activeEl = document.activeElement;
-  if (homeReasonComposing || (activeEl && (activeEl.id === "reasonInput" || activeEl.id === "homeVoteReasonInput"))) return;
+  const pauseChanged = _homeLastPauseSig !== "" && _homeLastPauseSig !== pauseSig;
+  if (!forceRender && !pauseChanged && (homeReasonComposing || (activeEl && (activeEl.id === "reasonInput" || activeEl.id === "homeVoteReasonInput")))) return;
+  _homeLastPauseSig = pauseSig;
 
   const timerMins = window.YCThreadsTimer ? window.YCThreadsTimer.getMinutes() : 10;
   const timerBarHtml = window.YCThreadsTimer && typeof window.YCThreadsTimer.renderTimerBarHtml === "function"
     ? window.YCThreadsTimer.renderTimerBarHtml()
     : "";
+
+  const threadsPauseAlertHtml = threadsPaused ? `
+    <div class="feature-paused-banner" style="margin-top:10px;margin-bottom:10px;" role="alert">
+      <div>
+        <strong>⏸️ 老師目前已暫停「Threads 模擬討論」功能</strong>
+        <span>目前僅可開啟閱讀既有留言，暫停新增、修改與按讚回應，請專心聽講或等候老師恢復！</span>
+      </div>
+      ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherFeaturePause('threads')">▶️ 立即恢復 Threads 討論</button>` : ""}
+    </div>
+  ` : "";
+
+  const wbPauseAlertHtml = wbPaused ? `
+    <div class="feature-paused-banner" role="alert">
+      <div>
+        <strong>⏸️ 老師目前已暫停「合議庭裁定 × 白板投票」功能</strong>
+        <span>目前僅可瀏覽全班已張貼的便利貼與共識結果，暫停投票、修改與宣示裁定，請專心聽講或等候老師重新開放！</span>
+      </div>
+      ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherFeaturePause('whiteboard')">▶️ 立即恢復合議庭 × 白板投票</button>` : ""}
+    </div>
+  ` : "";
 
   const stickyNotesHtml = votes.length
     ? votes.slice(0, 18).map((v) => {
@@ -1049,16 +1195,16 @@ function renderLaunchHub() {
     <!-- 課堂步驟順序導覽條（兩步驟霓虹閃爍標示：Threads 優先 ➜ 合議庭 × 白板合併） -->
     <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨步驟順序">
       <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
-      <a href="#homeStep1Card" class="flow-step-chip step-neon" style="text-decoration:none;">⚡ STEP 1 優先呈現｜🌀 Threads 5 大角色即時輿論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘）</a>
+      <a href="#homeStep1Card" class="flow-step-chip step-neon" style="text-decoration:none;">${threadsPaused ? "⏸️ STEP 1 Threads（暫停中）" : `⚡ STEP 1 優先呈現｜🌀 Threads 5 大角色即時輿論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘）`}</a>
       <span class="flow-arrow">➜</span>
-      <a href="#homeStep2Card" class="flow-step-chip step-court" style="text-decoration:none;">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（每人 1 票・即時彙整金色主便利貼）</a>
+      <a href="#homeStep2Card" class="flow-step-chip step-court" style="text-decoration:none;">${wbPaused ? "⏸️ STEP 2 合議庭 × 白板（暫停中）" : "🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（每人 1 票・即時彙整金色主便利貼）"}</a>
     </div>
 
     <!-- ⚡ STEP 1 優先呈現（青紫粉霓虹閃爍）：🌀 Threads 5 大角色扮演即時輿論現場 -->
     <div class="neon-threads-priority-card" id="homeStep1Card">
       <div class="neon-priority-top">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <span class="neon-flash-pill">⚡ STEP 1 優先呈現｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</span>
+          <span class="neon-flash-pill">${threadsPaused ? "⏸️ STEP 1 暫停中" : `⚡ STEP 1 優先呈現｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘`}</span>
           <span class="badge" style="background:rgba(56,189,248,0.2);color:#e0f2fe;border:1px solid rgba(56,189,248,0.45);">🏫 ${escapeHtml(classLabel)} 專屬 Threads</span>
           <span class="badge" style="background:rgba(244,63,94,0.22);color:#ffe4e6;border:1px solid rgba(244,63,94,0.45);">目前已有 ${tPosts.length} 則學生串文</span>
         </div>
@@ -1066,6 +1212,7 @@ function renderLaunchHub() {
       </div>
 
       <h3>🌀 Threads 5 大角色扮演即時輿論現場（請優先進行）</h3>
+      ${threadsPauseAlertHtml}
       <p>
         針對「<strong>編號 #${c.seq}《${escapeHtml(c.title)}》</strong>」，請全班在<strong>限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘</strong>內自由切換扮演加害者、被害人家屬、辯護律師、路人甲或正義魔人發表觀點（每則 50 字以內・認同／轉發／炎上每則留言三選一限 1 次）。
         全網即時同步，每人每案最多可選擇扮演 <strong>4 個角色留言</strong>（皆可隨時修改、不可刪除），僅看得到 <strong>${escapeHtml(classLabel)}</strong> 同班同學留言！
@@ -1073,8 +1220,9 @@ function renderLaunchHub() {
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
         <button type="button" class="btn neon-cta-btn" onclick="openFullSocial()">
-          🚀 優先開啟全版 Threads 討論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘・最多 4 角色・免重登）
+          ${threadsPaused ? "👀 檢視全版 Threads 留言紀錄（目前老師暫停發言）" : `🚀 優先開啟全版 Threads 討論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘・最多 4 角色・免重登）`}
         </button>
+        ${isTeacher ? `<button type="button" class="btn btn-sm ${threadsPaused ? "btn-sage" : "btn-danger"}" onclick="toggleTeacherFeaturePause('threads')">${threadsPaused ? "▶️ 恢復 Threads 模擬討論" : "⏸️ 暫停 Threads 模擬討論"}</button>` : ""}
         ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
       </div>
     </div>
@@ -1084,27 +1232,30 @@ function renderLaunchHub() {
       <div class="unified-verdict-head">
         <div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;">
-            <span class="neon-step2-pill">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合・每人 1 票）</span>
+            <span class="neon-step2-pill">${wbPaused ? "⏸️ STEP 2 暫停中" : "🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合・每人 1 票）"}</span>
             <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}</span>
             <span class="badge age-minor">彩色便利貼 ${votes.length} 張 · 平均刑期 ${avgSev}/10</span>
           </div>
           <h3>🏛️🗳️ 合議庭最終裁定 × 全班白板投票整合牆（一次完成）</h3>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${isTeacher ? `<button type="button" class="btn btn-sm ${wbPaused ? "btn-sage" : "btn-danger"}" onclick="toggleTeacherFeaturePause('whiteboard')">${wbPaused ? "▶️ 恢復合議庭 × 白板" : "⏸️ 暫停合議庭 × 白板"}</button>` : ""}
           ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
           <button type="button" class="btn btn-sage" onclick="openFullWhiteboard()">↗ 開啟全版四象限大白板（含 PDF／Word 匯出）</button>
         </div>
       </div>
 
+      ${wbPauseAlertHtml}
+
       <!-- 合併整合投票裁定單（每人 1 票・立場 ＋ 合議庭主文 ＋ 50字理由） -->
-      <div class="unified-ballot-card" style="margin-bottom:16px;">
+      <div class="unified-ballot-card ${wbLockedForStudent ? "is-paused-locked" : ""}" style="margin-bottom:16px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
           <strong style="font-family:var(--font-serif);font-size:1.08rem;">
             <span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${myPalette.bg};border:2px solid ${myPalette.border};vertical-align:-2px;margin-right:6px;"></span>
             🏛️🗳️ 我的合議庭裁定 × 白板投票單（每人限 1 票，可隨時修改）
           </strong>
           <span style="font-size:0.8rem;color:var(--ink-secondary);font-weight:700;">
-            ${myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序完成 ①～③ 步按下送出，立刻貼上便利貼並同步計入下方金色主便利貼！"}
+            ${wbLockedForStudent ? "⏸️ 老師目前暫停投票與修改中" : (myExistingVote ? "✅ 您已完成本案投票（可修改更新）" : "📌 依序完成 ①～③ 步按下送出，立刻貼上便利貼並同步計入下方金色主便利貼！")}
           </span>
         </div>
 
@@ -1112,11 +1263,11 @@ function renderLaunchHub() {
           <span><span class="ballot-step-num">1</span>選擇基本立場（點選後將放大確認小視窗）</span>
         </div>
         <div class="guilt-toggle-inline">
-          <button type="button" class="guilt-btn-inline ${homeVoteGuilty === false ? "active-not-guilty" : ""}" onclick="setHomeVoteGuilt(false)">
+          <button type="button" class="guilt-btn-inline ${homeVoteGuilty === false ? "active-not-guilty" : ""}" ${wbLockedForStudent ? "disabled" : ""} onclick="setHomeVoteGuilt(false)">
             <strong style="color:var(--sage);">🟢 傾向無罪 ／ 從輕原諒</strong>
             <span>認為情有可原，優先以輔導、社福或修復取代重罰</span>
           </button>
-          <button type="button" class="guilt-btn-inline ${homeVoteGuilty === true ? "active-guilty" : ""}" onclick="setHomeVoteGuilt(true)">
+          <button type="button" class="guilt-btn-inline ${homeVoteGuilty === true ? "active-guilty" : ""}" ${wbLockedForStudent ? "disabled" : ""} onclick="setHomeVoteGuilt(true)">
             <strong style="color:var(--crimson);">🔴 認定有罪 ／ 依法追究</strong>
             <span>認為已侵害他人權益或安全，應承擔明確法律責任</span>
           </button>
@@ -1128,7 +1279,7 @@ function renderLaunchHub() {
         </div>
         <div class="verdict-options" style="margin-bottom:10px;">
           ${opts.map((v, idx) => `
-            <button type="button" class="verdict-btn ${homeVoteVerdictIdx === idx ? "chosen" : ""}" onclick="selectHomeVoteVerdict(${idx})">
+            <button type="button" class="verdict-btn ${homeVoteVerdictIdx === idx ? "chosen" : ""}" ${wbLockedForStudent ? "disabled" : ""} onclick="selectHomeVoteVerdict(${idx})">
               <div class="verdict-title" style="font-size:0.88rem;">${v.code}. ${escapeHtml(v.title)}</div>
               <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
             </button>
@@ -1140,7 +1291,7 @@ function renderLaunchHub() {
             <strong style="font-size:0.82rem;">↕ 刑期／處分輕重微調（1–10 級）：</strong>
             <span class="badge badge-brass" id="homeSevLabel">${homeSeverityLabel(homeVoteSeverity)}</span>
           </div>
-          <input type="range" min="1" max="10" value="${homeVoteSeverity}" class="severity-inline-slider" oninput="setHomeVoteSeverity(this.value)" aria-label="刑期輕重程度" />
+          <input type="range" min="1" max="10" value="${homeVoteSeverity}" class="severity-inline-slider" ${wbLockedForStudent ? "disabled" : ""} oninput="setHomeVoteSeverity(this.value)" aria-label="刑期輕重程度" />
         </div>
 
         <div class="ballot-step-head">
@@ -1154,13 +1305,14 @@ function renderLaunchHub() {
         </div>
         <div class="ballot-submit-row">
           <input type="text" id="homeVoteReasonInput" class="ballot-reason-field" maxlength="50"
-            placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文一起貼上白板）..."
+            ${wbLockedForStudent ? "disabled" : ""}
+            placeholder="${wbLockedForStudent ? "⏸️ 老師目前已暫停合議庭裁定與白板投票..." : "請寫下你的裁定理由（50 字以內即可，將連同你選的主文一起貼上白板）..."}"
             value="${escapeHtml(homeVoteReason)}"
             oncompositionstart="homeReasonComposing=true"
             oncompositionend="homeReasonComposing=false;onHomeVoteReasonInput(this.value)"
             oninput="onHomeVoteReasonInput(this.value)" />
-          <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitHomeUnifiedVote()">
-            ${myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的合議庭裁定與白板便利貼"}
+          <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" ${wbLockedForStudent ? "disabled" : ""} onclick="submitHomeUnifiedVote()">
+            ${wbLockedForStudent ? "⏸️ 老師暫停中" : (myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的合議庭裁定與白板便利貼")}
           </button>
         </div>
       </div>
@@ -1171,10 +1323,10 @@ function renderLaunchHub() {
           <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 本班合議庭最終裁定（金色主便利貼・依白板即時彙整）</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${(savedVerdict || consensus) ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyVerdict()">📋 複製裁定摘要</button>` : ""}
-            <button type="button" class="btn btn-sm btn-sage" onclick="applyHomeMajorityConsensus()" title="依白板投票最高票主文一鍵更新本班合議庭裁定">
+            <button type="button" class="btn btn-sm btn-sage" ${wbLockedForStudent ? "disabled" : ""} onclick="applyHomeMajorityConsensus()" title="依白板投票最高票主文一鍵更新本班合議庭裁定">
               ✨ 依白板多數決更新
             </button>
-            <button type="button" class="btn btn-sm btn-primary" onclick="toggleHomeVerdictEditor()">
+            <button type="button" class="btn btn-sm btn-primary" ${wbLockedForStudent ? "disabled" : ""} onclick="toggleHomeVerdictEditor()">
               ${homeVerdictEditorOpen ? "收合編輯" : (savedVerdict ? "✏️ 修改合議庭裁定" : "🏛️ 手動宣示／補充裁定")}
             </button>
           </div>
@@ -1276,6 +1428,17 @@ function openCourseSettingsModal() {
   if (!teacherDraftConfig.threadsTimerMinutes) {
     teacherDraftConfig.threadsTimerMinutes = window.YCThreadsTimer ? window.YCThreadsTimer.getMinutes() : 10;
   }
+  const livePause = typeof getFeaturePauseState === "function"
+    ? getFeaturePauseState()
+    : { pauseThreads: Boolean(courseConfig.pauseThreads), pauseWhiteboard: Boolean(courseConfig.pauseWhiteboard) };
+  teacherDraftConfig.pauseThreads = Boolean(livePause.pauseThreads);
+  teacherDraftConfig.pauseWhiteboard = Boolean(livePause.pauseWhiteboard);
+
+  // 若本班已自動進入第二節課且老師尚未覆寫，編輯畫面先帶入指定 3 案方便檢視與微調
+  if (classLesson1Status && classLesson1Status.completed && !teacherDraftConfig.manualLesson2Override && !(teacherDraftConfig.lessons[2] || []).length) {
+    teacherDraftConfig.lessons[2] = [...LESSON2_AUTO_CASES];
+  }
+
   teacherEditingLesson = activeLesson || 1;
 
   const apiInput = document.getElementById("cloudApiInput");
@@ -1294,6 +1457,40 @@ function openCourseSettingsModal() {
     };
   }
   if (label) label.textContent = teacherDraftConfig.freeBrowseAllowed ? "目前：已開放（學生點左上角回首頁或重整可見）" : "目前：關閉";
+
+  const pThreads = document.getElementById("teacherPauseThreadsToggle");
+  const pThreadsLbl = document.getElementById("teacherPauseThreadsLabel");
+  if (pThreads) {
+    pThreads.checked = Boolean(teacherDraftConfig.pauseThreads);
+    pThreads.onchange = () => {
+      teacherDraftConfig.pauseThreads = pThreads.checked;
+      if (pThreadsLbl) pThreadsLbl.textContent = pThreads.checked ? "⏸️ Threads 模擬討論：已暫停" : "▶️ Threads 模擬討論：開放中";
+    };
+  }
+  if (pThreadsLbl) pThreadsLbl.textContent = teacherDraftConfig.pauseThreads ? "⏸️ Threads 模擬討論：已暫停" : "▶️ Threads 模擬討論：開放中";
+
+  const pWb = document.getElementById("teacherPauseWhiteboardToggle");
+  const pWbLbl = document.getElementById("teacherPauseWhiteboardLabel");
+  if (pWb) {
+    pWb.checked = Boolean(teacherDraftConfig.pauseWhiteboard);
+    pWb.onchange = () => {
+      teacherDraftConfig.pauseWhiteboard = pWb.checked;
+      if (pWbLbl) pWbLbl.textContent = pWb.checked ? "⏸️ 合議庭 × 白板投票：已暫停" : "▶️ 合議庭 × 白板投票：開放中";
+    };
+  }
+  if (pWbLbl) pWbLbl.textContent = teacherDraftConfig.pauseWhiteboard ? "⏸️ 合議庭 × 白板投票：已暫停" : "▶️ 合議庭 × 白板投票：開放中";
+
+  const hintEl = document.getElementById("teacherLesson1AutoHint");
+  if (hintEl) {
+    const cc = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
+    const ccLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(cc) : `${cc}班`;
+    if (classLesson1Status && classLesson1Status.completed) {
+      hintEl.innerHTML = `✅ <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》已完成</strong>（資料庫檢測：Threads ${classLesson1Status.threadsCount} 則・白板 ${classLesson1Status.votesCount} 票）→ 學生登入後已自動進入第二節課指定 3 案（<strong>#11・#09・#15</strong>）；您仍可在下方任意調整各節案件。`;
+    } else {
+      hintEl.innerHTML = `📌 <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》尚未完成</strong>（資料庫檢測：Threads ${classLesson1Status.threadsCount || 0} 則・白板 ${classLesson1Status.votesCount || 0} 票）→ 學生登入後預設先討論第一節課《楊承勳命案》；完成兩項後將自動解鎖第二節課 3 案，或您也可按右側按鈕直接指定第二節課。`;
+    }
+  }
+
   renderTeacherCoursePicker();
   document.getElementById("courseSettingsModal").classList.add("open");
 }
@@ -1301,6 +1498,15 @@ function openCourseSettingsModal() {
 function closeCourseSettingsModal() {
   const modal = document.getElementById("courseSettingsModal");
   if (modal) modal.classList.remove("open");
+}
+
+function applyTeacherLesson2Preset() {
+  if (!teacherDraftConfig) return;
+  teacherDraftConfig.lessons[2] = [...LESSON2_AUTO_CASES];
+  teacherDraftConfig.manualLesson2Override = true;
+  teacherEditingLesson = 2;
+  renderTeacherCoursePicker();
+  showToast("已帶入第二節課指定 3 案：#11（6-1）兒少性剝削、#09（5-1）妨害名譽、#15（7-2）性暴力，按「儲存課程設定」生效！");
 }
 
 async function testCloudApiConnection() {
@@ -1323,7 +1529,7 @@ function saveCloudApiFromModal() {
   const url = (document.getElementById("cloudApiInput").value || "").trim().replace(/\/+$/, "");
   setCloudApiUrl(url);
   showToast(url ? "已儲存雲端資料庫網址！點「複製全班平板同步連結」即可同步給學生" : "已切換為本機同步模式");
-  renderLaunchHub();
+  renderLaunchHub(true);
 }
 
 function switchTeacherEditLesson(num) {
@@ -1345,6 +1551,9 @@ function toggleTeacherCaseSelection(caseId) {
     arr.push(caseId);
   }
   teacherDraftConfig.lessons[teacherEditingLesson] = arr;
+  if (teacherEditingLesson === 2) {
+    teacherDraftConfig.manualLesson2Override = true;
+  }
   renderTeacherCoursePicker();
 }
 
@@ -1386,8 +1595,16 @@ function resetCourseConfigDefault() {
   if (label) label.textContent = "目前：關閉";
   const timerInput = document.getElementById("teacherTimerMinsInput");
   if (timerInput) timerInput.value = "10";
+  const pThreads = document.getElementById("teacherPauseThreadsToggle");
+  const pThreadsLbl = document.getElementById("teacherPauseThreadsLabel");
+  if (pThreads) pThreads.checked = false;
+  if (pThreadsLbl) pThreadsLbl.textContent = "▶️ Threads 模擬討論：開放中";
+  const pWb = document.getElementById("teacherPauseWhiteboardToggle");
+  const pWbLbl = document.getElementById("teacherPauseWhiteboardLabel");
+  if (pWb) pWb.checked = false;
+  if (pWbLbl) pWbLbl.textContent = "▶️ 合議庭 × 白板投票：開放中";
   renderTeacherCoursePicker();
-  showToast("已還原預設（第一節課僅開放楊承勳命案・討論限時 10 分鐘），請按「儲存課程設定」生效");
+  showToast("已還原預設（第一節課僅開放楊承勳命案、完成自動解鎖第二節課 3 案・討論與白板全開放），請按「儲存課程設定」生效");
 }
 
 async function saveCourseSettings() {
@@ -1400,15 +1617,25 @@ async function saveCourseSettings() {
   await saveCourseConfigCloud(courseConfig);
   closeCourseSettingsModal();
 
+  // 若老師剛手動指定了第二節課案件且目前在第二節課或第一節課未選中，確保池子更新
+  if (courseConfig.manualLesson2Override && (courseConfig.lessons[2] || []).length && activeLesson === 1 && classLesson1Status.completed) {
+    activeLesson = 2;
+  }
+
   const pool = getAllowedCasesPool();
   if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
+    currentCat = pool[0].catId;
     selectedCaseId = pool[0].id;
-    loadSavedVerdictIntoDraft();
+    loadSavedVerdictIntoDraft(true);
   }
-  renderAllHome();
+  renderAllHome(true);
+  const pauseNotes = [];
+  if (courseConfig.pauseThreads) pauseNotes.push("Threads已暫停");
+  if (courseConfig.pauseWhiteboard) pauseNotes.push("白板投票已暫停");
+  const pauseStr = pauseNotes.length ? `｜${pauseNotes.join("、")}` : "";
   showToast(courseConfig.freeBrowseAllowed
-    ? `已儲存（Threads 限時 ${courseConfig.threadsTimerMinutes} 分鐘，並開放自由瀏覽）！`
-    : `已儲存課程設定（Threads 討論限時：${courseConfig.threadsTimerMinutes} 分鐘）！`);
+    ? `已儲存（Threads 限時 ${courseConfig.threadsTimerMinutes} 分鐘・開放自由瀏覽${pauseStr}）！`
+    : `已儲存課程設定（Threads 限時 ${courseConfig.threadsTimerMinutes} 分鐘${pauseStr}）！`);
 }
 
 function copyTabletSyncLink() {
@@ -1433,24 +1660,33 @@ function syncTeacherAdminButtons() {
   if (btn) btn.style.display = teacher ? "" : "none";
 }
 
-function renderAllHome() {
+function renderAllHome(forceHub = false) {
   syncTeacherAdminButtons();
   renderCourseLessonBar();
   renderCategories();
   renderCaseList();
   renderBench();
-  renderLaunchHub();
+  renderLaunchHub(forceHub);
   renderClassSummary();
 }
 
+window.onTeacherPauseStateChanged = () => {
+  courseConfig = loadCourseConfig();
+  renderAllHome(true);
+};
+
 function onStudentAuthChanged() {
-  loadSavedVerdictIntoDraft();
-  renderAllHome();
+  userManuallyPickedLesson = false;
+  loadSavedVerdictIntoDraft(true);
+  renderAllHome(true);
+  applyAutoLessonProgression(true, false);
 }
 
 function onTeacherClassChanged() {
-  loadSavedVerdictIntoDraft();
-  renderAllHome();
+  userManuallyPickedLesson = false;
+  loadSavedVerdictIntoDraft(true);
+  renderAllHome(true);
+  applyAutoLessonProgression(true, false);
 }
 
 // Init
@@ -1458,15 +1694,30 @@ initPreferences();
 initStudentAuthGate();
 const initialPool = getAllowedCasesPool();
 if (initialPool.length && !initialPool.some((c) => c.id === selectedCaseId)) {
+  currentCat = initialPool[0].catId;
   selectedCaseId = initialPool[0].id;
 }
 loadSavedVerdictIntoDraft();
 renderAllHome();
+if (typeof getEffectiveUser === "function" && getEffectiveUser()) {
+  applyAutoLessonProgression(true, true);
+}
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: selectedCaseId, topicKey: selectedCaseId }),
-  () => {
-    renderLaunchHub();
-    renderClassSummary();
+  (info) => {
+    if (info && info.controlChanged) {
+      courseConfig = loadCourseConfig();
+      const pool = getAllowedCasesPool();
+      if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
+        currentCat = pool[0].catId;
+        selectedCaseId = pool[0].id;
+        loadSavedVerdictIntoDraft(true);
+      }
+      renderAllHome(true);
+    } else {
+      renderLaunchHub();
+      renderClassSummary();
+    }
   },
   20000
 );

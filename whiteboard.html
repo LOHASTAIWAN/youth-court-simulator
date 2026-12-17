@@ -198,6 +198,9 @@
 <main class="fullpage-container">
   <div class="print-only-header" id="printHeader"></div>
 
+  <!-- 教師即時暫停／恢復快捷控制列 -->
+  <div id="wbTeacherPauseMount"></div>
+
   <!-- 班級隔離提示橫幅 -->
   <div class="class-room-banner" id="wbClassBanner"></div>
 
@@ -355,9 +358,20 @@ function loadMyExistingVote() {
 }
 
 let wbReasonComposing = false;
+let _wbLastPauseSig = "";
+
+function guardWbPaused() {
+  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
+    showToast("⏸️ 老師目前已暫停「合議庭 × 白板投票」，請先專心聽講並等待老師恢復開放！");
+    return true;
+  }
+  return false;
+}
 
 function setMyGuilt(val) {
   if (!requireVerifiedUser("參與白板投票")) return;
+  if (guardWbPaused()) return;
   const label = val ? "🔴 認定有罪 ／ 依法追究（右半邊）" : "🟢 傾向無罪 ／ 從輕原諒（左半邊）";
   const detail = val
     ? "認為已侵害被害人權益或公共安全，必須承擔明確法律責任"
@@ -369,6 +383,7 @@ function setMyGuilt(val) {
     detail,
     accent: val ? "crimson" : "sage",
     onConfirm: () => {
+      if (guardWbPaused()) return;
       myGuilty = val;
       renderBallotBox();
     }
@@ -377,6 +392,7 @@ function setMyGuilt(val) {
 
 function selectMyVerdict(idx) {
   if (!requireVerifiedUser("選擇合議庭裁定主文")) return;
+  if (guardWbPaused()) return;
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   const opt = opts[idx];
   if (!opt) return;
@@ -387,6 +403,7 @@ function selectMyVerdict(idx) {
     detail: opt.text || opt.title,
     accent: "gold",
     onConfirm: () => {
+      if (guardWbPaused()) return;
       myVerdictIdx = idx;
       if (Number.isFinite(opt.defaultSeverity)) mySeverity = opt.defaultSeverity;
       if (myGuilty === null && typeof opt.defaultGuilty === "boolean") {
@@ -399,6 +416,7 @@ function selectMyVerdict(idx) {
 
 function toggleMyCond(idx) {
   if (!requireVerifiedUser("勾選附帶修復與矯正條件")) return;
+  if (guardWbPaused()) return;
   const list = getUnifiedRepairConditions(selectedCaseId);
   const cond = list[idx];
   if (!cond) return;
@@ -408,6 +426,7 @@ function toggleMyCond(idx) {
 }
 
 function setMySeverity(val) {
+  if (guardWbPaused()) return;
   mySeverity = Number(val) || 5;
   const lbl = document.getElementById("sevPreviewLabel");
   if (lbl) lbl.textContent = severityToLabel(mySeverity);
@@ -426,6 +445,7 @@ function onMyReasonInput(val) {
 async function submitMyStickyVote() {
   const user = requireVerifiedUser("張貼白板便利貼");
   if (!user) return;
+  if (guardWbPaused()) return;
   if (myGuilty === null) {
     showToast("請先完成第 ① 步：點選「🟢 傾向無罪／從輕」或「🔴 認定有罪／追究」！");
     return;
@@ -493,6 +513,9 @@ function getQuadrantBuckets(votes) {
 
 function renderBallotBox() {
   const user = getEffectiveUser();
+  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const wbLocked = wbPaused && !isTeacher;
   const classCode = getActiveClassCode();
   const existing = user ? getStudentVote(classCode, selectedCaseId, user.studentId) : null;
   const palette = getStickyPalette(user ? getStickyColorIndex(user.studentId) : 0);
@@ -502,7 +525,19 @@ function renderBallotBox() {
     ? (user.isTeacher ? `指導老師（檢視 ${classCode} 班）` : `${user.classLabel} ${user.seat}號 ${user.name}`)
     : "尚未驗證";
 
+  const pausedBannerHtml = wbPaused ? `
+    <div class="feature-paused-banner" style="margin-bottom:12px;">
+      <span>⏸️</span>
+      <div>
+        <strong>教師已暫停「合議庭裁定 × 白板投票」功能</strong>
+        <div style="font-size:0.8rem;font-weight:600;margin-top:2px;">${isTeacher ? "（教師模式仍可操作；請於上方控制列點擊「▶️ 恢復白板投票」讓全班繼續投票）" : "目前僅供瀏覽全班便利貼結果，請專心聽講並等待老師恢復開放！"}</div>
+      </div>
+    </div>
+  ` : "";
+
   document.getElementById("voteBallotBox").innerHTML = `
+    ${pausedBannerHtml}
+    <div class="${wbLocked ? "is-paused-locked" : ""}">
     <div class="ballot-row" style="justify-content:space-between;margin-bottom:4px;">
       <strong style="font-family:var(--font-serif);font-size:1.12rem;">
         <span style="display:inline-block;width:15px;height:15px;border-radius:4px;background:${palette.bg};border:2px solid ${palette.border};vertical-align:-2px;margin-right:6px;"></span>
@@ -518,11 +553,11 @@ function renderBallotBox() {
       <span><span class="ballot-step-num">1</span>選擇基本立場（點選後將放大確認小視窗，決定便利貼在左半邊或右半邊）</span>
     </div>
     <div class="guilt-toggle">
-      <button type="button" class="guilt-btn ${myGuilty === false ? "active-not-guilty" : ""}" onclick="setMyGuilt(false)">
+      <button type="button" class="guilt-btn ${myGuilty === false ? "active-not-guilty" : ""}" ${wbLocked ? "disabled" : ""} onclick="setMyGuilt(false)">
         <strong style="color:var(--sage);">🟢 傾向無罪 ／ 從輕原諒（左半邊）</strong>
         <span>認為情有可原、缺乏惡意，應優先用輔導或社福取代重罰</span>
       </button>
-      <button type="button" class="guilt-btn ${myGuilty === true ? "active-guilty" : ""}" onclick="setMyGuilt(true)">
+      <button type="button" class="guilt-btn ${myGuilty === true ? "active-guilty" : ""}" ${wbLocked ? "disabled" : ""} onclick="setMyGuilt(true)">
         <strong style="color:var(--crimson);">🔴 認定有罪 ／ 依法追究（右半邊）</strong>
         <span>認為已侵害被害人權益或公共安全，必須承擔明確法律責任</span>
       </button>
@@ -535,7 +570,7 @@ function renderBallotBox() {
     </div>
     <div class="verdict-options" style="margin-bottom:10px;">
       ${opts.map((v, i) => `
-        <button type="button" class="verdict-btn ${myVerdictIdx === i ? "chosen" : ""}" onclick="selectMyVerdict(${i})">
+        <button type="button" class="verdict-btn ${myVerdictIdx === i ? "chosen" : ""}" ${wbLocked ? "disabled" : ""} onclick="selectMyVerdict(${i})">
           <div class="verdict-title" style="font-size:0.88rem;">${v.code}. ${escapeHtml(v.title)}</div>
           <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
         </button>
@@ -547,7 +582,7 @@ function renderBallotBox() {
         <strong style="font-size:0.84rem;">↕ 刑期／處分輕重微調（可依需要微調 1–10 級，決定白板上下位置）：</strong>
         <span class="badge badge-brass" id="sevPreviewLabel">${severityToLabel(mySeverity)}</span>
       </div>
-      <input type="range" min="1" max="10" value="${mySeverity}" class="severity-slider" oninput="setMySeverity(this.value)" aria-label="刑期輕重程度" />
+      <input type="range" min="1" max="10" value="${mySeverity}" ${wbLocked ? "disabled" : ""} class="severity-slider" oninput="setMySeverity(this.value)" aria-label="刑期輕重程度" />
       <div style="display:flex;justify-content:space-between;font-size:0.74rem;color:var(--ink-muted);font-weight:700;">
         <span>1 級｜極輕・不付審理／社福轉介（下半部）</span>
         <span>5–6 級分界</span>
@@ -566,15 +601,16 @@ function renderBallotBox() {
       })()}
     </div>
     <div class="ballot-reason-row">
-      <input type="text" id="myReasonInput" class="ballot-reason-input" maxlength="50"
-        placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文印在彩色便利貼上）..."
+      <input type="text" id="myReasonInput" class="ballot-reason-input" maxlength="50" ${wbLocked ? "disabled" : ""}
+        placeholder="${wbLocked ? "⏸️ 老師已暫停合議庭白板投票，請稍候..." : "請寫下你的裁定理由（50 字以內即可，將連同你選的主文印在彩色便利貼上）..."}"
         value="${escapeHtml(myReason)}"
         oncompositionstart="wbReasonComposing=true"
         oncompositionend="wbReasonComposing=false;onMyReasonInput(this.value)"
         oninput="onMyReasonInput(this.value)" />
-      <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.95rem;" onclick="submitMyStickyVote()">
-        ${existing ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的合議庭裁定與白板便利貼"}
+      <button type="button" class="btn btn-primary" ${wbLocked ? "disabled" : ""} style="min-height:46px;padding:0 22px;font-size:0.95rem;" onclick="submitMyStickyVote()">
+        ${wbLocked ? "⏸️ 已暫停投票" : (existing ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的合議庭裁定與白板便利貼")}
       </button>
+    </div>
     </div>
   `;
 }
@@ -600,6 +636,7 @@ function loadWbVerdictDraft() {
 
 function toggleVerdictEditor() {
   if (!requireVerifiedUser("參與本班合議庭討論與宣示裁定")) return;
+  if (guardWbPaused()) return;
   verdictEditorOpen = !verdictEditorOpen;
   if (verdictEditorOpen) loadWbVerdictDraft();
   renderCourtFinalVerdict();
@@ -607,6 +644,7 @@ function toggleVerdictEditor() {
 
 function selectWbVerdictIdx(idx) {
   if (!requireVerifiedUser("選擇合議庭最終裁定主文")) return;
+  if (guardWbPaused()) return;
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   const opt = opts[idx];
   if (!opt) return;
@@ -617,6 +655,7 @@ function selectWbVerdictIdx(idx) {
     detail: opt.text || opt.title,
     accent: "gold",
     onConfirm: () => {
+      if (guardWbPaused()) return;
       wbVerdictIdx = idx;
       renderCourtFinalVerdict();
     }
@@ -624,6 +663,7 @@ function selectWbVerdictIdx(idx) {
 }
 
 function toggleWbVerdictCond(idx) {
+  if (guardWbPaused()) return;
   const condList = getUnifiedRepairConditions(selectedCaseId);
   const cond = condList[idx];
   if (!cond) return;
@@ -635,6 +675,7 @@ function toggleWbVerdictCond(idx) {
 async function applyMajorityConsensusToVerdict() {
   const user = requireVerifiedUser("依白板多數決更新合議庭裁定");
   if (!user) return;
+  if (guardWbPaused()) return;
   const classCode = getActiveClassCode();
   const votes = getClassVotes(classCode, selectedCaseId);
   const consensus = computeClassConsensusFromVotes(votes, selectedCaseId);
@@ -674,6 +715,7 @@ async function applyMajorityConsensusToVerdict() {
 async function saveWbCourtVerdict() {
   const user = requireVerifiedUser("宣示本班合議庭最終裁定");
   if (!user) return;
+  if (guardWbPaused()) return;
   const opts = getUnifiedVerdictOptions(selectedCaseId);
   if (wbVerdictIdx < 0 || !opts[wbVerdictIdx]) {
     showToast("請先點選一項「最終裁定主文」再釘上金色主便利貼！");
@@ -706,6 +748,8 @@ async function saveWbCourtVerdict() {
 function renderCourtFinalVerdict() {
   const mount = document.getElementById("courtFinalVerdictCard");
   if (!mount) return;
+  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const wbLocked = (typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) && !isTeacher;
   const classCode = getActiveClassCode();
   const classLabel = getActiveClassLabel(classCode);
   const votes = getClassVotes(classCode, selectedCaseId);
@@ -725,10 +769,10 @@ function renderCourtFinalVerdict() {
           <span style="font-size:0.78rem;font-weight:800;color:#78350f;">${summaryPill}</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-sage" onclick="applyMajorityConsensusToVerdict()" title="依白板投票最高票主文一鍵更新本班合議庭裁定">
+          <button type="button" class="btn btn-sm btn-sage" ${wbLocked ? "disabled" : ""} onclick="applyMajorityConsensusToVerdict()" title="依白板投票最高票主文一鍵更新本班合議庭裁定">
             ✨ 依白板多數決更新
           </button>
-          <button type="button" class="btn btn-sm btn-primary" onclick="toggleVerdictEditor()">
+          <button type="button" class="btn btn-sm btn-primary" ${wbLocked ? "disabled" : ""} onclick="toggleVerdictEditor()">
             ${verdictEditorOpen ? "收合編輯" : (saved ? "✏️ 修改合議庭裁定" : "🏛️ 手動宣示／補充裁定")}
           </button>
         </div>
@@ -764,7 +808,7 @@ function renderCourtFinalVerdict() {
         <div class="verdict-master-main" style="opacity:0.88;">同學在上方送出投票後，此金色主便利貼將自動統計出「本班最高票裁定主文」；亦可點右上角手動宣示或「✨ 依白板多數決更新」！</div>
       `)}
 
-      ${verdictEditorOpen ? `
+      ${verdictEditorOpen && !wbLocked ? `
         <div class="verdict-quick-editor">
           <div style="font-weight:800;font-size:0.9rem;color:var(--ink);margin-bottom:8px;">🏛️ 選擇本班合議庭最終裁定主文（點選後將跳出放大確認小視窗）：</div>
           <div class="verdict-options" style="margin-bottom:10px;">
@@ -789,7 +833,7 @@ function renderCourtFinalVerdict() {
   `;
 }
 
-function renderAll() {
+function renderAll(forceRender = false) {
   const c = CASES_DATA.find((x) => x.id === selectedCaseId) || CASES_DATA[0];
   const classCode = getActiveClassCode();
   const classLabel = getActiveClassLabel(classCode);
@@ -797,6 +841,11 @@ function renderAll() {
   const user = getEffectiveUser();
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
   const myId = user ? String(user.studentId) : "";
+
+  const pauseMount = document.getElementById("wbTeacherPauseMount");
+  if (pauseMount) {
+    pauseMount.innerHTML = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml() : "";
+  }
 
   const syncBadge = getCloudApiUrl()
     ? `<span class="sync-badge sync-online">● 雲端資料庫即時同步中</span>`
@@ -816,11 +865,17 @@ function renderAll() {
   document.getElementById("wbTitle").textContent = `🏛️🗳️ 編號 #${c.seq}（案號 ${c.id}）《${c.title}》（${c.age}歲）`;
   document.getElementById("wbSub").textContent = `${c.lawTag}｜本班目前共 ${votes.length} 張彩色便利貼`;
 
+  const pauseSig = typeof getFeaturePauseState === "function"
+    ? `${isWhiteboardPaused() ? 1 : 0}|${isTeacher ? 1 : 0}`
+    : "";
+  const pauseChanged = pauseSig !== _wbLastPauseSig;
+  _wbLastPauseSig = pauseSig;
+
   const activeEl = document.activeElement;
-  if (!wbReasonComposing && (!activeEl || activeEl.id !== "wbVerdictReasonInput")) {
+  if (forceRender || pauseChanged || (!wbReasonComposing && (!activeEl || activeEl.id !== "wbVerdictReasonInput"))) {
     renderCourtFinalVerdict();
   }
-  if (!wbReasonComposing && (!activeEl || activeEl.id !== "myReasonInput")) {
+  if (forceRender || pauseChanged || (!wbReasonComposing && (!activeEl || activeEl.id !== "myReasonInput"))) {
     renderBallotBox();
   }
 
@@ -1057,8 +1112,25 @@ function copyWhiteboardDocsText() {
   navigator.clipboard.writeText(txt).then(() => showToast("已複製全班四象限意見與合議庭裁定，可直接貼上 Google Docs！"));
 }
 
-function onStudentAuthChanged() { populateCasePicker(); loadedKeySig = ""; loadMyExistingVote(); renderAll(); }
-function onTeacherClassChanged() { populateCasePicker(); loadedKeySig = ""; loadMyExistingVote(); renderAll(); }
+async function syncWbLesson1Progress(forceCheck = true) {
+  if (typeof checkClassLesson1Completed !== "function") return;
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  if (!user) return;
+  const cc = getActiveClassCode();
+  if (!cc) return;
+  await checkClassLesson1Completed(cc, forceCheck);
+  populateCasePicker();
+  loadMyExistingVote();
+  renderAll(true);
+}
+
+window.onTeacherPauseStateChanged = () => {
+  populateCasePicker();
+  renderAll(true);
+};
+
+function onStudentAuthChanged() { populateCasePicker(); loadedKeySig = ""; loadMyExistingVote(); renderAll(true); syncWbLesson1Progress(true); }
+function onTeacherClassChanged() { populateCasePicker(); loadedKeySig = ""; loadMyExistingVote(); renderAll(true); syncWbLesson1Progress(true); }
 
 function initPreferences() {
   const t = localStorage.getItem("youth_court_theme") || "light";
@@ -1092,9 +1164,19 @@ try {
   }
 } catch (_) {}
 renderAll();
+if (typeof getEffectiveUser === "function" && getEffectiveUser()) {
+  syncWbLesson1Progress(true);
+}
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: selectedCaseId, topicKey: selectedCaseId }),
-  () => renderAll(),
+  (info) => {
+    if (info && info.controlChanged) {
+      populateCasePicker();
+      renderAll(true);
+    } else {
+      renderAll();
+    }
+  },
   20000
 );
 </script>

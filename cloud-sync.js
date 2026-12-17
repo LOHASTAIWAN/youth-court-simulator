@@ -836,6 +836,278 @@ async function reactClassPost(classCode, topicKey, targetSlotKey, field) {
   return { ok: true, field, cloudRes };
 }
 
+/* ==========================================================================
+   第二節課自動切換指定三案（#11 案號 6-1、#09 案號 5-1、#15 案號 7-2）
+   與 教師隨時暫停／恢復「Threads 模擬討論」及「合議庭 × 白板投票」全域即時管控
+   ========================================================================== */
+const YC_LESSON2_AUTO_CASES = ["6-1", "5-1", "7-2"];
+const YC_FEATURE_PAUSE_KEY = "yc_feature_pause_state_v1";
+const YC_CTRL_BOARD_ID = "ctrl__global_pause";
+const _lesson1InFlight = new Map();
+
+function lesson1ProgressKey(classCode) {
+  return `yc_l1_progress_v1_${String(classCode || "default")}`;
+}
+
+function getLesson1ProgressCache(classCode) {
+  const cc = String(classCode || "");
+  if (!cc) return { classCode: "", checked: false, completed: false, threadsCount: 0, votesCount: 0, checkedAt: 0 };
+  const localPosts = getClassPosts(cc, "0-1", "threads").length;
+  const localVotes = getClassVotes(cc, "0-1").length;
+  let cached = null;
+  try {
+    const raw = localStorage.getItem(lesson1ProgressKey(cc));
+    if (raw) cached = JSON.parse(raw);
+  } catch (_) {}
+  const threadsCount = Math.max(localPosts, Number(cached && cached.threadsCount) || 0);
+  const votesCount = Math.max(localVotes, Number(cached && cached.votesCount) || 0);
+  const completed = threadsCount > 0 && votesCount > 0;
+  return {
+    classCode: cc,
+    checked: Boolean((cached && cached.checked) || completed),
+    completed,
+    threadsCount,
+    votesCount,
+    checkedAt: Number(cached && cached.checkedAt) || 0
+  };
+}
+
+function saveLesson1ProgressCache(classCode, status) {
+  try {
+    localStorage.setItem(lesson1ProgressKey(classCode), JSON.stringify({
+      classCode: String(classCode || ""),
+      checked: true,
+      completed: Boolean(status.completed),
+      threadsCount: Number(status.threadsCount) || 0,
+      votesCount: Number(status.votesCount) || 0,
+      checkedAt: Date.now()
+    }));
+  } catch (_) {}
+}
+
+// 登入後檢查該班級在資料庫是否已完成「第一節課唯一討論案件：楊承勳命案（0-1）」之 Threads 模擬討論與白板投票
+async function checkClassLesson1Completed(classCode, force = false) {
+  const cc = String(classCode || "").trim();
+  if (!cc) return { classCode: "", checked: true, completed: false, threadsCount: 0, votesCount: 0 };
+
+  const cached = getLesson1ProgressCache(cc);
+  // 若本地已確認兩者皆有紀錄，或 60 秒內剛查過資料庫且非強制重查，直接回傳（節省 Cloudflare 額度）
+  if (!force && (cached.completed || (cached.checked && cached.checkedAt && Date.now() - cached.checkedAt < 60000))) {
+    return cached;
+  }
+
+  const api = getCloudApiUrl();
+  if (!api) {
+    saveLesson1ProgressCache(cc, cached);
+    return { ...cached, checked: true };
+  }
+
+  if (_lesson1InFlight.has(cc)) return _lesson1InFlight.get(cc);
+
+  const task = (async () => {
+    try {
+      const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
+      const tTopicId = makeTopicId(cc, "0-1", "threads");
+      const boardId = makeBoardId(cc, "0-1");
+      const [tRes, wbRes] = await Promise.all([
+        fetch(`${roomBase}/threads/${encodeURIComponent(tTopicId)}`, { cache: "no-store" }),
+        fetch(`${roomBase}/whiteboard/${encodeURIComponent(boardId)}`, { cache: "no-store" })
+      ]);
+      if (tRes && tRes.ok) {
+        mergeRemoteThreads(cc, "0-1", "threads", await tRes.json());
+      }
+      if (wbRes && wbRes.ok) {
+        mergeRemoteWhiteboard(cc, "0-1", await wbRes.json());
+      }
+      const threadsCount = getClassPosts(cc, "0-1", "threads").length;
+      const votesCount = getClassVotes(cc, "0-1").length;
+      const status = {
+        classCode: cc,
+        checked: true,
+        completed: threadsCount > 0 && votesCount > 0,
+        threadsCount,
+        votesCount,
+        checkedAt: Date.now()
+      };
+      saveLesson1ProgressCache(cc, status);
+      return status;
+    } catch (_) {
+      const fallback = getLesson1ProgressCache(cc);
+      return { ...fallback, checked: true };
+    } finally {
+      _lesson1InFlight.delete(cc);
+    }
+  })();
+
+  _lesson1InFlight.set(cc, task);
+  return task;
+}
+
+function getFeaturePauseState() {
+  let state = { pauseThreads: false, pauseWhiteboard: false, updatedAt: 0, updatedBy: "" };
+  try {
+    const rawCfg = localStorage.getItem(YC_COURSE_CONFIG_KEY);
+    if (rawCfg) {
+      const cfg = JSON.parse(rawCfg);
+      if (cfg && typeof cfg === "object") {
+        state.pauseThreads = Boolean(cfg.pauseThreads);
+        state.pauseWhiteboard = Boolean(cfg.pauseWhiteboard);
+        state.updatedAt = Number(cfg.updatedAt) || 0;
+      }
+    }
+  } catch (_) {}
+  try {
+    const raw = localStorage.getItem(YC_FEATURE_PAUSE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && (Number(parsed.updatedAt) || 0) >= state.updatedAt) {
+        state = {
+          pauseThreads: Boolean(parsed.pauseThreads),
+          pauseWhiteboard: Boolean(parsed.pauseWhiteboard),
+          updatedAt: Number(parsed.updatedAt) || 0,
+          updatedBy: String(parsed.updatedBy || "")
+        };
+      }
+    }
+  } catch (_) {}
+  return state;
+}
+
+function isThreadsPaused() {
+  return Boolean(getFeaturePauseState().pauseThreads);
+}
+
+function isWhiteboardPaused() {
+  return Boolean(getFeaturePauseState().pauseWhiteboard);
+}
+
+function applyRemoteControlState(payload) {
+  if (!payload || typeof payload !== "object") return false;
+  let changed = false;
+  const cur = getFeaturePauseState();
+  const ts = Number(payload.updatedAt) || Date.now();
+  if (typeof payload.pauseThreads === "boolean" || typeof payload.pauseWhiteboard === "boolean") {
+    const nextThreads = typeof payload.pauseThreads === "boolean" ? payload.pauseThreads : cur.pauseThreads;
+    const nextWb = typeof payload.pauseWhiteboard === "boolean" ? payload.pauseWhiteboard : cur.pauseWhiteboard;
+    if (ts >= (cur.updatedAt || 0) && (nextThreads !== cur.pauseThreads || nextWb !== cur.pauseWhiteboard || ts > (cur.updatedAt || 0))) {
+      const nextState = {
+        pauseThreads: nextThreads,
+        pauseWhiteboard: nextWb,
+        updatedAt: ts,
+        updatedBy: String(payload.updatedBy || "指導老師")
+      };
+      try { localStorage.setItem(YC_FEATURE_PAUSE_KEY, JSON.stringify(nextState)); } catch (_) {}
+      changed = nextThreads !== cur.pauseThreads || nextWb !== cur.pauseWhiteboard;
+    }
+  }
+  if (payload.courseConfig && payload.courseConfig.version >= 2 && payload.courseConfig.lessons) {
+    try {
+      const prevRaw = localStorage.getItem(YC_COURSE_CONFIG_KEY) || "";
+      const nextRaw = JSON.stringify(payload.courseConfig);
+      if (prevRaw !== nextRaw) {
+        localStorage.setItem(YC_COURSE_CONFIG_KEY, nextRaw);
+        if (payload.courseConfig.threadsTimerMinutes && typeof window !== "undefined" && window.YCThreadsTimer && typeof window.YCThreadsTimer.syncFromCourseConfig === "function") {
+          window.YCThreadsTimer.syncFromCourseConfig(payload.courseConfig.threadsTimerMinutes);
+        }
+        changed = true;
+      }
+    } catch (_) {}
+  }
+  return changed;
+}
+
+async function setFeaturePauseState(partial, sourceLabel = "指導老師") {
+  const cur = getFeaturePauseState();
+  const now = Date.now();
+  const nextState = {
+    pauseThreads: typeof partial.pauseThreads === "boolean" ? partial.pauseThreads : cur.pauseThreads,
+    pauseWhiteboard: typeof partial.pauseWhiteboard === "boolean" ? partial.pauseWhiteboard : cur.pauseWhiteboard,
+    updatedAt: now,
+    updatedBy: sourceLabel
+  };
+  try { localStorage.setItem(YC_FEATURE_PAUSE_KEY, JSON.stringify(nextState)); } catch (_) {}
+
+  // 同步更新本地 courseConfig 快取並寫入雲端
+  let mergedCfg = null;
+  try {
+    const rawCfg = localStorage.getItem(YC_COURSE_CONFIG_KEY);
+    if (rawCfg) {
+      const parsed = JSON.parse(rawCfg);
+      if (parsed && parsed.version >= 2) {
+        mergedCfg = { ...parsed, pauseThreads: nextState.pauseThreads, pauseWhiteboard: nextState.pauseWhiteboard, updatedAt: now };
+        localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(mergedCfg));
+      }
+    }
+  } catch (_) {}
+
+  broadcastSyncEvent({ type: "pause_updated", ...nextState });
+
+  // 同時寫入 WebSocket 即時控制頻道（<100ms 推播至全班平板）與 /course-config 持久化
+  const ctrlPayload = {
+    voterKey: "teacher_ctrl",
+    name: "教師管控",
+    pauseThreads: nextState.pauseThreads,
+    pauseWhiteboard: nextState.pauseWhiteboard,
+    courseConfig: mergedCfg || undefined,
+    updatedAt: now,
+    updatedBy: sourceLabel
+  };
+  const reqs = [sendToWorker(`/whiteboard/${encodeURIComponent(YC_CTRL_BOARD_ID)}/vote`, "POST", ctrlPayload)];
+  if (mergedCfg) {
+    reqs.push(sendToWorker(`/course-config`, "PUT", mergedCfg));
+  }
+  await Promise.all(reqs);
+
+  if (typeof window !== "undefined" && typeof window.onTeacherPauseStateChanged === "function") {
+    window.onTeacherPauseStateChanged(nextState);
+  }
+  return nextState;
+}
+
+async function toggleTeacherFeaturePause(feature) {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    if (typeof showToast === "function") showToast("僅教師模式可操作暫停／恢復功能！");
+    return;
+  }
+  const cur = getFeaturePauseState();
+  const patch = feature === "threads"
+    ? { pauseThreads: !cur.pauseThreads }
+    : { pauseWhiteboard: !cur.pauseWhiteboard };
+  const next = await setFeaturePauseState(patch, "指導老師");
+  if (typeof showToast === "function") {
+    if (feature === "threads") {
+      showToast(next.pauseThreads
+        ? "⏸️ 已立即暫停全班「Threads 模擬討論」（學生平板即時鎖定）！"
+        : "▶️ 已恢復開放全班「Threads 模擬討論」！");
+    } else {
+      showToast(next.pauseWhiteboard
+        ? "⏸️ 已立即暫停全班「合議庭裁定 × 白板投票」（學生平板即時鎖定）！"
+        : "▶️ 已恢復開放全班「合議庭裁定 × 白板投票」！");
+    }
+  }
+}
+
+function renderTeacherQuickPauseBarHtml() {
+  if (typeof isTeacherUser !== "function" || !isTeacherUser()) return "";
+  const st = getFeaturePauseState();
+  return `
+    <div class="teacher-pause-bar" role="region" aria-label="教師即時暫停控制列">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-weight:900;font-size:0.86rem;color:var(--crimson);">🔐 教師即時管控（毫秒級同步至全班平板）：</span>
+        <span style="font-size:0.78rem;color:var(--ink-secondary);">暫停時學生僅可閱讀現有內容，無法新增／修改／回應或投票</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm ${st.pauseThreads ? "btn-danger" : "btn-sage"}" onclick="toggleTeacherFeaturePause('threads')">
+          ${st.pauseThreads ? "▶️ 恢復 Threads 模擬討論（目前暫停中）" : "⏸️ 暫停 Threads 模擬討論"}
+        </button>
+        <button type="button" class="btn btn-sm ${st.pauseWhiteboard ? "btn-danger" : "btn-sage"}" onclick="toggleTeacherFeaturePause('whiteboard')">
+          ${st.pauseWhiteboard ? "▶️ 恢復合議庭 × 白板投票（目前暫停中）" : "⏸️ 暫停合議庭 × 白板投票"}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 // 供各分頁（whiteboard.html / social-full.html）查詢目前身分可見之案件清單
 function getVisibleCasesForPicker() {
   if (typeof CASES_DATA === "undefined") return [];
@@ -849,6 +1121,18 @@ function getVisibleCasesForPicker() {
     }
   } catch (_) {}
   if (cfg.freeBrowseAllowed) return CASES_DATA;
+
+  // 若本班已完成第一節課《楊承勳命案》Threads＋白板投票，第二節課自動唯一指定 #11(6-1)、#09(5-1)、#15(7-2)
+  const activeClass = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
+  const l1Done = activeClass ? getLesson1ProgressCache(activeClass).completed : false;
+  if (l1Done) {
+    const l2Ids = (cfg.manualLesson2Override && Array.isArray(cfg.lessons[2]) && cfg.lessons[2].length)
+      ? cfg.lessons[2]
+      : YC_LESSON2_AUTO_CASES;
+    const ordered = l2Ids.map((id) => CASES_DATA.find((c) => c.id === id)).filter(Boolean);
+    if (ordered.length) return ordered;
+  }
+
   const allowedIds = new Set([
     ...(Array.isArray(cfg.lessons[1]) ? cfg.lessons[1] : ["0-1"]),
     ...(Array.isArray(cfg.lessons[2]) ? cfg.lessons[2] : []),
@@ -888,7 +1172,37 @@ async function saveClassVerdict(verdictData) {
 }
 
 async function saveCourseConfigCloud(config) {
-  return sendToWorker(`/course-config`, "PUT", { ...config, version: 2 });
+  const now = Date.now();
+  const pause = getFeaturePauseState();
+  const fullCfg = {
+    ...config,
+    version: 2,
+    pauseThreads: typeof config.pauseThreads === "boolean" ? config.pauseThreads : pause.pauseThreads,
+    pauseWhiteboard: typeof config.pauseWhiteboard === "boolean" ? config.pauseWhiteboard : pause.pauseWhiteboard,
+    updatedAt: now
+  };
+  try {
+    localStorage.setItem(YC_FEATURE_PAUSE_KEY, JSON.stringify({
+      pauseThreads: fullCfg.pauseThreads,
+      pauseWhiteboard: fullCfg.pauseWhiteboard,
+      updatedAt: now,
+      updatedBy: "指導老師"
+    }));
+  } catch (_) {}
+  const [cfgRes] = await Promise.all([
+    sendToWorker(`/course-config`, "PUT", fullCfg),
+    sendToWorker(`/whiteboard/${encodeURIComponent(YC_CTRL_BOARD_ID)}/vote`, "POST", {
+      voterKey: "teacher_ctrl",
+      name: "教師管控",
+      pauseThreads: fullCfg.pauseThreads,
+      pauseWhiteboard: fullCfg.pauseWhiteboard,
+      courseConfig: fullCfg,
+      updatedAt: now,
+      updatedBy: "指導老師"
+    })
+  ]);
+  broadcastSyncEvent({ type: "config_updated", updatedAt: now });
+  return cfgRes;
 }
 
 /* ==========================================================================
@@ -1068,6 +1382,7 @@ async function fetchCourseConfigIfStale(force = false) {
       const remoteCfg = await res.json();
       if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
         localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
+        applyRemoteControlState(remoteCfg);
         if (remoteCfg.threadsTimerMinutes && typeof window !== "undefined" && window.YCThreadsTimer && typeof window.YCThreadsTimer.syncFromCourseConfig === "function") {
           window.YCThreadsTimer.syncFromCourseConfig(remoteCfg.threadsTimerMinutes);
         }
@@ -1134,6 +1449,7 @@ async function pullClassRealtimeSync(classCode, caseId, topicKey, options = {}) 
         const remoteCfg = await cfgRes.json();
         if (remoteCfg && remoteCfg.version >= 2 && remoteCfg.lessons) {
           localStorage.setItem(YC_COURSE_CONFIG_KEY, JSON.stringify(remoteCfg));
+          if (applyRemoteControlState(remoteCfg)) changed = true;
           if (remoteCfg.threadsTimerMinutes && typeof window !== "undefined" && window.YCThreadsTimer && typeof window.YCThreadsTimer.syncFromCourseConfig === "function") {
             window.YCThreadsTimer.syncFromCourseConfig(remoteCfg.threadsTimerMinutes);
           }
@@ -1295,6 +1611,7 @@ function startRealtimePolling(getParamsFn, onUpdateFn, fallbackIntervalMs = 2000
     subscribedSig = sig;
     ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeBoardId(p.classCode, p.caseId) }));
     ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: makeVerdictBoardId(p.classCode, p.caseId) }));
+    ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: YC_CTRL_BOARD_ID }));
     ws.send(JSON.stringify({ type: "subscribe", channel: "threads", id: makeTopicId(p.classCode, tk, "threads") }));
   }
 
@@ -1335,8 +1652,20 @@ function startRealtimePolling(getParamsFn, onUpdateFn, fallbackIntervalMs = 2000
         const vBoardId = makeVerdictBoardId(p.classCode, p.caseId);
         const tTopicId = makeTopicId(p.classCode, tk, "threads");
         let updated = false;
+        let controlChanged = false;
 
-        if (msg.event === "whiteboard_full" && msg.boardId === boardId) {
+        if (msg.event === "whiteboard_full" && msg.boardId === YC_CTRL_BOARD_ID) {
+          const ctrl = msg.data && msg.data.votes && msg.data.votes.teacher_ctrl;
+          if (ctrl && applyRemoteControlState(ctrl)) {
+            updated = true;
+            controlChanged = true;
+          }
+        } else if (msg.event === "whiteboard_vote" && msg.boardId === YC_CTRL_BOARD_ID && msg.vote) {
+          if (applyRemoteControlState(msg.vote)) {
+            updated = true;
+            controlChanged = true;
+          }
+        } else if (msg.event === "whiteboard_full" && msg.boardId === boardId) {
           wsDeliveredOnce = true;
           updated = mergeRemoteWhiteboard(p.classCode, p.caseId, msg.data);
         } else if (msg.event === "whiteboard_full" && msg.boardId === vBoardId) {
@@ -1371,8 +1700,11 @@ function startRealtimePolling(getParamsFn, onUpdateFn, fallbackIntervalMs = 2000
           updated = true;
         }
 
+        if (controlChanged && typeof window !== "undefined" && typeof window.onTeacherPauseStateChanged === "function") {
+          window.onTeacherPauseStateChanged(getFeaturePauseState());
+        }
         if (updated && typeof onUpdateFn === "function") {
-          onUpdateFn({ synced: true, changed: true, mode: "websocket" });
+          onUpdateFn({ synced: true, changed: true, mode: controlChanged ? "control_ws" : "websocket", controlChanged });
         }
       };
       ws.onclose = () => {
@@ -1465,14 +1797,23 @@ function startRealtimePolling(getParamsFn, onUpdateFn, fallbackIntervalMs = 2000
   }
 
   if (YC_CHANNEL) {
-    YC_CHANNEL.onmessage = () => {
-      if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "broadcast" });
+    YC_CHANNEL.onmessage = (evt) => {
+      const data = evt && evt.data;
+      const isCtrl = Boolean(data && (data.type === "pause_updated" || data.type === "config_updated"));
+      if (isCtrl && typeof window !== "undefined" && typeof window.onTeacherPauseStateChanged === "function") {
+        window.onTeacherPauseStateChanged(getFeaturePauseState());
+      }
+      if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "broadcast", controlChanged: isCtrl });
     };
   }
   if (typeof window !== "undefined") {
     window.addEventListener("storage", (e) => {
-      if (e.key && e.key.startsWith("yc_db_v5_")) {
-        if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "storage" });
+      if (e.key && (e.key.startsWith("yc_db_v5_") || e.key === YC_FEATURE_PAUSE_KEY || e.key === YC_COURSE_CONFIG_KEY)) {
+        const isCtrl = e.key === YC_FEATURE_PAUSE_KEY || e.key === YC_COURSE_CONFIG_KEY;
+        if (isCtrl && typeof window.onTeacherPauseStateChanged === "function") {
+          window.onTeacherPauseStateChanged(getFeaturePauseState());
+        }
+        if (typeof onUpdateFn === "function") onUpdateFn({ synced: true, changed: true, mode: "storage", controlChanged: isCtrl });
       }
     });
   }

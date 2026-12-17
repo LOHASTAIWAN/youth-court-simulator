@@ -758,12 +758,22 @@ function renderYangPerspectives() {
    ========================================================================== */
 let yangVerdictEditorOpen = false;
 let yangReasonComposing = false;
+let _yangLastPauseSig = "";
 let yangVoteGuilty = null;
 let yangVoteSeverity = 6;
 let yangVoteVerdictIdx = -1;
 let yangVoteConds = new Set();
 let yangVoteReason = "";
 let yangVoteSig = "";
+
+function guardYangWbPaused() {
+  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
+    showToast("⏸️ 老師目前已暫停「合議庭 × 白板投票」，請先專心聽講並等待老師恢復開放！");
+    return true;
+  }
+  return false;
+}
 
 function yangSeverityLabel(sev) {
   const n = Number(sev) || 6;
@@ -817,6 +827,7 @@ function loadSavedYangVerdict(forceReload) {
 
 function setYangVoteGuilt(val) {
   if (!requireVerifiedUser("參與楊承勳命案白板投票")) return;
+  if (guardYangWbPaused()) return;
   const label = val ? "🔴 偏向認定重罪／從重追究與修法" : "🟢 偏向維持《少事法》保護／強化矯正";
   const detail = val
     ? "認為預謀攜械殺人情節極重，應提高假釋門檻、加重刑度或修法檢討"
@@ -828,6 +839,7 @@ function setYangVoteGuilt(val) {
     detail,
     accent: val ? "crimson" : "sage",
     onConfirm: () => {
+      if (guardYangWbPaused()) return;
       yangVoteGuilty = val;
       renderYangUnifiedBoard();
     }
@@ -836,6 +848,7 @@ function setYangVoteGuilt(val) {
 
 function selectYangVoteVerdict(idx) {
   if (!requireVerifiedUser("選擇合議庭裁定主文")) return;
+  if (guardYangWbPaused()) return;
   const opts = getUnifiedVerdictOptions(YANG_CASE_ID);
   const opt = opts[idx];
   if (!opt) return;
@@ -846,6 +859,7 @@ function selectYangVoteVerdict(idx) {
     detail: opt.text || opt.title,
     accent: "gold",
     onConfirm: () => {
+      if (guardYangWbPaused()) return;
       yangVoteVerdictIdx = idx;
       if (Number.isFinite(opt.defaultSeverity)) yangVoteSeverity = opt.defaultSeverity;
       if (yangVoteGuilty === null && typeof opt.defaultGuilty === "boolean") {
@@ -857,6 +871,7 @@ function selectYangVoteVerdict(idx) {
 }
 
 function setYangVoteSeverity(val) {
+  if (guardYangWbPaused()) return;
   yangVoteSeverity = Number(val) || 6;
   const lbl = document.getElementById("yangSevLabel");
   if (lbl) lbl.textContent = yangSeverityLabel(yangVoteSeverity);
@@ -864,6 +879,7 @@ function setYangVoteSeverity(val) {
 
 function toggleYangVoteCond(idx) {
   if (!requireVerifiedUser("勾選附帶制度改革與修復條件")) return;
+  if (guardYangWbPaused()) return;
   const list = getUnifiedRepairConditions(YANG_CASE_ID);
   const cond = list[idx];
   if (!cond) return;
@@ -885,6 +901,7 @@ function onYangVoteReasonInput(val) {
 async function submitYangUnifiedVote() {
   const user = requireVerifiedUser("送出楊承勳命案裁定與便利貼");
   if (!user) return;
+  if (guardYangWbPaused()) return;
   if (yangVoteGuilty === null) {
     showToast("請先完成第 ① 步：點選「🟢 偏向保護／從輕」或「🔴 偏向有罪／從重追究」！");
     return;
@@ -943,6 +960,7 @@ async function submitYangUnifiedVote() {
 
 function toggleYangVerdictEditor() {
   if (!requireVerifiedUser("參與本班合議庭討論與宣示裁定")) return;
+  if (guardYangWbPaused()) return;
   yangVerdictEditorOpen = !yangVerdictEditorOpen;
   if (yangVerdictEditorOpen) loadSavedYangVerdict(false);
   renderYangUnifiedBoard();
@@ -950,6 +968,7 @@ function toggleYangVerdictEditor() {
 
 function chooseYangVerdict(idx) {
   if (!requireVerifiedUser("選擇合議庭最終裁定主文")) return;
+  if (guardYangWbPaused()) return;
   const opts = getUnifiedVerdictOptions(YANG_CASE_ID);
   const opt = opts[idx];
   if (!opt) return;
@@ -960,6 +979,7 @@ function chooseYangVerdict(idx) {
     detail: opt.text || opt.title,
     accent: "gold",
     onConfirm: () => {
+      if (guardYangWbPaused()) return;
       yangVerdictIdx = idx;
       renderYangUnifiedBoard();
     }
@@ -967,6 +987,7 @@ function chooseYangVerdict(idx) {
 }
 
 function toggleYangCondition(idx) {
+  if (guardYangWbPaused()) return;
   const list = getUnifiedRepairConditions(YANG_CASE_ID);
   const cond = list[idx];
   if (!cond) return;
@@ -995,6 +1016,7 @@ function copyYangDecree() {
 async function applyYangMajorityConsensus() {
   const user = requireVerifiedUser("依白板多數決更新合議庭裁定");
   if (!user) return;
+  if (guardYangWbPaused()) return;
   const classCode = getActiveClassCode();
   const votes = getClassVotes(classCode, YANG_CASE_ID);
   const consensus = computeClassConsensusFromVotes(votes, YANG_CASE_ID);
@@ -1033,6 +1055,7 @@ async function applyYangMajorityConsensus() {
 async function saveYangCourtVerdict() {
   const user = requireVerifiedUser("宣示本班合議庭最終裁定");
   if (!user) return;
+  if (guardYangWbPaused()) return;
   const opts = getUnifiedVerdictOptions(YANG_CASE_ID);
   if (yangVerdictIdx < 0 || !opts[yangVerdictIdx]) {
     showToast("請先點選一項「合議庭裁判立場」再釘上金色主便利貼！");
@@ -1071,9 +1094,16 @@ function openYangFullWhiteboard() {
   window.open(`whiteboard.html?case=${encodeURIComponent(YANG_CASE_ID)}`, "_blank", "noopener");
 }
 
-function renderYangUnifiedBoard() {
+function renderYangUnifiedBoard(forceRender = false) {
+  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const wbLocked = wbPaused && !isTeacher;
+  const pauseSig = `${wbPaused ? 1 : 0}|${isTeacher ? 1 : 0}`;
+  const pauseChanged = pauseSig !== _yangLastPauseSig;
+  _yangLastPauseSig = pauseSig;
+
   const activeEl = document.activeElement;
-  if (yangReasonComposing || (activeEl && (activeEl.id === "yangReasonInput" || activeEl.id === "yangVoteReasonInput"))) return;
+  if (!forceRender && !pauseChanged && (yangReasonComposing || (activeEl && (activeEl.id === "yangReasonInput" || activeEl.id === "yangVoteReasonInput")))) return;
 
   const classCode = getActiveClassCode();
   const classLabel = getActiveClassLabel(classCode);
@@ -1081,7 +1111,6 @@ function renderYangUnifiedBoard() {
   const consensus = computeClassConsensusFromVotes(votes, YANG_CASE_ID);
   const tPosts = getClassPosts(classCode, YANG_CASE_ID, "threads");
   const saved = getClassVerdict(classCode, YANG_CASE_ID);
-  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
   const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const myExistingVote = user ? getStudentVote(classCode, YANG_CASE_ID, user.studentId) : null;
   const myPalette = getStickyPalette(user ? getStickyColorIndex(user.studentId) : 0);
@@ -1099,6 +1128,16 @@ function renderYangUnifiedBoard() {
   const avgSev = votes.length
     ? (votes.reduce((acc, v) => acc + (Number(v.severity) || 5), 0) / votes.length).toFixed(1)
     : "—";
+
+  const pausedBannerHtml = wbPaused ? `
+    <div class="feature-paused-banner" style="margin-bottom:14px;">
+      <span>⏸️</span>
+      <div>
+        <strong>教師已暫停「合議庭裁定 × 白板投票」功能</strong>
+        <div style="font-size:0.8rem;font-weight:600;margin-top:2px;">${isTeacher ? "（教師模式仍可操作；可於上方控制列點擊「▶️ 恢復白板投票」讓全班繼續投票）" : "目前僅供瀏覽全班便利貼結果，請專心聽講並等待老師恢復開放！"}</div>
+      </div>
+    </div>
+  ` : "";
 
   const stickyWallHtml = votes.length
     ? votes.slice(0, 18).map((v) => {
@@ -1135,8 +1174,10 @@ function renderYangUnifiedBoard() {
         </div>
       </div>
 
+      ${pausedBannerHtml}
+
       <!-- 合併整合投票裁定單（每人 1 票・立場 ＋ 合議庭主文 ＋ 50字理由） -->
-      <div class="unified-ballot-card" style="margin-bottom:16px;">
+      <div class="unified-ballot-card ${wbLocked ? "is-paused-locked" : ""}" style="margin-bottom:16px;">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
           <strong style="font-family:var(--font-serif);font-size:1.08rem;">
             <span style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${myPalette.bg};border:2px solid ${myPalette.border};vertical-align:-2px;margin-right:6px;"></span>
@@ -1151,11 +1192,11 @@ function renderYangUnifiedBoard() {
           <span><span class="ballot-step-num">1</span>選擇基本立場（點選後將放大確認小視窗）</span>
         </div>
         <div class="guilt-toggle-inline">
-          <button type="button" class="guilt-btn-inline ${yangVoteGuilty === false ? "active-not-guilty" : ""}" onclick="setYangVoteGuilt(false)">
+          <button type="button" class="guilt-btn-inline ${yangVoteGuilty === false ? "active-not-guilty" : ""}" ${wbLocked ? "disabled" : ""} onclick="setYangVoteGuilt(false)">
             <strong style="color:var(--sage);">🟢 偏向維持《少事法》保護／強化矯正</strong>
             <span>認為應循少年司法長期矯正，並優先修補校園安全與輔導斷鏈</span>
           </button>
-          <button type="button" class="guilt-btn-inline ${yangVoteGuilty === true ? "active-guilty" : ""}" onclick="setYangVoteGuilt(true)">
+          <button type="button" class="guilt-btn-inline ${yangVoteGuilty === true ? "active-guilty" : ""}" ${wbLocked ? "disabled" : ""} onclick="setYangVoteGuilt(true)">
             <strong style="color:var(--crimson);">🔴 偏向認定重罪／從重追究與修法</strong>
             <span>認為預謀攜械殺人情節極重，應提高假釋門檻、加重刑度或修法檢討</span>
           </button>
@@ -1167,7 +1208,7 @@ function renderYangUnifiedBoard() {
         </div>
         <div class="verdict-options" style="margin-bottom:10px;">
           ${opts.map((v, idx) => `
-            <button type="button" class="verdict-btn ${yangVoteVerdictIdx === idx ? "chosen" : ""}" onclick="selectYangVoteVerdict(${idx})">
+            <button type="button" class="verdict-btn ${yangVoteVerdictIdx === idx ? "chosen" : ""}" ${wbLocked ? "disabled" : ""} onclick="selectYangVoteVerdict(${idx})">
               <div class="verdict-title" style="font-size:0.88rem;">${v.code}. ${escapeHtml(v.title)}</div>
               <div class="verdict-meta"><span>${escapeHtml(v.law)}</span><span>${escapeHtml(v.tag)}</span></div>
             </button>
@@ -1179,7 +1220,7 @@ function renderYangUnifiedBoard() {
             <strong style="font-size:0.82rem;">↕ 量刑／處分強度微調（1–10 級）：</strong>
             <span class="badge badge-brass" id="yangSevLabel">${yangSeverityLabel(yangVoteSeverity)}</span>
           </div>
-          <input type="range" min="1" max="10" value="${yangVoteSeverity}" class="severity-inline-slider" oninput="setYangVoteSeverity(this.value)" aria-label="刑期輕重程度" />
+          <input type="range" min="1" max="10" value="${yangVoteSeverity}" ${wbLocked ? "disabled" : ""} class="severity-inline-slider" oninput="setYangVoteSeverity(this.value)" aria-label="刑期輕重程度" />
         </div>
 
         <div class="ballot-step-head">
@@ -1192,14 +1233,14 @@ function renderYangUnifiedBoard() {
           })()}
         </div>
         <div class="ballot-submit-row">
-          <input type="text" id="yangVoteReasonInput" class="ballot-reason-field" maxlength="50"
-            placeholder="請寫下你的裁定理由（50 字以內即可，將連同你選的主文一起貼上白板）..."
+          <input type="text" id="yangVoteReasonInput" class="ballot-reason-field" maxlength="50" ${wbLocked ? "disabled" : ""}
+            placeholder="${wbLocked ? "⏸️ 老師已暫停合議庭白板投票，請稍候..." : "請寫下你的裁定理由（50 字以內即可，將連同你選的主文一起貼上白板）..."}"
             value="${escapeHtml(yangVoteReason)}"
             oncompositionstart="yangReasonComposing=true"
             oncompositionend="yangReasonComposing=false;onYangVoteReasonInput(this.value)"
             oninput="onYangVoteReasonInput(this.value)" />
-          <button type="button" class="btn btn-primary" style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitYangUnifiedVote()">
-            ${myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的合議庭裁定與白板便利貼"}
+          <button type="button" class="btn btn-primary" ${wbLocked ? "disabled" : ""} style="min-height:46px;padding:0 22px;font-size:0.94rem;" onclick="submitYangUnifiedVote()">
+            ${wbLocked ? "⏸️ 已暫停投票" : (myExistingVote ? "✏️ 修改更新我的裁定與便利貼" : "📌 送出我的合議庭裁定與白板便利貼")}
           </button>
         </div>
       </div>
@@ -1210,10 +1251,10 @@ function renderYangUnifiedBoard() {
           <span class="verdict-master-badge">👑 ${escapeHtml(classLabel)} 本班合議庭最終裁定（金色主便利貼・依白板即時彙整）</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${(saved || consensus) ? `<button type="button" class="btn btn-sm" style="background:#fff;border-color:#d97706;color:#78350f;" onclick="copyYangDecree()">📋 複製裁定摘要</button>` : ""}
-            <button type="button" class="btn btn-sm btn-sage" onclick="applyYangMajorityConsensus()" title="依白板投票最高票主文一鍵更新本班合議庭裁定">
+            <button type="button" class="btn btn-sm btn-sage" ${wbLocked ? "disabled" : ""} onclick="applyYangMajorityConsensus()" title="依白板投票最高票主文一鍵更新本班合議庭裁定">
               ✨ 依白板多數決更新
             </button>
-            <button type="button" class="btn btn-sm btn-primary" onclick="toggleYangVerdictEditor()">
+            <button type="button" class="btn btn-sm btn-primary" ${wbLocked ? "disabled" : ""} onclick="toggleYangVerdictEditor()">
               ${yangVerdictEditorOpen ? "收合編輯" : (saved ? "✏️ 修改合議庭裁定" : "🏛️ 手動宣示／補充裁定")}
             </button>
           </div>
@@ -1249,7 +1290,7 @@ function renderYangUnifiedBoard() {
           <div class="verdict-master-main" style="opacity:0.88;">同學於上方完成投票後，此金色主便利貼即會自動彙整「本班最高票裁定主文」；亦可點右上角手動宣示或「✨ 依白板多數決更新」！</div>
         `)}
 
-        ${yangVerdictEditorOpen ? `
+        ${yangVerdictEditorOpen && !wbLocked ? `
           <div class="verdict-quick-editor">
             <div style="font-weight:800;font-size:0.9rem;color:var(--ink);margin-bottom:7px;">🏛️ 選擇本班合議庭最終裁定主文（點選後將跳出放大確認小視窗）：</div>
             <div class="verdict-options" style="margin-bottom:10px;">
@@ -1330,15 +1371,20 @@ function toggleFontSize() {
   }
 }
 
+window.onTeacherPauseStateChanged = () => {
+  renderYangUnifiedBoard(true);
+  window.yangSocialSim.render(true);
+};
+
 function onStudentAuthChanged() {
-  loadSavedYangVerdict();
-  renderYangUnifiedBoard();
+  loadSavedYangVerdict(true);
+  renderYangUnifiedBoard(true);
   window.yangSocialSim.loadedExistingForKey = "";
   window.yangSocialSim.render(true);
 }
 function onTeacherClassChanged() {
-  loadSavedYangVerdict();
-  renderYangUnifiedBoard();
+  loadSavedYangVerdict(true);
+  renderYangUnifiedBoard(true);
   window.yangSocialSim.loadedExistingForKey = "";
   window.yangSocialSim.render(true);
 }
@@ -1356,10 +1402,15 @@ if (window.YCThreadsTimer && typeof window.YCThreadsTimer.syncDom === "function"
 }
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: YANG_CASE_ID, topicKey: YANG_CASE_ID }),
-  () => {
+  (info) => {
     loadSavedYangVerdict();
-    renderYangUnifiedBoard();
-    window.yangSocialSim.scheduleLiveRender();
+    if (info && info.controlChanged) {
+      renderYangUnifiedBoard(true);
+      window.yangSocialSim.render(true);
+    } else {
+      renderYangUnifiedBoard();
+      window.yangSocialSim.scheduleLiveRender();
+    }
   },
   20000
 );

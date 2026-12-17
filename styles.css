@@ -3785,3 +3785,67 @@ body.gate-locked .site-footer {
   background: var(--bg-subtle);
   border: 1px solid var(--border);
 }
+
+/* 教師即時管控列（隨時暫停／恢復 Threads 與合議庭白板） */
+.teacher-pause-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(135deg, var(--crimson-soft) 0%, var(--amber-soft) 100%);
+  border: 2px solid var(--crimson-border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+
+/* 學生端暫停提示橫幅（醒目紅橘警示） */
+.feature-paused-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--crimson-soft);
+  border: 2px solid var(--crimson);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+
+.feature-paused-banner strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--crimson);
+  margin-bottom: 2px;
+}
+
+.feature-paused-banner span {
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.is-paused-locked {
+  opacity: 0.62;
+}
+
+/* 第二節課自動切換通知橫幅 */
+.lesson2-auto-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(135deg, var(--sage-soft) 0%, var(--amber-soft) 100%);
+  border: 2px solid var(--sage-border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.lesson2-auto-banner strong {
+  color: var(--sage);
+  font-size: 0.94rem;
+}

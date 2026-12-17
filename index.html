@@ -157,6 +157,25 @@
       </div>
     </div>
 
+    <!-- 教師即時暫停／恢復互動開關（毫秒級同步至全班平板） -->
+    <div style="background:var(--crimson-soft);border:1.5px solid var(--crimson-border);border-radius:10px;padding:12px 15px;margin-bottom:14px;">
+      <div style="font-weight:800;color:var(--crimson);font-size:0.92rem;margin-bottom:6px;">⏸️ 教師即時暫停管控（隨時可暫停／恢復，毫秒級同步至全班平板）</div>
+      <div style="font-size:0.79rem;color:var(--ink-secondary);margin-bottom:8px;">勾選「暫停」後，全班學生平板會立刻鎖定發言／回應／投票功能（僅保留閱讀現有內容），取消勾選即恢復開放。</div>
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+        <label class="free-browse-switch" style="border-color:var(--crimson-border);">
+          <input type="checkbox" id="teacherPauseThreadsToggle" />
+          <span id="teacherPauseThreadsLabel">Threads 模擬討論：開放中</span>
+        </label>
+        <label class="free-browse-switch" style="border-color:var(--crimson-border);">
+          <input type="checkbox" id="teacherPauseWhiteboardToggle" />
+          <span id="teacherPauseWhiteboardLabel">合議庭 × 白板投票：開放中</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- 第一節課進度檢測狀態 ＋ 第二節課一鍵指定三案 -->
+    <div id="teacherLesson1AutoHint" style="background:var(--bg-subtle);border:1px solid var(--border-strong);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:0.82rem;color:var(--ink-secondary);"></div>
+
     <!-- 三節課指定案件挑選器 -->
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
       <div class="segmented" id="teacherLessonTabs">
@@ -164,7 +183,10 @@
         <button type="button" onclick="switchTeacherEditLesson(2)" id="tLessonTab2">第二節課 (0/5)</button>
         <button type="button" onclick="switchTeacherEditLesson(3)" id="tLessonTab3">第三節課 (0/5)</button>
       </div>
-      <span id="teacherLessonCountBadge" class="badge badge-brass">本節已選 0 / 5 案</span>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+        <button type="button" class="btn btn-sm btn-sage" onclick="applyTeacherLesson2Preset()">⚡ 帶入第二節課指定 3 案（#11・#09・#15）</button>
+        <span id="teacherLessonCountBadge" class="badge badge-brass">本節已選 0 / 5 案</span>
+      </div>
     </div>
 
     <div class="teacher-case-picker" id="teacherCasePickerGrid"></div>

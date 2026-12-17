@@ -149,16 +149,35 @@ function switchSocialCase(id) {
   }
 }
 
+async function syncSocialLesson1Progress(forceCheck = true) {
+  if (typeof checkClassLesson1Completed !== "function") return;
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  if (!user) return;
+  const cc = getActiveClassCode();
+  if (!cc) return;
+  await checkClassLesson1Completed(cc, forceCheck);
+  populateCasePicker();
+  loadCurrentTopic();
+}
+
+window.onTeacherPauseStateChanged = () => {
+  populateCasePicker();
+  window.fullSocialSim.render(true);
+};
+
 function onStudentAuthChanged() {
   populateCasePicker();
   loadCurrentTopic();
   window.fullSocialSim.loadedExistingForKey = "";
   window.fullSocialSim.render(true);
+  syncSocialLesson1Progress(true);
 }
 function onTeacherClassChanged() {
   populateCasePicker();
+  loadCurrentTopic();
   window.fullSocialSim.loadedExistingForKey = "";
   window.fullSocialSim.render(true);
+  syncSocialLesson1Progress(true);
 }
 
 function initPreferences() {
@@ -189,9 +208,19 @@ loadCurrentTopic();
 if (window.YCThreadsTimer && typeof window.YCThreadsTimer.syncDom === "function") {
   window.YCThreadsTimer.syncDom();
 }
+if (typeof getEffectiveUser === "function" && getEffectiveUser()) {
+  syncSocialLesson1Progress(true);
+}
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: currentTopicKey, topicKey: currentTopicKey }),
-  () => window.fullSocialSim.scheduleLiveRender(),
+  (info) => {
+    if (info && info.controlChanged) {
+      populateCasePicker();
+      window.fullSocialSim.render(true);
+    } else {
+      window.fullSocialSim.scheduleLiveRender();
+    }
+  },
   20000
 );
 </script>

@@ -277,6 +277,11 @@ function renderBuPerspectives() {
 async function castBuVote(optId) {
   const s = requireVerifiedUser("在《我們與惡的距離》立場白板投票");
   if (!s) return;
+  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
+    showToast("⏸️ 老師目前已暫停「合議庭 × 白板投票」，請先專心聽講並等待老師恢復開放！");
+    return;
+  }
   const opt = BU_POLL_OPTIONS.find((o) => o.id === optId) || BU_POLL_OPTIONS[0];
   const classCode = getActiveClassCode();
   const res = await upsertClassVote({
@@ -301,13 +306,18 @@ function renderBuPoll() {
   const classCode = getActiveClassCode();
   const classLabel = getActiveClassLabel(classCode);
   const s = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const wbLocked = wbPaused && !isTeacher;
   const votes = getClassVotes(classCode, BU_TOPIC_KEY);
   const myVote = s ? getStudentVote(classCode, BU_TOPIC_KEY, s.studentId) : null;
 
-  document.getElementById("buPollSub").textContent = `🏫 ${classLabel} 專屬立場白板｜目前 ${votes.length} 位同學已投票（每人限投 1 票，可隨時修改、不可刪除）`;
+  document.getElementById("buPollSub").textContent = wbPaused
+    ? `⏸️ 教師已暫停白板投票｜🏫 ${classLabel} 專屬立場白板（目前 ${votes.length} 位同學已投票）`
+    : `🏫 ${classLabel} 專屬立場白板｜目前 ${votes.length} 位同學已投票（每人限投 1 票，可隨時修改、不可刪除）`;
 
   document.getElementById("buPollButtons").innerHTML = BU_POLL_OPTIONS.map((o) => `
-    <button class="verdict-btn ${myVote && myVote.sentenceIdx === o.sentenceIdx ? "chosen" : ""}" onclick="castBuVote('${o.id}')">
+    <button class="verdict-btn ${myVote && myVote.sentenceIdx === o.sentenceIdx ? "chosen" : ""}" ${wbLocked ? "disabled" : ""} onclick="castBuVote('${o.id}')">
       <div class="verdict-title">${o.label}</div>
       <div class="verdict-meta"><span>${o.desc}</span></div>
     </button>
@@ -371,6 +381,11 @@ function toggleFontSize() {
   }
 }
 
+window.onTeacherPauseStateChanged = () => {
+  window.buSocialSim.render(true);
+  renderBuPoll();
+};
+
 function onStudentAuthChanged() {
   window.buSocialSim.loadedExistingForKey = "";
   window.buSocialSim.render(true);
@@ -388,8 +403,12 @@ renderBuPerspectives();
 renderBuPoll();
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: BU_TOPIC_KEY, topicKey: BU_TOPIC_KEY }),
-  () => {
-    window.buSocialSim.scheduleLiveRender();
+  (info) => {
+    if (info && info.controlChanged) {
+      window.buSocialSim.render(true);
+    } else {
+      window.buSocialSim.scheduleLiveRender();
+    }
     renderBuPoll();
   },
   20000
