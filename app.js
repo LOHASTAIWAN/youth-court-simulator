@@ -196,7 +196,8 @@ let userManuallyPickedLesson = false;
 let studentFreeBrowseOn = false;
 let teacherEditingLesson = 1;
 let teacherDraftConfig = null;
-let classLesson1Status = { classCode: "", checked: false, completed: false, threadsCount: 0, votesCount: 0 };
+let classLesson1Status = { classCode: "", checked: false, completed: false, minStudents: 10, threadsCount: 0, votesCount: 0, threadsStudents: 0, votesStudents: 0 };
+let classLesson1Checking = false;
 
 function isFreeBrowseActive() {
   if (typeof isTeacherUser === "function" && isTeacherUser()) return studentFreeBrowseOn;
@@ -231,11 +232,21 @@ async function applyAutoLessonProgression(forceCheck = false, silentToast = fals
   if (!classCode) return;
 
   const prevCompleted = classLesson1Status.classCode === classCode && classLesson1Status.completed;
+  classLesson1Checking = true;
+  renderCourseLessonBar();
+
   const status = typeof checkClassLesson1Completed === "function"
     ? await checkClassLesson1Completed(classCode, forceCheck)
-    : { classCode, checked: true, completed: false, threadsCount: 0, votesCount: 0 };
+    : { classCode, checked: true, completed: false, minStudents: 10, threadsCount: 0, votesCount: 0, threadsStudents: 0, votesStudents: 0 };
+
+  classLesson1Checking = false;
+  // 防止切換班級時舊的非同步回傳覆蓋新班級狀態
+  if (typeof getActiveClassCode === "function" && getActiveClassCode() !== classCode) return;
 
   classLesson1Status = status;
+  const minReq = status.minStudents || 10;
+  const tCnt = status.threadsStudents ?? status.threadsCount ?? 0;
+  const vCnt = status.votesStudents ?? status.votesCount ?? 0;
 
   if (status.completed) {
     const l2Ids = getEffectiveLessonCaseIds(2);
@@ -250,7 +261,7 @@ async function applyAutoLessonProgression(forceCheck = false, silentToast = fals
       }
       if (!silentToast && !prevCompleted) {
         const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
-        showToast(`✅ ${classLabel}已完成第一節課《楊承勳命案》（Threads ${status.threadsCount}則・白板 ${status.votesCount}票），已自動進入第二節課指定 3 案！`);
+        showToast(`✅ ${classLabel}第一節課已達門檻（Threads ${tCnt}/${minReq}人・白板 ${vCnt}/${minReq}人），已自動切換第二節課指定 3 案！`);
       }
       if (typeof window.__YC_SYNC_WAKE__ === "function") window.__YC_SYNC_WAKE__();
     }
@@ -266,7 +277,7 @@ async function applyAutoLessonProgression(forceCheck = false, silentToast = fals
       }
     }
   }
-  renderAllHome();
+  renderAllHome(true);
 }
 
 function selectActiveLesson(lessonNum) {
@@ -290,7 +301,7 @@ function selectActiveLesson(lessonNum) {
     selectedCaseId = pool[0].id;
     loadSavedVerdictIntoDraft(true);
   }
-  renderAllHome();
+  renderAllHome(true);
   if (typeof window.__YC_SYNC_WAKE__ === "function") window.__YC_SYNC_WAKE__();
 }
 
@@ -304,21 +315,25 @@ function toggleStudentFreeBrowse(checked) {
     selectedCaseId = pool[0].id;
     loadSavedVerdictIntoDraft();
   }
-  renderAllHome();
+  renderAllHome(true);
   showToast(studentFreeBrowseOn ? `已開啟自由瀏覽：可瀏覽全部 ${CASES_DATA.length} 案` : `已切回「第${["","一","二","三"][activeLesson]}節課」指定案件`);
 }
 
 function renderCourseLessonBar() {
   const bar = document.getElementById("courseLessonBar");
   if (!bar) return;
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const teacher = typeof isTeacherUser === "function" && isTeacherUser();
   const canSeeFreeSwitch = teacher || pageLoadedFreeBrowseAllowed;
   const lessonNames = { 1: "第一節課", 2: "第二節課", 3: "第三節課" };
   const classCode = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
   const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
   const l1Done = Boolean(classLesson1Status && classLesson1Status.completed);
+  const minReq = (classLesson1Status && classLesson1Status.minStudents) || 10;
+  const tCnt = (classLesson1Status && (classLesson1Status.threadsStudents ?? classLesson1Status.threadsCount)) || 0;
+  const vCnt = (classLesson1Status && (classLesson1Status.votesStudents ?? classLesson1Status.votesCount)) || 0;
 
-  // 若本班已完成第一節課《楊承勳命案》，學生預設以第二節課（#11・#09・#15）為唯一指定討論
+  // 若本班已完成第一節課《楊承勳命案》（Threads 與白板皆達 10 人），學生預設以第二節課（#11・#09・#15）為唯一指定討論
   const visibleLessons = [1, 2, 3].filter((n) => {
     const cnt = getEffectiveLessonCaseIds(n).length;
     if (l1Done && !teacher && !isFreeBrowseActive() && !courseConfig.manualLesson2Override) {
@@ -328,21 +343,45 @@ function renderCourseLessonBar() {
   });
 
   const teacherQuickPauseHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml() : "";
-  const autoLesson2BannerHtml = l1Done ? `
-    <div class="lesson2-auto-banner" style="width:100%;margin-bottom:8px;">
-      <div>
-        <strong>✅ 資料庫自動檢測：${escapeHtml(classLabel)} 已完成第一節課《楊承勳命案》（Threads ${classLesson1Status.threadsCount} 則・白板 ${classLesson1Status.votesCount} 票）</strong>
-        <div style="font-size:0.82rem;color:var(--ink-secondary);margin-top:2px;">
-          已自動設定「第二節課唯一指定討論 3 案」：<strong>編號 #11（6-1）兒少性剝削</strong>、<strong>編號 #09（5-1）妨害名譽</strong>、<strong>編號 #15（7-2）性暴力</strong>！
+  let progressBannerHtml = "";
+  if (user) {
+    if (l1Done) {
+      progressBannerHtml = `
+        <div class="lesson2-auto-banner" style="width:100%;margin-bottom:8px;">
+          <div>
+            <strong>✅ 資料庫自動檢測：${escapeHtml(classLabel)} 已完成第一節課《楊承勳命案》（Threads ${tCnt} 人・白板 ${vCnt} 人，皆達 ${minReq} 人門檻）</strong>
+            <div style="font-size:0.82rem;color:var(--ink-secondary);margin-top:2px;">
+              已自動設定「第二節課唯一指定討論 3 案」：<strong>編號 #11（6-1）兒少性剝削</strong>、<strong>編號 #09（5-1）妨害名譽</strong>、<strong>編號 #15（7-2）性暴力</strong>！
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${teacher ? `<button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第一節課《楊承勳命案》</button>` : ""}
+          </div>
         </div>
-      </div>
-      ${teacher ? `<button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第一節課《楊承勳命案》</button>` : ""}
-    </div>
-  ` : "";
+      `;
+    } else {
+      progressBannerHtml = `
+        <div style="width:100%;margin-bottom:8px;padding:9px 14px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-strong);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.82rem;">
+          <div>
+            ${classLesson1Checking
+              ? `<strong>⏳ 正在查核資料庫：${escapeHtml(classLabel)} 第一節課《楊承勳命案》討論與投票進度...</strong>`
+              : `<strong>📊 資料庫即時檢測｜${escapeHtml(classLabel)} 第一節課進度：</strong>
+                 Threads 討論 <strong>${tCnt}/${minReq} 人</strong> ${tCnt >= minReq ? "✅" : "⏳"} ｜
+                 白板投票 <strong>${vCnt}/${minReq} 人</strong> ${vCnt >= minReq ? "✅" : "⏳"}
+                 <span style="color:var(--ink-muted);">（兩項皆達 ${minReq} 人將自動切換第二節課指定 3 案）</span>`
+            }
+          </div>
+          <button type="button" class="btn btn-sm" onclick="applyAutoLessonProgression(true, false)">🔄 立即重檢進度</button>
+        </div>
+      `;
+    }
+  }
+
+  const showYangLink = !l1Done || teacher || isFreeBrowseActive();
 
   bar.innerHTML = `
     ${teacherQuickPauseHtml ? `<div style="width:100%;">${teacherQuickPauseHtml}</div>` : ""}
-    ${autoLesson2BannerHtml}
+    ${progressBannerHtml}
     <div class="course-tabs">
       <span style="font-weight:800;font-size:0.88rem;color:var(--navy);">📚 指定課程：</span>
       ${visibleLessons.map((n) => {
@@ -351,13 +390,13 @@ function renderCourseLessonBar() {
         const active = !isFreeBrowseActive() && activeLesson === n;
         let label = `${lessonNames[n]}（${cnt} 案）`;
         if (n === 1 && cnt === 1 && ids[0] === "0-1") {
-          label = l1Done ? `第一節課：🚨 楊承勳命案（✅ 已完成）` : `第一節課：🚨 楊承勳命案（唯一優先）`;
+          label = l1Done ? `第一節課：🚨 楊承勳命案（✅ 已達 ${minReq} 人完成）` : `第一節課：🚨 楊承勳命案（唯一優先）`;
         } else if (n === 2 && l1Done && !courseConfig.manualLesson2Override) {
           label = `第二節課：📌 唯一指定討論 3 案（#11・#09・#15）`;
         }
         return `<button type="button" class="course-tab-btn ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${label}</button>`;
       }).join("")}
-      <a href="yang-case.html" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 進入《楊承勳命案》專題網頁 →</a>
+      ${showYangLink ? `<a href="yang-case.html" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 進入《楊承勳命案》專題網頁 →</a>` : ""}
     </div>
     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
       ${canSeeFreeSwitch ? `
@@ -1484,10 +1523,13 @@ function openCourseSettingsModal() {
   if (hintEl) {
     const cc = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
     const ccLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(cc) : `${cc}班`;
+    const minReq = (classLesson1Status && classLesson1Status.minStudents) || 10;
+    const tCnt = (classLesson1Status && (classLesson1Status.threadsStudents ?? classLesson1Status.threadsCount)) || 0;
+    const vCnt = (classLesson1Status && (classLesson1Status.votesStudents ?? classLesson1Status.votesCount)) || 0;
     if (classLesson1Status && classLesson1Status.completed) {
-      hintEl.innerHTML = `✅ <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》已完成</strong>（資料庫檢測：Threads ${classLesson1Status.threadsCount} 則・白板 ${classLesson1Status.votesCount} 票）→ 學生登入後已自動進入第二節課指定 3 案（<strong>#11・#09・#15</strong>）；您仍可在下方任意調整各節案件。`;
+      hintEl.innerHTML = `✅ <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》已達完成門檻</strong>（資料庫檢測：Threads ${tCnt}/${minReq} 人・白板 ${vCnt}/${minReq} 人）→ 學生登入後已自動進入第二節課指定 3 案（<strong>#11・#09・#15</strong>）；您仍可在下方任意調整各節案件。`;
     } else {
-      hintEl.innerHTML = `📌 <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》尚未完成</strong>（資料庫檢測：Threads ${classLesson1Status.threadsCount || 0} 則・白板 ${classLesson1Status.votesCount || 0} 票）→ 學生登入後預設先討論第一節課《楊承勳命案》；完成兩項後將自動解鎖第二節課 3 案，或您也可按右側按鈕直接指定第二節課。`;
+      hintEl.innerHTML = `📌 <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》尚未達 ${minReq} 人門檻</strong>（資料庫檢測：Threads ${tCnt}/${minReq} 人・白板 ${vCnt}/${minReq} 人）→ 學生登入後預設先討論第一節課《楊承勳命案》；兩項皆滿 ${minReq} 人將自動解鎖第二節課 3 案，或您也可按右側按鈕直接指定第二節課。`;
     }
   }
 
@@ -1700,7 +1742,14 @@ if (initialPool.length && !initialPool.some((c) => c.id === selectedCaseId)) {
 loadSavedVerdictIntoDraft();
 renderAllHome();
 if (typeof getEffectiveUser === "function" && getEffectiveUser()) {
-  applyAutoLessonProgression(true, true);
+  applyAutoLessonProgression(true, false);
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && typeof getEffectiveUser === "function" && getEffectiveUser() && !classLesson1Status.completed) {
+      applyAutoLessonProgression(false, false);
+    }
+  });
 }
 startRealtimePolling(
   () => ({ classCode: getActiveClassCode(), caseId: selectedCaseId, topicKey: selectedCaseId }),

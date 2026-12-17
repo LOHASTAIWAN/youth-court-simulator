@@ -841,58 +841,143 @@ async function reactClassPost(classCode, topicKey, targetSlotKey, field) {
    與 教師隨時暫停／恢復「Threads 模擬討論」及「合議庭 × 白板投票」全域即時管控
    ========================================================================== */
 const YC_LESSON2_AUTO_CASES = ["6-1", "5-1", "7-2"];
+const YC_LESSON1_MIN_STUDENTS = 10; // 該班在《楊承勳命案》Threads 與白板投票皆達 10 位不重複學生即自動進入第二節課 3 案
 const YC_FEATURE_PAUSE_KEY = "yc_feature_pause_state_v1";
 const YC_CTRL_BOARD_ID = "ctrl__global_pause";
 const _lesson1InFlight = new Map();
+const _lesson1MemoryCache = new Map();
 
 function lesson1ProgressKey(classCode) {
-  return `yc_l1_progress_v1_${String(classCode || "default")}`;
+  return `yc_l1_progress_v2_${String(classCode || "default")}`;
+}
+
+function countUniqueStudentsFromThreadsPayload(data) {
+  const set = new Set();
+  if (!data || typeof data !== "object") return 0;
+  const rawList = Array.isArray(data.posts)
+    ? data.posts
+    : (data.posts && typeof data.posts === "object" ? Object.values(data.posts) : (Array.isArray(data) ? data : []));
+  rawList.forEach((p) => {
+    if (!p || typeof p !== "object" || p.isTeacher) return;
+    const rawKey = String(p.studentId || p.authorKey || "").trim();
+    const sid = rawKey.replace(/__s[1-4]$/, "").trim();
+    if (sid && sid !== "TEACHER") set.add(sid);
+  });
+  return set.size;
+}
+
+function countUniqueStudentsFromWhiteboardPayload(data) {
+  const set = new Set();
+  if (!data || typeof data !== "object") return 0;
+  const rawList = Array.isArray(data.votes)
+    ? data.votes
+    : (data.votes && typeof data.votes === "object" ? Object.values(data.votes) : (Array.isArray(data) ? data : []));
+  rawList.forEach((v) => {
+    if (!v || typeof v !== "object" || v.isTeacher) return;
+    const sid = String(v.studentId || v.voterKey || "").trim();
+    if (sid && sid !== "TEACHER" && sid !== "class_verdict" && sid !== "teacher_ctrl") set.add(sid);
+  });
+  return set.size;
+}
+
+function countLocalLesson1UniqueStudents(classCode) {
+  const tSet = new Set();
+  getClassPosts(classCode, "0-1", "threads").forEach((p) => {
+    if (!p || p.isTeacher) return;
+    const sid = String(p.studentId || "").replace(/__s[1-4]$/, "").trim();
+    if (sid && sid !== "TEACHER") tSet.add(sid);
+  });
+  const wSet = new Set();
+  getClassVotes(classCode, "0-1").forEach((v) => {
+    if (!v || v.isTeacher) return;
+    const sid = String(v.studentId || "").trim();
+    if (sid && sid !== "TEACHER") wSet.add(sid);
+  });
+  return { threadsStudents: tSet.size, votesStudents: wSet.size };
 }
 
 function getLesson1ProgressCache(classCode) {
-  const cc = String(classCode || "");
-  if (!cc) return { classCode: "", checked: false, completed: false, threadsCount: 0, votesCount: 0, checkedAt: 0 };
-  const localPosts = getClassPosts(cc, "0-1", "threads").length;
-  const localVotes = getClassVotes(cc, "0-1").length;
-  let cached = null;
+  const cc = String(classCode || "").trim();
+  if (!cc) {
+    return {
+      classCode: "",
+      checked: false,
+      completed: false,
+      minStudents: YC_LESSON1_MIN_STUDENTS,
+      threadsCount: 0,
+      votesCount: 0,
+      threadsStudents: 0,
+      votesStudents: 0,
+      checkedAt: 0
+    };
+  }
+  const localCounts = countLocalLesson1UniqueStudents(cc);
+  const mem = _lesson1MemoryCache.get(cc) || null;
+  let stored = null;
   try {
     const raw = localStorage.getItem(lesson1ProgressKey(cc));
-    if (raw) cached = JSON.parse(raw);
+    if (raw) stored = JSON.parse(raw);
   } catch (_) {}
-  const threadsCount = Math.max(localPosts, Number(cached && cached.threadsCount) || 0);
-  const votesCount = Math.max(localVotes, Number(cached && cached.votesCount) || 0);
-  const completed = threadsCount > 0 && votesCount > 0;
+  const best = (mem && stored)
+    ? ((mem.checkedAt || 0) >= (stored.checkedAt || 0) ? mem : stored)
+    : (mem || stored);
+
+  const threadsStudents = Math.max(localCounts.threadsStudents, Number(best && best.threadsStudents) || 0);
+  const votesStudents = Math.max(localCounts.votesStudents, Number(best && best.votesStudents) || 0);
+  const completed = threadsStudents >= YC_LESSON1_MIN_STUDENTS && votesStudents >= YC_LESSON1_MIN_STUDENTS;
   return {
     classCode: cc,
-    checked: Boolean((cached && cached.checked) || completed),
+    checked: Boolean((best && best.checked) || completed),
     completed,
-    threadsCount,
-    votesCount,
-    checkedAt: Number(cached && cached.checkedAt) || 0
+    minStudents: YC_LESSON1_MIN_STUDENTS,
+    threadsCount: threadsStudents,
+    votesCount: votesStudents,
+    threadsStudents,
+    votesStudents,
+    checkedAt: Number(best && best.checkedAt) || 0
   };
 }
 
 function saveLesson1ProgressCache(classCode, status) {
+  const cc = String(classCode || "").trim();
+  if (!cc) return;
+  const record = {
+    classCode: cc,
+    checked: true,
+    completed: Boolean(status.completed),
+    minStudents: YC_LESSON1_MIN_STUDENTS,
+    threadsCount: Number(status.threadsStudents ?? status.threadsCount) || 0,
+    votesCount: Number(status.votesStudents ?? status.votesCount) || 0,
+    threadsStudents: Number(status.threadsStudents ?? status.threadsCount) || 0,
+    votesStudents: Number(status.votesStudents ?? status.votesCount) || 0,
+    checkedAt: Date.now()
+  };
+  _lesson1MemoryCache.set(cc, record);
   try {
-    localStorage.setItem(lesson1ProgressKey(classCode), JSON.stringify({
-      classCode: String(classCode || ""),
-      checked: true,
-      completed: Boolean(status.completed),
-      threadsCount: Number(status.threadsCount) || 0,
-      votesCount: Number(status.votesCount) || 0,
-      checkedAt: Date.now()
-    }));
+    localStorage.setItem(lesson1ProgressKey(cc), JSON.stringify(record));
   } catch (_) {}
 }
 
-// 登入後檢查該班級在資料庫是否已完成「第一節課唯一討論案件：楊承勳命案（0-1）」之 Threads 模擬討論與白板投票
+// 登入後檢查該班級在資料庫是否已完成「第一節課唯一討論案件：楊承勳命案（0-1）」
+// 條件：該班在 Threads 模擬討論與白板投票皆達 10 位不重複學生（>= 10人）
 async function checkClassLesson1Completed(classCode, force = false) {
   const cc = String(classCode || "").trim();
-  if (!cc) return { classCode: "", checked: true, completed: false, threadsCount: 0, votesCount: 0 };
+  if (!cc) {
+    return {
+      classCode: "",
+      checked: true,
+      completed: false,
+      minStudents: YC_LESSON1_MIN_STUDENTS,
+      threadsCount: 0,
+      votesCount: 0,
+      threadsStudents: 0,
+      votesStudents: 0
+    };
+  }
 
   const cached = getLesson1ProgressCache(cc);
-  // 若本地已確認兩者皆有紀錄，或 60 秒內剛查過資料庫且非強制重查，直接回傳（節省 Cloudflare 額度）
-  if (!force && (cached.completed || (cached.checked && cached.checkedAt && Date.now() - cached.checkedAt < 60000))) {
+  // 若本地已確認兩者皆達 10 人，或 30 秒內剛查過資料庫且非強制重查，直接回傳（節省 Cloudflare 額度）
+  if (!force && (cached.completed || (cached.checked && cached.checkedAt && Date.now() - cached.checkedAt < 30000))) {
     return cached;
   }
 
@@ -913,20 +998,36 @@ async function checkClassLesson1Completed(classCode, force = false) {
         fetch(`${roomBase}/threads/${encodeURIComponent(tTopicId)}`, { cache: "no-store" }),
         fetch(`${roomBase}/whiteboard/${encodeURIComponent(boardId)}`, { cache: "no-store" })
       ]);
+
+      let remoteThreadsStudents = 0;
+      let remoteVotesStudents = 0;
+
       if (tRes && tRes.ok) {
-        mergeRemoteThreads(cc, "0-1", "threads", await tRes.json());
+        const tJson = await tRes.json();
+        // 直接從遠端 JSON 計算不重複學生人數（不受公用平板 localStorage 容量已滿影響！）
+        remoteThreadsStudents = countUniqueStudentsFromThreadsPayload(tJson);
+        try { mergeRemoteThreads(cc, "0-1", "threads", tJson); } catch (_) {}
       }
       if (wbRes && wbRes.ok) {
-        mergeRemoteWhiteboard(cc, "0-1", await wbRes.json());
+        const wbJson = await wbRes.json();
+        remoteVotesStudents = countUniqueStudentsFromWhiteboardPayload(wbJson);
+        try { mergeRemoteWhiteboard(cc, "0-1", wbJson); } catch (_) {}
       }
-      const threadsCount = getClassPosts(cc, "0-1", "threads").length;
-      const votesCount = getClassVotes(cc, "0-1").length;
+
+      const localCounts = countLocalLesson1UniqueStudents(cc);
+      const threadsStudents = Math.max(remoteThreadsStudents, localCounts.threadsStudents);
+      const votesStudents = Math.max(remoteVotesStudents, localCounts.votesStudents);
+      const completed = threadsStudents >= YC_LESSON1_MIN_STUDENTS && votesStudents >= YC_LESSON1_MIN_STUDENTS;
+
       const status = {
         classCode: cc,
         checked: true,
-        completed: threadsCount > 0 && votesCount > 0,
-        threadsCount,
-        votesCount,
+        completed,
+        minStudents: YC_LESSON1_MIN_STUDENTS,
+        threadsCount: threadsStudents,
+        votesCount: votesStudents,
+        threadsStudents,
+        votesStudents,
         checkedAt: Date.now()
       };
       saveLesson1ProgressCache(cc, status);
