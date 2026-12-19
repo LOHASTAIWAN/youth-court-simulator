@@ -3849,3 +3849,158 @@ body.gate-locked .site-footer {
   color: var(--sage);
   font-size: 0.94rem;
 }
+
+/* ==========================================================================
+   Threads 回應排序列（最新 / 總回應 / 認同 / 轉發 / 炎上）與前三名徽章
+   ========================================================================== */
+.threads-sort-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+
+.threads-sort-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.threads-sort-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.threads-sort-btn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.threads-sort-btn:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.threads-sort-btn.active {
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  border-color: transparent;
+  color: #ffffff;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+}
+
+.threads-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.threads-rank-badge.rank-1 {
+  background: linear-gradient(135deg, #fef08a, #f59e0b);
+  color: #451a03;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
+.threads-rank-badge.rank-2 {
+  background: linear-gradient(135deg, #e2e8f0, #94a3b8);
+  color: #0f172a;
+}
+
+.threads-rank-badge.rank-3 {
+  background: linear-gradient(135deg, #fed7aa, #ea580c);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   日版風格動畫劇場啟動橫幅（首頁案卷卡片內）
+   ========================================================================== */
+.anime-launch-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 52%, #311042 100%);
+  border: 2px solid #f472b6;
+  color: #f8fafc;
+  box-shadow: 0 10px 28px rgba(139, 92, 246, 0.28);
+  position: relative;
+  overflow: hidden;
+}
+
+.anime-launch-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 25%, rgba(244, 114, 182, 0.22), transparent 55%);
+  pointer-events: none;
+}
+
+.anime-launch-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 240px;
+}
+
+.anime-launch-thumb {
+  width: 112px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+
+.anime-launch-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f43f5e, #ec4899, #8b5cf6);
+  color: #ffffff !important;
+  font-weight: 900;
+  font-size: 0.96rem;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(236, 72, 153, 0.45);
+  transition: transform 0.16s ease, filter 0.16s ease;
+  white-space: nowrap;
+}
+
+.anime-launch-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.08);
+}

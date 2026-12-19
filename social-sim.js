@@ -146,6 +146,7 @@ class SocialSimController {
     this.activeSlot = 1; // 1..4（每人每案最多可扮演 4 個角色留言）
     this.loadedExistingForKey = "";
     this.isComposing = false;
+    this.sortBy = "latest"; // "latest" | "total" | "likes" | "reposts" | "anger"
     this._shellKey = "";
     this._liveTimer = null;
   }
@@ -419,14 +420,83 @@ class SocialSimController {
       : `<span class="sync-badge sync-local">● 本機即時同步</span>`;
   }
 
+  setSort(sortKey) {
+    const allowed = ["latest", "total", "likes", "reposts", "anger"];
+    this.sortBy = allowed.includes(sortKey) ? sortKey : "latest";
+    const barEl = document.getElementById(`${this.containerId}_sortBar`);
+    if (barEl) {
+      barEl.innerHTML = this.buildSortBarInnerHtml();
+    }
+    this.patchLiveFeed();
+  }
+
+  sortStudentThreads(posts) {
+    const arr = Array.isArray(posts) ? [...posts] : [];
+    const totalOf = (p) => (Number(p.likes) || 0) + (Number(p.reposts) || 0) + (Number(p.anger) || 0);
+    const tsOf = (p) => Number(p.updatedAt || p.createdAt) || 0;
+    if (this.sortBy === "likes") {
+      return arr.sort((a, b) => (Number(b.likes) || 0) - (Number(a.likes) || 0) || totalOf(b) - totalOf(a) || tsOf(b) - tsOf(a));
+    }
+    if (this.sortBy === "reposts") {
+      return arr.sort((a, b) => (Number(b.reposts) || 0) - (Number(a.reposts) || 0) || totalOf(b) - totalOf(a) || tsOf(b) - tsOf(a));
+    }
+    if (this.sortBy === "anger") {
+      return arr.sort((a, b) => (Number(b.anger) || 0) - (Number(a.anger) || 0) || totalOf(b) - totalOf(a) || tsOf(b) - tsOf(a));
+    }
+    if (this.sortBy === "total") {
+      return arr.sort((a, b) => totalOf(b) - totalOf(a) || tsOf(b) - tsOf(a));
+    }
+    return arr.sort((a, b) => tsOf(b) - tsOf(a));
+  }
+
+  buildSortBarInnerHtml() {
+    const inst = this.instanceName;
+    const opts = [
+      { key: "latest", label: "🕒 最新發表" },
+      { key: "total", label: "🏆 總回應最多" },
+      { key: "likes", label: "🤍 認同最多" },
+      { key: "reposts", label: "🔁 轉發最多" },
+      { key: "anger", label: "🔥 炎上最多" }
+    ];
+    return `
+      <span class="threads-sort-label">📊 依回應排序：</span>
+      <div class="threads-sort-pills" role="group" aria-label="Threads 串文排序方式">
+        ${opts.map((o) => `
+          <button type="button" class="threads-sort-btn ${this.sortBy === o.key ? "active" : ""}" onclick="window.${inst}.setSort('${o.key}')">
+            ${o.label}
+          </button>
+        `).join("")}
+      </div>
+    `;
+  }
+
   buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots) {
     const inst = this.instanceName;
+    let studentRank = 0;
     return allThreads.map((p) => {
       const r = getSimRole(p.roleId);
       const isMine = !p.isSeed && String(p.studentId) === myStudentId;
       const slotNum = Math.min(maxSlots, Math.max(1, Number(p.slot) || 1));
       const targetKey = p.slotKey || `${p.studentId}__s${slotNum}`;
       const hist = Array.isArray(p.history) ? p.history : [];
+
+      let rankBadgeHtml = "";
+      if (!p.isSeed && this.sortBy !== "latest") {
+        studentRank++;
+        const metricVal = this.sortBy === "likes"
+          ? (Number(p.likes) || 0)
+          : (this.sortBy === "reposts"
+              ? (Number(p.reposts) || 0)
+              : (this.sortBy === "anger"
+                  ? (Number(p.anger) || 0)
+                  : ((Number(p.likes) || 0) + (Number(p.reposts) || 0) + (Number(p.anger) || 0))));
+        if (studentRank <= 3 && metricVal > 0) {
+          const medal = ["🥇", "🥈", "🥉"][studentRank - 1];
+          const metricName = { total: "總回應", likes: "認同", reposts: "轉發", anger: "炎上" }[this.sortBy] || "熱度";
+          rankBadgeHtml = `<span class="threads-rank-badge rank-${studentRank}">${medal} 第${studentRank}名（${metricName} ${metricVal}）</span>`;
+        }
+      }
+
       const teacherHistoryHtml = (isTeacher && !p.isSeed && hist.length > 0) ? `
         <details style="margin-top:8px;background:var(--bg-subtle);border:1px dashed var(--brass);border-radius:8px;padding:6px 10px;font-size:0.78rem;">
           <summary style="cursor:pointer;font-weight:800;color:var(--brass);">
@@ -466,6 +536,7 @@ class SocialSimController {
           <div class="thread-avatar ${r.avClass}">${r.avatar}</div>
           <div>
             <div class="thread-head">
+              ${rankBadgeHtml}
               <span class="thread-author">${escapeSimHtml(p.author)}</span>
               <span class="thread-role-tag">${r.name}</span>
               ${!p.isSeed ? `<span style="font-size:0.72rem;color:var(--ink-muted);font-family:var(--font-mono);">#${slotNum}</span>` : ""}
@@ -502,7 +573,9 @@ class SocialSimController {
     const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
     const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
     const myStudentId = user ? String(user.studentId) : "";
-    const studentThreads = typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : [];
+    const studentThreads = this.sortStudentThreads(
+      typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : []
+    );
     const allThreads = [...studentThreads, ...this.seedThreads];
 
     feedEl.innerHTML = this.buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots);
@@ -566,7 +639,9 @@ class SocialSimController {
     const role = getSimRole(this.roleId);
     const lockedByPause = Boolean(threadsPaused && !isTeacher);
 
-    const studentThreads = typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : [];
+    const studentThreads = this.sortStudentThreads(
+      typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : []
+    );
     const myPosts = this.getMyPosts();
     const usedRoles = new Set(myPosts.map((p) => p.roleId));
     const usedCount = myPosts.length;
@@ -662,6 +737,9 @@ class SocialSimController {
           return `<div id="${this.containerId}_charCounter" class="char-counter-bar ${meta.css}">${meta.text}</div>`;
         })()}
       </form>
+      <div id="${this.containerId}_sortBar" class="threads-sort-bar">
+        ${this.buildSortBarInnerHtml()}
+      </div>
       <div id="${this.containerId}_feedList">
         ${this.buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots)}
       </div>

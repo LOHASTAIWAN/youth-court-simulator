@@ -354,7 +354,8 @@ function renderCourseLessonBar() {
               已自動設定「第二節課唯一指定討論 3 案」：<strong>編號 #11（6-1）兒少性剝削</strong>、<strong>編號 #09（5-1）妨害名譽</strong>、<strong>編號 #15（7-2）性暴力</strong>！
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <a href="case-anime.html?case=6-1" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">🎬 觀看 3 案日版動畫劇場（全螢幕）</a>
             ${teacher ? `<button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第一節課《楊承勳命案》</button>` : ""}
           </div>
         </div>
@@ -817,6 +818,25 @@ function renderBench() {
     </div>
   ` : "";
 
+  const animeObj = (typeof hasAnimeForCase === "function" && hasAnimeForCase(c.id))
+    ? getAnimeCaseById(c.id)
+    : null;
+  const animeBannerHtml = animeObj ? `
+    <div class="anime-launch-banner" role="region" aria-label="虛擬日版風格動畫劇場">
+      <div class="anime-launch-left">
+        <img src="${animeObj.scenes[0].image}" alt="${escapeHtml(animeObj.title)} 日版動畫預覽" class="anime-launch-thumb" />
+        <div>
+          <div style="font-size:0.76rem;font-weight:900;color:#f472b6;letter-spacing:0.05em;">🎬 第二節課專屬｜虛擬日版風格動畫劇場（青少年角色 × 真人配音 × BGM）</div>
+          <div style="font-size:1.02rem;font-weight:900;color:#ffffff;margin:2px 0;">《${escapeHtml(animeObj.title)}》動畫劇情版</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">支援教室大電視 16:9 全螢幕播放，透過 8 幕虛擬動漫對白與場景帶全班秒懂案發經過！</div>
+        </div>
+      </div>
+      <a href="case-anime.html?case=${encodeURIComponent(c.id)}" target="_blank" rel="noopener" class="anime-launch-btn">
+        ▶ 立即播放動畫劇場（全螢幕）→
+      </a>
+    </div>
+  ` : "";
+
   bench.innerHTML = `
     <div class="bench-header">
       <div class="bench-meta-row">
@@ -830,6 +850,7 @@ function renderBench() {
         <span style="font-size:0.8rem;color:var(--ink-muted);font-family:var(--font-mono);">${c.rank}</span>
       </div>
       <h2>${c.title}</h2>
+      ${animeBannerHtml}
       ${dedicatedCtaHtml}
       ${lawCardHtml}
     </div>
