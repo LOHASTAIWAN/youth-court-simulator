@@ -147,6 +147,7 @@ class SocialSimController {
     this.loadedExistingForKey = "";
     this.isComposing = false;
     this.sortBy = "latest"; // "latest" | "total" | "likes" | "reposts" | "anger"
+    this.roleFilter = "all"; // "all" | "perpetrator" | "victim" | "lawyer" | "passerby" | "troll"
     this._shellKey = "";
     this._liveTimer = null;
   }
@@ -156,6 +157,7 @@ class SocialSimController {
     this.topicTitle = topicTitle;
     this.hashtag = hashtag || "#法治思辨";
     this.seedThreads = seedThreads || [];
+    this.roleFilter = "all";
     this.loadedExistingForKey = "";
     this._shellKey = "";
     this.syncComposerSlot(false);
@@ -423,10 +425,12 @@ class SocialSimController {
   setSort(sortKey) {
     const allowed = ["latest", "total", "likes", "reposts", "anger"];
     this.sortBy = allowed.includes(sortKey) ? sortKey : "latest";
-    const barEl = document.getElementById(`${this.containerId}_sortBar`);
-    if (barEl) {
-      barEl.innerHTML = this.buildSortBarInnerHtml();
-    }
+    this.patchLiveFeed();
+  }
+
+  setRoleFilter(roleKey) {
+    const allowed = ["all", ...SOCIAL_SIM_ROLES.map((r) => r.id)];
+    this.roleFilter = allowed.includes(roleKey) ? roleKey : "all";
     this.patchLiveFeed();
   }
 
@@ -449,29 +453,69 @@ class SocialSimController {
     return arr.sort((a, b) => tsOf(b) - tsOf(a));
   }
 
-  buildSortBarInnerHtml() {
+  filterByRole(posts) {
+    if (!this.roleFilter || this.roleFilter === "all") return posts;
+    return (Array.isArray(posts) ? posts : []).filter((p) => p.roleId === this.roleFilter);
+  }
+
+  buildSortBarInnerHtml(studentThreads = []) {
     const inst = this.instanceName;
     const opts = [
-      { key: "latest", label: "🕒 最新發表" },
-      { key: "total", label: "🏆 總回應最多" },
-      { key: "likes", label: "🤍 認同最多" },
-      { key: "reposts", label: "🔁 轉發最多" },
-      { key: "anger", label: "🔥 炎上最多" }
+      { key: "latest", label: "🕒 最新" },
+      { key: "total", label: "🏆 總回應" },
+      { key: "likes", label: "🤍 認同" },
+      { key: "reposts", label: "🔁 轉發" },
+      { key: "anger", label: "🔥 炎上" }
     ];
+    const uniqueStudents = new Set(studentThreads.map((p) => String(p.studentId || p.author || "")).filter(Boolean)).size;
+    const sumLikes = studentThreads.reduce((acc, p) => acc + (Number(p.likes) || 0), 0);
+    const sumReposts = studentThreads.reduce((acc, p) => acc + (Number(p.reposts) || 0), 0);
+    const sumAnger = studentThreads.reduce((acc, p) => acc + (Number(p.anger) || 0), 0);
+    const roleCounts = {};
+    studentThreads.forEach((p) => { roleCounts[p.roleId] = (roleCounts[p.roleId] || 0) + 1; });
+
     return `
-      <span class="threads-sort-label">📊 依回應排序：</span>
-      <div class="threads-sort-pills" role="group" aria-label="Threads 串文排序方式">
-        ${opts.map((o) => `
-          <button type="button" class="threads-sort-btn ${this.sortBy === o.key ? "active" : ""}" onclick="window.${inst}.setSort('${o.key}')">
-            ${o.label}
-          </button>
-        `).join("")}
+      <div class="threads-sort-row">
+        <div class="threads-sort-group">
+          <span class="threads-sort-label">📊 排序：</span>
+          <div class="threads-sort-pills" role="group" aria-label="Threads 串文排序方式">
+            ${opts.map((o) => `
+              <button type="button" class="threads-sort-btn ${this.sortBy === o.key ? "active" : ""}" onclick="window.${inst}.setSort('${o.key}')">
+                ${o.label}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+        <div class="threads-live-stats" aria-label="本班即時統計">
+          <span>👥 <strong>${uniqueStudents}</strong> 人發言</span>
+          <span>🤍 <strong>${sumLikes}</strong></span>
+          <span>🔁 <strong>${sumReposts}</strong></span>
+          <span>🔥 <strong>${sumAnger}</strong></span>
+        </div>
+      </div>
+      <div class="threads-filter-row" role="group" aria-label="依扮演角色篩選串文">
+        <span class="threads-sort-label">🎭 角色篩選：</span>
+        <button type="button" class="threads-role-pill ${this.roleFilter === "all" ? "active" : ""}" onclick="window.${inst}.setRoleFilter('all')">
+          全部 (${studentThreads.length})
+        </button>
+        ${SOCIAL_SIM_ROLES.map((r) => {
+          const shortName = r.name.replace(/（.*?）/g, "");
+          const cnt = roleCounts[r.id] || 0;
+          return `
+            <button type="button" class="threads-role-pill ${this.roleFilter === r.id ? "active" : ""}" onclick="window.${inst}.setRoleFilter('${r.id}')">
+              ${shortName} (${cnt})
+            </button>
+          `;
+        }).join("")}
       </div>
     `;
   }
 
   buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots) {
     const inst = this.instanceName;
+    if (!allThreads.length) {
+      return `<div class="empty-state" style="padding:20px 14px;">目前此角色分類尚無串文，切換「全部」或點上方搶先扮演發言！</div>`;
+    }
     let studentRank = 0;
     return allThreads.map((p) => {
       const r = getSimRole(p.roleId);
@@ -561,7 +605,7 @@ class SocialSimController {
     }).join("");
   }
 
-  // 防打斷防卡頓：僅局部更新串文列表與溫度計，絕不重建輸入框（解決平板打字中斷與多人同時送出卡頓）
+  // 防打斷防卡頓：僅局部更新串文列表、排序篩選列與溫度計，絕不重建輸入框（解決平板打字中斷與多人同時送出卡頓）
   patchLiveFeed() {
     const feedEl = document.getElementById(`${this.containerId}_feedList`);
     if (!feedEl) {
@@ -576,7 +620,14 @@ class SocialSimController {
     const studentThreads = this.sortStudentThreads(
       typeof getClassPosts === "function" ? getClassPosts(classCode, this.topicKey, "threads") : []
     );
-    const allThreads = [...studentThreads, ...this.seedThreads];
+    const filteredStudent = this.filterByRole(studentThreads);
+    const filteredSeeds = this.filterByRole(this.seedThreads);
+    const allThreads = [...filteredStudent, ...filteredSeeds];
+
+    const barEl = document.getElementById(`${this.containerId}_sortBar`);
+    if (barEl) {
+      barEl.innerHTML = this.buildSortBarInnerHtml(studentThreads);
+    }
 
     feedEl.innerHTML = this.buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots);
 
@@ -658,7 +709,7 @@ class SocialSimController {
 
     this._lastPausedState = threadsPaused;
     this._shellKey = nextShellKey;
-    const allThreads = [...studentThreads, ...this.seedThreads];
+    const allThreads = [...this.filterByRole(studentThreads), ...this.filterByRole(this.seedThreads)];
     const heat = this.computeHeat(studentThreads);
     const heatTitle = heat >= 72
       ? `🔥 高度炎上公審（輿論熱度 ${heat}°）`
@@ -738,7 +789,7 @@ class SocialSimController {
         })()}
       </form>
       <div id="${this.containerId}_sortBar" class="threads-sort-bar">
-        ${this.buildSortBarInnerHtml()}
+        ${this.buildSortBarInnerHtml(studentThreads)}
       </div>
       <div id="${this.containerId}_feedList">
         ${this.buildFeedItemsHtml(allThreads, myStudentId, isTeacher, maxSlots)}

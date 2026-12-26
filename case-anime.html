@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🎬 虛擬日版風格動畫劇場｜🌈🚨青少年法治教育與個人與法律界限</title>
+  <title>🎬 虛擬日本動漫風格動畫劇場｜🌈🚨青少年法治教育與個人與法律界限</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
@@ -27,63 +27,95 @@
       min-height: 100vh;
     }
 
-    /* Top Header */
+    /* Ultra-Compact Top Header (節省垂直空間，讓16:9劇場直占最大版面) */
     .anime-header {
       max-width: 1480px;
       margin: 0 auto;
-      padding: 12px 20px;
+      padding: 8px 18px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px;
     }
     .anime-header-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .back-home-pill {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 8px 14px;
-      border-radius: 10px;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 8px;
       background: rgba(255, 255, 255, 0.1);
       border: 1px solid var(--border);
       color: #fff;
       text-decoration: none;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.8rem;
       transition: all 0.15s ease;
     }
     .back-home-pill:hover { background: rgba(255, 255, 255, 0.18); transform: translateX(-2px); }
 
     .anime-brand-title {
-      font-size: 1.12rem;
+      font-size: 0.98rem;
       font-weight: 900;
       background: linear-gradient(90deg, #38bdf8, #f472b6, #fbbf24);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
+    .anime-switcher-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .anime-lesson-tabs {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .anime-lesson-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .anime-lesson-pill.active {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+    }
+
     .anime-case-switcher {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
     .anime-case-tab {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 13px;
+      gap: 5px;
+      padding: 5px 11px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: rgba(15, 23, 42, 0.85);
       color: #cbd5e1;
       font-family: inherit;
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -94,31 +126,50 @@
       border-color: transparent;
       color: #fff;
       font-weight: 900;
-      box-shadow: 0 4px 16px rgba(236, 72, 153, 0.42);
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.42);
     }
     .anime-tab-seq {
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.76rem;
-      padding: 1px 6px;
-      border-radius: 6px;
+      font-size: 0.72rem;
+      padding: 1px 5px;
+      border-radius: 5px;
       background: rgba(0, 0, 0, 0.35);
     }
 
-    /* Main Theater Wrapper */
+    /* Main Theater Wrapper — 自動貼合單頁視窗高度，大電視／筆電／平板零捲動完整收看 */
     .theater-shell {
-      max-width: 1420px;
+      max-width: min(1460px, calc((100vh - 166px) * 16 / 9 + 36px));
       margin: 0 auto;
-      padding: 0 20px 28px;
+      padding: 0 18px 10px;
     }
 
     .theater-root {
       background: #05070e;
       border: 2px solid rgba(168, 85, 247, 0.45);
-      border-radius: 20px;
+      border-radius: 16px;
       overflow: hidden;
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 0 0 40px rgba(139, 92, 246, 0.22);
       display: flex;
       flex-direction: column;
+      position: relative;
+    }
+
+    /* Smooth Top Progress Bar */
+    .anime-progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      z-index: 25;
+    }
+    .anime-progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, #38bdf8, #f472b6, #fbbf24);
+      box-shadow: 0 0 10px rgba(244, 114, 182, 0.8);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Fullscreen TV Mode */
@@ -134,14 +185,37 @@
     .theater-root:fullscreen .anime-stage {
       flex: 1;
       aspect-ratio: auto;
-      height: calc(100vh - 70px);
+      height: 100vh;
+      max-height: 100vh;
     }
-    .theater-root:fullscreen .anime-subtitle-text {
-      font-size: clamp(1.35rem, 2.35vw, 2.15rem);
-      line-height: 1.55;
+    .theater-root:fullscreen .anime-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(9, 13, 28, 0.88);
+      backdrop-filter: blur(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .theater-root:fullscreen.fs-controls-idle .anime-controls {
+      opacity: 0;
+      transform: translateY(100%);
+      pointer-events: none;
     }
     .theater-root:fullscreen .anime-dialogue-box {
-      padding: 20px 36px 24px;
+      bottom: 72px;
+      transition: bottom 0.35s ease;
+    }
+    .theater-root:fullscreen.fs-controls-idle .anime-dialogue-box {
+      bottom: 24px;
+    }
+    .theater-root:fullscreen .anime-subtitle-text {
+      font-size: clamp(1.45rem, 2.45vw, 2.25rem);
+      line-height: 1.55;
+    }
+    .theater-root.sub-compact .anime-subtitle-text {
+      font-size: clamp(0.95rem, 1.45vw, 1.28rem) !important;
     }
 
     /* 16:9 Widescreen Anime Stage */
@@ -149,11 +223,13 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 168px);
       background: #02040a;
       overflow: hidden;
       user-select: none;
     }
 
+    /* Dual-Layer Crossfade Background */
     .anime-bg-img {
       position: absolute;
       inset: 0;
@@ -161,27 +237,21 @@
       height: 100%;
       object-fit: cover;
       transform-origin: center center;
-      will-change: transform;
-      transition: opacity 0.45s ease;
+      will-change: transform, opacity;
+      opacity: 0;
+      transition: opacity 0.65s ease;
+      z-index: 1;
+    }
+    .anime-bg-img.is-active {
+      opacity: 1;
+      z-index: 2;
     }
 
     /* Ken Burns Cinematic Camera Motions */
-    @keyframes kenZoomIn {
-      0% { transform: scale(1.0); }
-      100% { transform: scale(1.11); }
-    }
-    @keyframes kenZoomOut {
-      0% { transform: scale(1.12); }
-      100% { transform: scale(1.0); }
-    }
-    @keyframes kenPanRight {
-      0% { transform: scale(1.1) translateX(-2.5%); }
-      100% { transform: scale(1.1) translateX(2.5%); }
-    }
-    @keyframes kenPanLeft {
-      0% { transform: scale(1.1) translateX(2.5%); }
-      100% { transform: scale(1.1) translateX(-2.5%); }
-    }
+    @keyframes kenZoomIn { 0% { transform: scale(1.0); } 100% { transform: scale(1.11); } }
+    @keyframes kenZoomOut { 0% { transform: scale(1.12); } 100% { transform: scale(1.0); } }
+    @keyframes kenPanRight { 0% { transform: scale(1.1) translateX(-2.5%); } 100% { transform: scale(1.1) translateX(2.5%); } }
+    @keyframes kenPanLeft { 0% { transform: scale(1.1) translateX(2.5%); } 100% { transform: scale(1.1) translateX(-2.5%); } }
     @keyframes kenShake {
       0%, 100% { transform: scale(1.08) translate(0, 0); }
       15% { transform: scale(1.09) translate(-5px, 3px); }
@@ -201,9 +271,9 @@
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(180deg, rgba(4, 7, 16, 0.68) 0%, rgba(4, 7, 16, 0.05) 22%, rgba(4, 7, 16, 0.06) 55%, rgba(4, 7, 16, 0.92) 100%);
+        linear-gradient(180deg, rgba(4, 7, 16, 0.65) 0%, rgba(4, 7, 16, 0.04) 22%, rgba(4, 7, 16, 0.06) 56%, rgba(4, 7, 16, 0.92) 100%);
       pointer-events: none;
-      z-index: 2;
+      z-index: 3;
     }
 
     /* Visual Effects Layer */
@@ -212,7 +282,7 @@
       inset: 0;
       pointer-events: none;
       overflow: hidden;
-      z-index: 3;
+      z-index: 4;
     }
 
     @keyframes petalFall {
@@ -247,14 +317,37 @@
       animation: rainFall 1.15s linear infinite;
     }
 
+    /* Cyber AI Deepfake Matrix FX */
+    @keyframes scanMove {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(100vh); }
+    }
+    @keyframes nodeBlink {
+      0%, 100% { opacity: 0.15; transform: scale(0.8); }
+      50% { opacity: 0.85; transform: scale(1.35); }
+    }
+    .fx-cyber .cyber-scanline {
+      position: absolute;
+      left: 0; right: 0; height: 90px;
+      background: linear-gradient(180deg, transparent, rgba(6, 182, 212, 0.22), transparent);
+      animation: scanMove 4.2s linear infinite;
+    }
+    .fx-cyber .cyber-node {
+      position: absolute;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22d3ee;
+      box-shadow: 0 0 12px #22d3ee, 0 0 24px #8b5cf6;
+      animation: nodeBlink 2.2s ease-in-out infinite;
+    }
+
     @keyframes speedPulse {
-      0%, 100% { opacity: 0.32; transform: scale(1); }
-      50% { opacity: 0.56; transform: scale(1.03); }
+      0%, 100% { opacity: 0.30; transform: scale(1); }
+      50% { opacity: 0.52; transform: scale(1.03); }
     }
     .fx-speedlines .speedlines-ring {
       position: absolute;
       inset: -12%;
-      background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.16) 0deg 1.4deg, transparent 1.4deg 8deg);
+      background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.15) 0deg 1.4deg, transparent 1.4deg 8deg);
       -webkit-mask-image: radial-gradient(circle, transparent 42%, black 85%);
       mask-image: radial-gradient(circle, transparent 42%, black 85%);
       animation: speedPulse 0.45s ease-in-out infinite;
@@ -269,15 +362,15 @@
     /* Top HUD inside Stage */
     .anime-stage-top {
       position: absolute;
-      top: 16px;
-      left: 20px;
-      right: 20px;
+      top: 14px;
+      left: 18px;
+      right: 18px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      z-index: 5;
+      z-index: 6;
       pointer-events: none;
     }
     .anime-chapter-badge {
@@ -286,10 +379,10 @@
       border: 1px solid rgba(244, 114, 182, 0.55);
       border-left: 4px solid #f472b6;
       color: #fff;
-      padding: 6px 14px;
+      padding: 5px 13px;
       border-radius: 10px;
       font-weight: 900;
-      font-size: clamp(0.84rem, 1.25vw, 1.08rem);
+      font-size: clamp(0.84rem, 1.25vw, 1.06rem);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     }
     .anime-time-place {
@@ -299,17 +392,17 @@
       color: #e2e8f0;
       padding: 5px 12px;
       border-radius: 999px;
-      font-size: clamp(0.76rem, 1.05vw, 0.94rem);
+      font-size: clamp(0.76rem, 1.05vw, 0.92rem);
       font-weight: 700;
     }
 
-    /* In-Scene Callout Cards (Phone Chat / IG Post / Legal Warning) */
+    /* In-Scene Callout Cards */
     .anime-callout-slot {
       position: absolute;
-      top: 68px;
-      right: 24px;
-      max-width: min(440px, 46%);
-      z-index: 6;
+      top: 52px;
+      right: 16px;
+      max-width: min(370px, 35%);
+      z-index: 7;
       pointer-events: none;
     }
     @keyframes calloutPop {
@@ -318,8 +411,8 @@
     }
     .anime-callout {
       animation: calloutPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      border-radius: 14px;
-      padding: 13px 16px;
+      border-radius: 12px;
+      padding: 10px 13px;
       backdrop-filter: blur(12px);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
     }
@@ -333,17 +426,17 @@
       border: 2px solid #fbbf24;
       color: #fef3c7;
     }
-    .callout-title { font-weight: 900; font-size: clamp(0.86rem, 1.2vw, 1.05rem); margin-bottom: 4px; }
-    .callout-body { font-size: clamp(0.78rem, 1.05vw, 0.95rem); line-height: 1.55; }
+    .callout-title { font-weight: 900; font-size: clamp(0.84rem, 1.15vw, 1rem); margin-bottom: 3px; }
+    .callout-body { font-size: clamp(0.76rem, 1vw, 0.9rem); line-height: 1.5; }
 
     .anime-callout-phone {
       background: rgba(15, 23, 42, 0.92);
       border: 2px solid #38bdf8;
       color: #f8fafc;
     }
-    .callout-phone-head { font-weight: 900; font-size: 0.88rem; color: #38bdf8; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 6px; margin-bottom: 8px; }
-    .callout-phone-msgs { display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
-    .callout-phone-msg { background: rgba(255,255,255,0.08); padding: 6px 9px; border-radius: 8px; line-height: 1.45; }
+    .callout-phone-head { font-weight: 900; font-size: 0.82rem; color: #38bdf8; border-bottom: 1px solid rgba(255,255,255,0.14); padding-bottom: 4px; margin-bottom: 6px; }
+    .callout-phone-msgs { display: flex; flex-direction: column; gap: 5px; font-size: 0.78rem; }
+    .callout-phone-msg { background: rgba(255,255,255,0.08); padding: 5px 8px; border-radius: 7px; line-height: 1.4; }
     .callout-phone-msg.danger { background: rgba(225, 29, 72, 0.35); border: 1px solid #fb7185; color: #ffe4e6; font-weight: 800; }
 
     .anime-callout-ig {
@@ -351,23 +444,23 @@
       border: 2px solid #ec4899;
       color: #fff;
     }
-    .callout-ig-head { font-weight: 900; font-size: 0.86rem; color: #f472b6; margin-bottom: 6px; }
-    .callout-ig-body { font-size: 0.86rem; line-height: 1.5; background: rgba(255,255,255,0.07); padding: 8px 10px; border-radius: 8px; margin-bottom: 7px; }
-    .callout-ig-stats { font-size: 0.78rem; font-weight: 800; color: #fbbf24; }
+    .callout-ig-head { font-weight: 900; font-size: 0.82rem; color: #f472b6; margin-bottom: 5px; }
+    .callout-ig-body { font-size: 0.82rem; line-height: 1.45; background: rgba(255,255,255,0.07); padding: 7px 9px; border-radius: 7px; margin-bottom: 6px; }
+    .callout-ig-stats { font-size: 0.76rem; font-weight: 800; color: #fbbf24; }
 
     /* Visual Novel Bottom Dialogue Box */
     .anime-dialogue-box {
       position: absolute;
-      left: 20px;
-      right: 20px;
-      bottom: 18px;
-      z-index: 7;
-      background: rgba(8, 12, 26, 0.86);
+      left: 18px;
+      right: 18px;
+      bottom: 14px;
+      z-index: 8;
+      background: rgba(8, 12, 26, 0.84);
       backdrop-filter: blur(14px);
       border: 1.5px solid rgba(255, 255, 255, 0.24);
       border-top: 3px solid var(--pink);
-      border-radius: 16px;
-      padding: 15px 24px 18px;
+      border-radius: 14px;
+      padding: 11px 18px 12px;
       box-shadow: 0 12px 34px rgba(0, 0, 0, 0.7);
       cursor: pointer;
     }
@@ -378,7 +471,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
 
     .anime-speaker-badge {
@@ -388,23 +481,23 @@
       flex-wrap: wrap;
     }
     .speaker-avatar {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       background: var(--speaker-color, #38bdf8);
       display: grid;
       place-items: center;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       box-shadow: 0 0 14px color-mix(in srgb, var(--speaker-color, #38bdf8) 65%, transparent);
     }
     .speaker-name {
       font-family: "Noto Serif TC", serif;
-      font-size: clamp(1rem, 1.4vw, 1.32rem);
+      font-size: clamp(0.98rem, 1.38vw, 1.3rem);
       font-weight: 900;
       color: var(--speaker-color, #38bdf8);
     }
     .speaker-role {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 800;
       padding: 2px 9px;
       border-radius: 999px;
@@ -412,7 +505,7 @@
       color: #f8fafc;
     }
     .speaker-emo {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       padding: 2px 8px;
       border-radius: 999px;
@@ -425,34 +518,25 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      height: 20px;
+      height: 18px;
       opacity: 0.35;
       transition: opacity 0.2s ease;
     }
     .voice-wave.active { opacity: 1; }
-    .voice-wave span {
-      display: block;
-      width: 3px;
-      height: 6px;
-      border-radius: 3px;
-      background: #38bdf8;
-    }
-    @keyframes waveBounce {
-      0%, 100% { height: 5px; }
-      50% { height: 19px; }
-    }
+    .voice-wave span { display: block; width: 3px; height: 6px; border-radius: 3px; background: #38bdf8; }
+    @keyframes waveBounce { 0%, 100% { height: 5px; } 50% { height: 18px; } }
     .voice-wave.active span:nth-child(1) { animation: waveBounce 0.55s ease-in-out infinite 0s; }
     .voice-wave.active span:nth-child(2) { animation: waveBounce 0.55s ease-in-out infinite 0.12s; background: #f472b6; }
     .voice-wave.active span:nth-child(3) { animation: waveBounce 0.55s ease-in-out infinite 0.24s; background: #fbbf24; }
     .voice-wave.active span:nth-child(4) { animation: waveBounce 0.55s ease-in-out infinite 0.36s; background: #34d399; }
 
     .anime-subtitle-text {
-      font-size: clamp(1.06rem, 1.75vw, 1.55rem);
+      font-size: clamp(1.06rem, 1.72vw, 1.54rem);
       font-weight: 700;
-      line-height: 1.62;
+      line-height: 1.6;
       color: #ffffff;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
-      min-height: 2.6em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.78);
+      min-height: 2.5em;
     }
 
     /* Intro & Ending Overlays */
@@ -472,208 +556,93 @@
     .anime-intro-card, .anime-end-card {
       max-width: 760px;
       width: 100%;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(15, 23, 42, 0.92);
       border: 2px solid rgba(244, 114, 182, 0.55);
       border-radius: 22px;
-      padding: 28px 32px;
+      padding: 26px 30px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
     }
-    .anime-intro-kicker {
-      font-size: 0.86rem;
-      font-weight: 900;
-      color: #38bdf8;
-      letter-spacing: 0.06em;
-      margin-bottom: 10px;
-    }
-    .anime-intro-badge {
-      display: inline-block;
-      padding: 4px 14px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 900;
-      color: #fff;
-      margin-bottom: 12px;
-    }
-    .anime-intro-card h2, .anime-end-card h2 {
-      font-family: "Noto Serif TC", serif;
-      font-size: clamp(1.35rem, 2.5vw, 2.05rem);
-      margin-bottom: 10px;
-      color: #fff;
-    }
-    .anime-intro-sub {
-      font-size: clamp(0.92rem, 1.3vw, 1.12rem);
-      color: #cbd5e1;
-      margin-bottom: 16px;
-    }
-    .anime-intro-meta {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: #fde68a;
-      margin-bottom: 22px;
-    }
-    .anime-intro-meta span {
-      background: rgba(255, 255, 255, 0.08);
-      padding: 5px 11px;
-      border-radius: 999px;
-    }
-    .anime-intro-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-    }
+    .anime-intro-kicker { font-size: 0.84rem; font-weight: 900; color: #38bdf8; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .anime-intro-badge { display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 900; color: #fff; margin-bottom: 10px; }
+    .anime-intro-card h2, .anime-end-card h2 { font-family: "Noto Serif TC", serif; font-size: clamp(1.3rem, 2.4vw, 2rem); margin-bottom: 8px; color: #fff; }
+    .anime-intro-sub { font-size: clamp(0.9rem, 1.25vw, 1.1rem); color: #cbd5e1; margin-bottom: 14px; }
+    .anime-intro-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 0.8rem; font-weight: 700; color: #fde68a; margin-bottom: 20px; }
+    .anime-intro-meta span { background: rgba(255, 255, 255, 0.08); padding: 4px 11px; border-radius: 999px; }
+    .anime-intro-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
     .anime-big-play-btn {
-      padding: 14px 26px;
-      border-radius: 14px;
-      border: none;
-      background: linear-gradient(135deg, #f43f5e, #ec4899, #8b5cf6);
-      color: #fff;
-      font-family: inherit;
-      font-size: 1.05rem;
-      font-weight: 900;
-      cursor: pointer;
-      box-shadow: 0 8px 26px rgba(236, 72, 153, 0.5);
-      transition: transform 0.16s ease;
+      padding: 13px 24px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #f43f5e, #ec4899, #8b5cf6); color: #fff;
+      font-family: inherit; font-size: 1.02rem; font-weight: 900; cursor: pointer;
+      box-shadow: 0 8px 26px rgba(236, 72, 153, 0.5); transition: transform 0.16s ease;
     }
     .anime-big-play-btn:hover { transform: scale(1.04); }
     .anime-fs-intro-btn {
-      padding: 14px 22px;
-      border-radius: 14px;
-      border: 2px solid #38bdf8;
-      background: rgba(56, 189, 248, 0.16);
-      color: #e0f2fe;
-      font-family: inherit;
-      font-size: 1rem;
-      font-weight: 900;
-      cursor: pointer;
+      padding: 13px 20px; border-radius: 14px; border: 2px solid #38bdf8;
+      background: rgba(56, 189, 248, 0.16); color: #e0f2fe;
+      font-family: inherit; font-size: 0.98rem; font-weight: 900; cursor: pointer;
     }
     .anime-fs-intro-btn:hover { background: rgba(56, 189, 248, 0.3); }
 
     .anime-end-law {
-      background: rgba(251, 191, 36, 0.14);
-      border: 1px solid rgba(251, 191, 36, 0.45);
-      color: #fde68a;
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      font-weight: 800;
-      margin-bottom: 12px;
+      background: rgba(251, 191, 36, 0.14); border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a; padding: 8px 14px; border-radius: 10px; font-size: 0.86rem; font-weight: 800; margin-bottom: 10px;
     }
-    .anime-end-dilemma {
-      font-size: clamp(0.96rem, 1.35vw, 1.16rem);
-      line-height: 1.65;
-      color: #f1f5f9;
-      margin-bottom: 20px;
-    }
-    .anime-end-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-    .anime-action-btn {
-      padding: 12px 20px;
-      border-radius: 12px;
-      text-decoration: none;
-      font-weight: 900;
-      font-size: 0.96rem;
-      color: #fff;
-      transition: transform 0.15s ease;
-    }
+    .anime-end-dilemma { font-size: clamp(0.95rem, 1.3vw, 1.14rem); line-height: 1.65; color: #f1f5f9; margin-bottom: 18px; }
+    .anime-end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 12px; }
+    .anime-action-btn { padding: 11px 18px; border-radius: 12px; text-decoration: none; font-weight: 900; font-size: 0.94rem; color: #fff; transition: transform 0.15s ease; }
     .anime-action-btn:hover { transform: translateY(-2px); }
     .btn-neon-go { background: linear-gradient(135deg, #06b6d4, #6366f1); box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45); }
     .btn-gold-go { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45); }
-    .anime-end-subactions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-    }
+    .anime-end-subactions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
     /* Bottom Cinema Control Dock */
     .anime-controls {
       background: #0d1324;
       border-top: 1px solid var(--border);
-      padding: 11px 18px;
+      padding: 7px 12px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-    }
-    .ctrl-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .anime-ctrl-btn {
-      padding: 7px 13px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08);
-      color: #f8fafc;
-      font-family: inherit;
-      font-size: 0.84rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .anime-ctrl-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: var(--cyan); }
-    .anime-ctrl-btn.primary {
-      background: linear-gradient(135deg, #ec4899, #8b5cf6);
-      border-color: transparent;
-      padding: 7px 18px;
-    }
-
-    .anime-timeline-dots {
-      display: flex;
-      align-items: center;
       gap: 6px;
     }
+    .ctrl-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .anime-ctrl-btn {
+      padding: 5px 9px; border-radius: 7px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08); color: #f8fafc;
+      font-family: inherit; font-size: 0.76rem; font-weight: 800; cursor: pointer;
+      transition: all 0.15s ease; white-space: nowrap;
+    }
+    .anime-ctrl-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: var(--cyan); }
+    .anime-ctrl-btn.primary { background: linear-gradient(135deg, #ec4899, #8b5cf6); border-color: transparent; padding: 5px 13px; }
+
+    .anime-timeline-dots { display: flex; align-items: center; gap: 4px; }
     .anime-dot {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.07);
-      color: #94a3b8;
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.76rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.15s ease;
+      width: 23px; height: 23px; border-radius: 50%; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07); color: #94a3b8;
+      font-family: "JetBrains Mono", monospace; font-size: 0.7rem; font-weight: 800;
+      cursor: pointer; transition: all 0.15s ease;
     }
     .anime-dot.done { background: rgba(56, 189, 248, 0.25); border-color: #38bdf8; color: #e0f2fe; }
-    .anime-dot.active { background: #f472b6; border-color: #fbcfe8; color: #fff; transform: scale(1.15); box-shadow: 0 0 12px rgba(244, 114, 182, 0.7); }
+    .anime-dot.active { background: #f472b6; border-color: #fbcfe8; color: #fff; transform: scale(1.12); box-shadow: 0 0 12px rgba(244, 114, 182, 0.7); }
 
-    .scene-counter {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 0.82rem;
-      color: var(--muted);
-      font-weight: 700;
-    }
+    .scene-counter { font-family: "JetBrains Mono", monospace; font-size: 0.75rem; color: var(--muted); font-weight: 700; }
 
     .tv-shortcut-hint {
-      max-width: 1420px;
-      margin: 10px auto 0;
-      padding: 0 20px;
-      font-size: 0.8rem;
+      max-width: 1460px;
+      margin: 5px auto 0;
+      padding: 0 12px;
+      font-size: 0.72rem;
       color: var(--muted);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 8px;
+      gap: 4px;
     }
 
     @media (max-width: 768px) {
-      .anime-callout-slot { max-width: 86%; top: 56px; right: 10px; }
-      .anime-dialogue-box { left: 10px; right: 10px; bottom: 10px; padding: 11px 14px; }
+      .anime-callout-slot { max-width: 86%; top: 52px; right: 10px; }
+      .anime-dialogue-box { left: 10px; right: 10px; bottom: 10px; padding: 10px 14px; }
     }
   </style>
 </head>
@@ -681,19 +650,21 @@
 
 <header class="anime-header">
   <div class="anime-header-left">
-    <a href="index.html" class="back-home-pill">← 回首頁（免重登）</a>
-    <div>
-      <div class="anime-brand-title">🎬 第二節課 3 案｜虛擬日版風格動畫劇場</div>
-      <div style="font-size:0.76rem;color:#94a3b8;">青少年虛擬人物演出 × 台灣國語真人配音 × 日系情境 BGM × 大電視全螢幕</div>
-    </div>
+    <a href="index.html" class="back-home-pill">← 回首頁</a>
+    <div class="anime-brand-title">🎬 日本動漫風格動畫劇場</div>
   </div>
-  <div class="anime-case-switcher" id="animeCaseSwitcher"></div>
+  <div class="anime-switcher-wrap">
+    <div class="anime-lesson-tabs" id="animeLessonGroupTabs"></div>
+    <div class="anime-case-switcher" id="animeCaseSwitcher"></div>
+  </div>
 </header>
 
 <main class="theater-shell">
   <div class="theater-root" id="animeTheaterRoot">
+    <div class="anime-progress-track"><div class="anime-progress-fill" id="animeProgressFill"></div></div>
     <div class="anime-stage" id="animeStage">
-      <img id="animeBgImg" class="anime-bg-img" alt="日版風格案件動畫場景" />
+      <img id="animeBgImgA" class="anime-bg-img is-active" alt="日版動漫案件場景圖層A" />
+      <img id="animeBgImgB" class="anime-bg-img" alt="日版動漫案件場景圖層B" />
       <div class="anime-vignette"></div>
       <div class="anime-fx-layer" id="animeFxLayer"></div>
 
@@ -704,14 +675,14 @@
 
       <div class="anime-callout-slot" id="animeCalloutSlot"></div>
 
-      <div class="anime-dialogue-box" onclick="window.animePlayer.nextScene()" title="點擊可跳至下一句對白">
+      <div class="anime-dialogue-box" id="animeDialogueBox" onclick="window.animePlayer.nextScene()" title="點擊可跳至下一句對白">
         <div class="anime-dialogue-head">
           <div class="anime-speaker-badge" id="animeSpeakerBadge"></div>
           <div style="display:flex;align-items:center;gap:8px;">
             <div class="voice-wave" id="voiceWaveIndicator" aria-hidden="true">
               <span></span><span></span><span></span><span></span>
             </div>
-            <span style="font-size:0.74rem;color:#94a3b8;font-weight:700;">點擊字幕跳下一句 ▸</span>
+            <span style="font-size:0.72rem;color:#94a3b8;font-weight:700;">點擊跳下一句 ▸</span>
           </div>
         </div>
         <div class="anime-subtitle-text" id="animeSubtitleText"></div>
@@ -735,24 +706,25 @@
 
       <div class="ctrl-group">
         <button type="button" class="anime-ctrl-btn" id="animeSpeedBtn" onclick="window.animePlayer.cycleSpeed()">⏩ 1x</button>
+        <button type="button" class="anime-ctrl-btn" id="animeSubSizeBtn" onclick="window.animePlayer.toggleSubtitleSize()">🔤 大字幕</button>
         <button type="button" class="anime-ctrl-btn" id="animeVoiceBtn" onclick="window.animePlayer.toggleVoice()">🎙️ 真人配音</button>
-        <button type="button" class="anime-ctrl-btn" id="animeBgmBtn" onclick="window.animePlayer.toggleBgm()">🎵 BGM 開啟</button>
+        <button type="button" class="anime-ctrl-btn" id="animeBgmBtn" onclick="window.animePlayer.toggleBgm()">🎵 BGM開啟</button>
         <button type="button" class="anime-ctrl-btn" style="border-color:#38bdf8;color:#bae6fd;" onclick="window.animePlayer.toggleFullscreen()">⛶ 大電視全螢幕</button>
       </div>
     </div>
   </div>
 
   <div class="tv-shortcut-hint">
-    <span>⌨️ 教室大電視快捷鍵：<strong>空白鍵</strong> 播放／暫停 ｜ <strong>← / →</strong> 上一句／下一句 ｜ <strong>F</strong> 切換全螢幕 ｜ <strong>M</strong> 靜音 BGM</span>
-    <span>📌 播畢後可直接點畫面按鈕進入「STEP 1 Threads 討論」或「STEP 2 合議庭 × 白板」</span>
+    <span>⌨️ 教室大電視快捷鍵：<strong>空白鍵</strong> 播放/暫停 ｜ <strong>←/→</strong> 上/下一句 ｜ <strong>F</strong> 全螢幕（播放時自動隱藏控制列）｜ <strong>M</strong> BGM靜音</span>
+    <span>📌 播畢畫面可直接切換下一案或進入「STEP 1 Threads 討論」與「STEP 2 合議庭 × 白板」</span>
   </div>
 </main>
 
-<script src="anime-data.js?v=20261219-anime"></script>
-<script src="anime-player.js?v=20261219-anime"></script>
+<script src="anime-data.js?v=20261226-l3"></script>
+<script src="anime-player.js?v=20261226-l3"></script>
 <script>
 const p = new URLSearchParams(window.location.search);
-const initCase = p.get("case") || "6-1";
+const initCase = p.get("case") || "6-2";
 window.animePlayer.loadCase(initCase, false);
 </script>
 </body>

@@ -841,7 +841,8 @@ async function reactClassPost(classCode, topicKey, targetSlotKey, field) {
    與 教師隨時暫停／恢復「Threads 模擬討論」及「合議庭 × 白板投票」全域即時管控
    ========================================================================== */
 const YC_LESSON2_AUTO_CASES = ["6-1", "5-1", "7-2"];
-const YC_LESSON1_MIN_STUDENTS = 10; // 該班在《楊承勳命案》Threads 與白板投票皆達 10 位不重複學生即自動進入第二節課 3 案
+const YC_LESSON3_AUTO_CASES = ["6-2", "6-3", "5-2"];
+const YC_LESSON1_MIN_STUDENTS = 10; // 該班在《楊承勳命案》Threads 與白板投票皆達 10 位不重複學生即自動進入第二／三節課指定案件
 const YC_FEATURE_PAUSE_KEY = "yc_feature_pause_state_v1";
 const YC_CTRL_BOARD_ID = "ctrl__global_pause";
 const _lesson1InFlight = new Map();
@@ -1223,21 +1224,28 @@ function getVisibleCasesForPicker() {
   } catch (_) {}
   if (cfg.freeBrowseAllowed) return CASES_DATA;
 
-  // 若本班已完成第一節課《楊承勳命案》Threads＋白板投票，第二節課自動唯一指定 #11(6-1)、#09(5-1)、#15(7-2)
+  // 若本班已完成第一節課《楊承勳命案》Threads＋白板投票，開放第二節課（#11・#09・#15）與第三節課（#12・#13・#10）指定案件
   const activeClass = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
   const l1Done = activeClass ? getLesson1ProgressCache(activeClass).completed : false;
   if (l1Done) {
     const l2Ids = (cfg.manualLesson2Override && Array.isArray(cfg.lessons[2]) && cfg.lessons[2].length)
       ? cfg.lessons[2]
       : YC_LESSON2_AUTO_CASES;
-    const ordered = l2Ids.map((id) => CASES_DATA.find((c) => c.id === id)).filter(Boolean);
+    const l3Ids = (cfg.manualLesson3Override && Array.isArray(cfg.lessons[3]))
+      ? cfg.lessons[3]
+      : (Array.isArray(cfg.lessons[3]) && cfg.lessons[3].length ? cfg.lessons[3] : YC_LESSON3_AUTO_CASES);
+    const mergedIds = [];
+    [...l2Ids, ...l3Ids].forEach((id) => {
+      if (!mergedIds.includes(id)) mergedIds.push(id);
+    });
+    const ordered = mergedIds.map((id) => CASES_DATA.find((c) => c.id === id)).filter(Boolean);
     if (ordered.length) return ordered;
   }
 
   const allowedIds = new Set([
     ...(Array.isArray(cfg.lessons[1]) ? cfg.lessons[1] : ["0-1"]),
-    ...(Array.isArray(cfg.lessons[2]) ? cfg.lessons[2] : []),
-    ...(Array.isArray(cfg.lessons[3]) ? cfg.lessons[3] : [])
+    ...(cfg.manualLesson2Override && Array.isArray(cfg.lessons[2]) ? cfg.lessons[2] : []),
+    ...(cfg.manualLesson3Override && Array.isArray(cfg.lessons[3]) ? cfg.lessons[3] : [])
   ]);
   if (!allowedIds.size) allowedIds.add("0-1");
   return CASES_DATA.filter((c) => allowedIds.has(c.id));

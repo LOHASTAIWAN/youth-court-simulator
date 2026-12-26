@@ -1,8 +1,10 @@
 /* ==========================================================================
-   日版風格動畫劇場播放器引擎 (anime-player.js)
-   - 真人台灣國語神經網路語音 MP3 同步播放 + 預載無縫連播
-   - Web Audio API 多情緒日系動漫鋼琴弦樂 BGM（說話自動降音 Ducking）
-   - 16:9 大電視全螢幕播放、鏡頭運鏡（Ken Burns）、櫻花／雨滴／集中線特效、打字機字幕
+   日版風格動畫劇場播放器引擎 (anime-player.js v2.0)
+   - 支援第二節課 3 案（#11・#09・#15）與第三節課 3 案（#12・#13・#10），共 6 齣完整日漫劇場
+   - 48 段台灣國語神經網路真人配音 MP3 預載無縫連播
+   - 雙層淡入淡出景深運鏡（零黑屏閃爍）+ 櫻花／雨滴／集中線／AI 數位矩陣／金色法槌光束特效
+   - 多情緒日系動漫鋼琴弦樂 BGM（說話自動降音 Ducking + 轉場輕音效）
+   - 16:9 大電視全螢幕模式（閒置自動隱藏控制列、支援字幕大小切換與快捷鍵）
    ========================================================================== */
 
 class AnimeBgmEngine {
@@ -47,20 +49,20 @@ class AnimeBgmEngine {
   setMuted(muted) {
     this.muted = Boolean(muted);
     if (this.ctx && this.masterGain) {
-      const target = this.muted ? 0 : (this.ducked ? 0.11 : 0.24);
-      this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.15);
+      const target = this.muted ? 0 : (this.ducked ? 0.10 : 0.24);
+      this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.16);
     }
   }
 
   setDucked(ducked) {
     this.ducked = Boolean(ducked);
     if (this.ctx && this.masterGain && !this.muted) {
-      const target = this.ducked ? 0.11 : 0.24;
-      this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.22);
+      const target = this.ducked ? 0.10 : 0.24;
+      this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.24);
     }
   }
 
-  playTone(freq, dur, type = "triangle", gainPeak = 0.16, delay = 0) {
+  playTone(freq, dur, type = "triangle", gainPeak = 0.15, delay = 0) {
     if (!this.ctx || !this.masterGain || this.muted) return;
     const now = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
@@ -68,19 +70,31 @@ class AnimeBgmEngine {
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(gainPeak, now + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+    g.gain.linearRampToValueAtTime(gainPeak, now + 0.045);
+    g.gain.exponentialRampToValueAtTime(0.0007, now + dur);
     osc.connect(g);
     g.connect(this.masterGain);
     osc.start(now);
-    osc.stop(now + dur + 0.05);
+    osc.stop(now + dur + 0.06);
+  }
+
+  playTransitionChime(mood) {
+    if (this.muted || !this.ensureContext()) return;
+    const map = {
+      warm: [523.25, 659.25],
+      tense: [329.63, 311.13],
+      drama: [440.00, 349.23],
+      court: [392.00, 587.33]
+    };
+    const pair = map[mood] || map.warm;
+    this.playTone(pair[0], 0.38, "sine", 0.09, 0);
+    this.playTone(pair[1], 0.55, "triangle", 0.08, 0.11);
   }
 
   tick() {
     if (!this.playing || this.muted) return;
     if (!this.ensureContext()) return;
 
-    // 4 種日系動漫情境和弦進行（Hz）
     const progressions = {
       // 溫馨日系校園鋼琴（Cmaj7 - Am7 - Fmaj7 - G6）
       warm: [
@@ -89,7 +103,7 @@ class AnimeBgmEngine {
         [174.61, 220.00, 261.63, 329.63, 349.23],
         [196.00, 246.94, 293.66, 329.63, 392.00]
       ],
-      // 懸疑緊張感（Am - F - Dm - E7）
+      // 懸疑緊張科技感（Am - F - Dm - E7）
       tense: [
         [110.00, 220.00, 261.63, 329.63, 440.00],
         [87.31,  174.61, 220.00, 261.63, 349.23],
@@ -118,20 +132,18 @@ class AnimeBgmEngine {
     const chord = chords[bar];
 
     if (beat === 0) {
-      // 溫潤底層弦樂和弦長音
-      this.playTone(chord[0], 2.4, "sine", 0.14, 0);
-      this.playTone(chord[1], 2.2, "sine", 0.08, 0.02);
+      this.playTone(chord[0], 2.5, "sine", 0.14, 0);
+      this.playTone(chord[1], 2.3, "sine", 0.08, 0.03);
       if (this.mood === "tense") {
-        this.playTone(chord[0] * 0.5, 0.45, "triangle", 0.14, 0);
+        this.playTone(chord[0] * 0.5, 0.42, "triangle", 0.14, 0);
       }
     }
 
-    // 日系動畫鋼琴琶音點綴
     const noteIdx = (beat + 1) % chord.length;
     const melodyFreq = chord[noteIdx] * (this.mood === "warm" ? 2 : 1);
-    this.playTone(melodyFreq, this.mood === "tense" ? 0.55 : 1.05, "triangle", 0.09, 0);
+    this.playTone(melodyFreq, this.mood === "tense" ? 0.52 : 1.08, "triangle", 0.09, 0);
     if (beat === 2 && (this.mood === "warm" || this.mood === "court")) {
-      this.playTone(chord[chord.length - 1] * 1.5, 0.9, "sine", 0.055, 0.12);
+      this.playTone(chord[chord.length - 1] * 1.5, 0.92, "sine", 0.052, 0.12);
     }
 
     this.step++;
@@ -157,15 +169,20 @@ class AnimeTheaterPlayer {
   constructor() {
     this.bgm = new AnimeBgmEngine();
     this.caseData = null;
+    this.activeLessonGroup = 2;
     this.sceneIdx = 0;
     this.isPlaying = false;
     this.hasStarted = false;
     this.voiceMuted = false;
     this.playbackRate = 1.0;
+    this.subtitleLarge = true;
     this.audio = new Audio();
     this.audio.preload = "auto";
     this.typeTimer = null;
     this.nextTimer = null;
+    this.idleTimer = null;
+    this.activeLayer = "A";
+    this.currentImageSrc = "";
     this.preloadedImgs = new Set();
     this.preloadedAudio = new Map();
 
@@ -174,7 +191,7 @@ class AnimeTheaterPlayer {
       this.setWaveActive(false);
       if (this.isPlaying) {
         clearTimeout(this.nextTimer);
-        this.nextTimer = setTimeout(() => this.nextScene(), 750);
+        this.nextTimer = setTimeout(() => this.nextScene(), 720);
       }
     });
 
@@ -192,13 +209,20 @@ class AnimeTheaterPlayer {
     return this.caseData.scenes[this.sceneIdx] || null;
   }
 
+  switchLessonGroup(lessonNum) {
+    const list = typeof getAnimeCasesByLesson === "function" ? getAnimeCasesByLesson(lessonNum) : ANIME_CASES_LIST;
+    if (!list.length) return;
+    this.activeLessonGroup = Number(lessonNum);
+    this.loadCase(list[0].caseId, false);
+  }
+
   loadCase(caseId, autoStart = false) {
     this.stopPlayback();
     this.caseData = getAnimeCaseById(caseId);
+    this.activeLessonGroup = this.caseData.lesson || 2;
     this.sceneIdx = 0;
     this.hasStarted = false;
 
-    // 同步 URL 參數方便分享與重新整理保留案號
     try {
       const url = new URL(window.location.href);
       url.searchParams.set("case", this.caseData.caseId);
@@ -304,11 +328,16 @@ class AnimeTheaterPlayer {
   goToScene(idx) {
     if (!this.caseData) return;
     const clamped = Math.max(0, Math.min(this.caseData.scenes.length - 1, idx));
+    const prevImg = this.getCurrentScene()?.image;
     this.sceneIdx = clamped;
     this.hasStarted = true;
     this.updateIntroOverlay(false);
     this.updateEndOverlay(false);
     clearTimeout(this.nextTimer);
+    const nextScene = this.getCurrentScene();
+    if (nextScene && prevImg && nextScene.image !== prevImg) {
+      this.bgm.playTransitionChime(nextScene.bgm);
+    }
     this.renderStageFrame(false);
     this.renderTimeline();
     if (this.isPlaying) {
@@ -331,7 +360,6 @@ class AnimeTheaterPlayer {
     if (this.sceneIdx < this.caseData.scenes.length - 1) {
       this.goToScene(this.sceneIdx + 1);
     } else {
-      // 播畢進入結局思辨畫面
       this.isPlaying = false;
       clearTimeout(this.nextTimer);
       this.bgm.setDucked(false);
@@ -409,7 +437,7 @@ class AnimeTheaterPlayer {
   toggleBgm() {
     this.bgm.setMuted(!this.bgm.muted);
     const btn = document.getElementById("animeBgmBtn");
-    if (btn) btn.textContent = this.bgm.muted ? "🔇 BGM 靜音" : "🎵 BGM 開啟";
+    if (btn) btn.textContent = this.bgm.muted ? "🔇 BGM靜音" : "🎵 BGM開啟";
   }
 
   toggleVoice() {
@@ -423,6 +451,14 @@ class AnimeTheaterPlayer {
     } else if (this.isPlaying) {
       this.playCurrentScene();
     }
+  }
+
+  toggleSubtitleSize() {
+    this.subtitleLarge = !this.subtitleLarge;
+    const root = document.getElementById("animeTheaterRoot");
+    if (root) root.classList.toggle("sub-compact", !this.subtitleLarge);
+    const btn = document.getElementById("animeSubSizeBtn");
+    if (btn) btn.textContent = this.subtitleLarge ? "🔤 大字幕" : "🔤 中字幕";
   }
 
   cycleSpeed() {
@@ -445,6 +481,20 @@ class AnimeTheaterPlayer {
     }
   }
 
+  bumpFullscreenControls() {
+    const root = document.getElementById("animeTheaterRoot");
+    if (!root) return;
+    root.classList.remove("fs-controls-idle");
+    clearTimeout(this.idleTimer);
+    if (document.fullscreenElement && this.isPlaying) {
+      this.idleTimer = setTimeout(() => {
+        if (document.fullscreenElement && this.isPlaying) {
+          root.classList.add("fs-controls-idle");
+        }
+      }, 3200);
+    }
+  }
+
   setWaveActive(active) {
     const el = document.getElementById("voiceWaveIndicator");
     if (el) el.classList.toggle("active", Boolean(active));
@@ -460,17 +510,18 @@ class AnimeTheaterPlayer {
     if (!el || !this.caseData) return;
     el.classList.toggle("visible", Boolean(show));
     if (show) {
+      const lessonLabel = this.caseData.lesson === 3 ? "第三節課唯一指定案例" : "第二節課唯一指定案例";
       el.innerHTML = `
         <div class="anime-intro-card">
-          <div class="anime-intro-kicker">🎬 第二節課唯一指定案例｜虛擬日版風格動畫劇場</div>
+          <div class="anime-intro-kicker">🎬 ${lessonLabel}｜虛擬日本動漫風格動畫劇場</div>
           <div class="anime-intro-badge" style="background:${this.caseData.accent};">編號 #${this.caseData.seq}｜案號 ${this.caseData.caseId}｜${this.caseData.categoryTag}</div>
           <h2>《${this.caseData.title}》</h2>
           <p class="anime-intro-sub">${this.caseData.subtitle}</p>
           <div class="anime-intro-meta">
             <span>🎭 青少年虛擬人物演出</span>
             <span>🎙️ 台灣國語真人配音</span>
-            <span>🎵 日系情境 BGM</span>
-            <span>📺 支援大電視全螢幕</span>
+            <span>🎵 多情緒日系 BGM</span>
+            <span>📺 16:9 大電視全螢幕</span>
           </div>
           <div class="anime-intro-actions">
             <button type="button" class="anime-big-play-btn" onclick="window.animePlayer.startFromIntro()">
@@ -490,8 +541,11 @@ class AnimeTheaterPlayer {
     if (!el || !this.caseData) return;
     el.classList.toggle("visible", Boolean(show));
     if (show) {
-      const idx = ANIME_CASES_LIST.findIndex((c) => c.caseId === this.caseData.caseId);
-      const nextCase = ANIME_CASES_LIST[(idx + 1) % ANIME_CASES_LIST.length];
+      const sameLesson = typeof getAnimeCasesByLesson === "function"
+        ? getAnimeCasesByLesson(this.caseData.lesson || 2)
+        : ANIME_CASES_LIST;
+      const idx = sameLesson.findIndex((c) => c.caseId === this.caseData.caseId);
+      const nextCase = sameLesson[(idx + 1) % sameLesson.length] || ANIME_CASES_LIST[0];
       el.innerHTML = `
         <div class="anime-end-card">
           <div class="anime-intro-kicker">⚖️ 動畫播畢｜換全班坐上法官席！</div>
@@ -512,12 +566,23 @@ class AnimeTheaterPlayer {
   }
 
   renderCaseTabs() {
+    const lessonMount = document.getElementById("animeLessonGroupTabs");
+    if (lessonMount) {
+      lessonMount.innerHTML = [2, 3].map((ln) => `
+        <button type="button" class="anime-lesson-pill ${this.activeLessonGroup === ln ? "active" : ""}" onclick="window.animePlayer.switchLessonGroup(${ln})">
+          ${ln === 2 ? "📚 第二節課 3 案" : "🔥 第三節課 3 案"}
+        </button>
+      `).join("");
+    }
     const mount = document.getElementById("animeCaseSwitcher");
     if (!mount || !this.caseData) return;
-    mount.innerHTML = ANIME_CASES_LIST.map((c) => `
-      <button type="button" class="anime-case-tab ${c.caseId === this.caseData.caseId ? "active" : ""}" onclick="window.animePlayer.loadCase('${c.caseId}', false)">
+    const list = typeof getAnimeCasesByLesson === "function"
+      ? getAnimeCasesByLesson(this.activeLessonGroup)
+      : ANIME_CASES_LIST;
+    mount.innerHTML = list.map((c) => `
+      <button type="button" class="anime-case-tab ${c.caseId === this.caseData.caseId ? "active" : ""}" onclick="window.animePlayer.loadCase('${c.caseId}', false)" title="編號 #${c.seq}｜${c.title}">
         <span class="anime-tab-seq">#${c.seq}</span>
-        <span>${c.title.slice(0, 14)}${c.title.length > 14 ? "…" : ""}</span>
+        <span>${c.title.slice(0, 9)}${c.title.length > 9 ? "…" : ""}</span>
       </button>
     `).join("");
   }
@@ -533,6 +598,10 @@ class AnimeTheaterPlayer {
     `).join("");
     const counter = document.getElementById("animeSceneCounter");
     if (counter) counter.textContent = `${this.sceneIdx + 1} / ${this.caseData.scenes.length}`;
+    const prog = document.getElementById("animeProgressFill");
+    if (prog && this.caseData.scenes.length) {
+      prog.style.width = `${Math.round(((this.sceneIdx + 1) / this.caseData.scenes.length) * 100)}%`;
+    }
   }
 
   buildCalloutHtml(callout) {
@@ -581,6 +650,11 @@ class AnimeTheaterPlayer {
       fxEl.innerHTML = Array.from({ length: 24 }, (_, i) =>
         `<span class="raindrop" style="left:${(i * 4.2) % 100}%;animation-delay:${((i * 0.19) % 1.4).toFixed(2)}s;"></span>`
       ).join("");
+    } else if (fxType === "cyber") {
+      fxEl.className = "anime-fx-layer fx-cyber";
+      fxEl.innerHTML = `<div class="cyber-scanline"></div>` + Array.from({ length: 10 }, (_, i) =>
+        `<span class="cyber-node" style="left:${(i * 10 + 4) % 95}%;top:${(i * 17 + 10) % 75}%;animation-delay:${(i * 0.35).toFixed(2)}s;"></span>`
+      ).join("");
     } else if (fxType === "speedlines") {
       fxEl.className = "anime-fx-layer fx-speedlines";
       fxEl.innerHTML = `<div class="speedlines-ring"></div>`;
@@ -593,36 +667,50 @@ class AnimeTheaterPlayer {
     }
   }
 
+  swapBackgroundCrossfade(imgSrc, cameraCls) {
+    const layerA = document.getElementById("animeBgImgA");
+    const layerB = document.getElementById("animeBgImgB");
+    if (!layerA || !layerB) return;
+
+    const isSame = this.currentImageSrc === imgSrc;
+    if (isSame) {
+      const curEl = this.activeLayer === "A" ? layerA : layerB;
+      curEl.className = `anime-bg-img is-active`;
+      void curEl.offsetWidth;
+      curEl.className = `anime-bg-img is-active ${cameraCls || "ken-zoom-in"}`;
+      return;
+    }
+
+    const nextKey = this.activeLayer === "A" ? "B" : "A";
+    const nextEl = nextKey === "A" ? layerA : layerB;
+    const prevEl = nextKey === "A" ? layerB : layerA;
+
+    nextEl.src = imgSrc;
+    nextEl.className = `anime-bg-img`;
+    void nextEl.offsetWidth;
+    nextEl.className = `anime-bg-img is-active ${cameraCls || "ken-zoom-in"}`;
+    prevEl.classList.remove("is-active");
+
+    this.activeLayer = nextKey;
+    this.currentImageSrc = imgSrc;
+  }
+
   renderStageFrame(instantText = false) {
     const scene = this.getCurrentScene();
     if (!scene || !this.caseData) return;
     const ch = this.caseData.characters[scene.speaker] || Object.values(this.caseData.characters)[0];
 
-    // 更新背景日漫場景與鏡頭動態
-    const bgEl = document.getElementById("animeBgImg");
-    if (bgEl) {
-      if (bgEl.getAttribute("data-src") !== scene.image) {
-        bgEl.setAttribute("data-src", scene.image);
-        bgEl.src = scene.image;
-      }
-      bgEl.className = `anime-bg-img`;
-      // 強制 reflow 讓鏡頭動畫重新平順啟動
-      void bgEl.offsetWidth;
-      bgEl.className = `anime-bg-img ${scene.camera || "ken-zoom-in"}`;
-    }
+    this.swapBackgroundCrossfade(scene.image, scene.camera || "ken-zoom-in");
 
-    // 場景章節與時空標頭
     const chapEl = document.getElementById("animeChapterBadge");
     if (chapEl) chapEl.textContent = `${scene.chapter}`;
     const tpEl = document.getElementById("animeTimePlace");
     if (tpEl) tpEl.textContent = `📍 ${scene.timePlace}`;
 
-    // 特效與劇中彈窗（手機群組／IG 靠北版／法條警示）
     this.renderFxLayer(scene.fx);
     const calloutEl = document.getElementById("animeCalloutSlot");
     if (calloutEl) calloutEl.innerHTML = this.buildCalloutHtml(scene.callout);
 
-    // 角色名牌與頭像
     const spBadge = document.getElementById("animeSpeakerBadge");
     if (spBadge) {
       spBadge.style.setProperty("--speaker-color", ch.color);
@@ -634,7 +722,9 @@ class AnimeTheaterPlayer {
       `;
     }
 
-    // 打字機字幕同步呈現
+    const dBox = document.getElementById("animeDialogueBox");
+    if (dBox) dBox.style.borderTopColor = ch.color || "#f472b6";
+
     const subEl = document.getElementById("animeSubtitleText");
     clearInterval(this.typeTimer);
     if (subEl) {
@@ -644,7 +734,7 @@ class AnimeTheaterPlayer {
         const chars = Array.from(scene.text);
         let pos = 0;
         subEl.textContent = "";
-        const intervalMs = Math.max(24, Math.round(48 / this.playbackRate));
+        const intervalMs = Math.max(22, Math.round(46 / this.playbackRate));
         this.typeTimer = setInterval(() => {
           pos += 2;
           subEl.textContent = chars.slice(0, pos).join("");
@@ -659,6 +749,13 @@ class AnimeTheaterPlayer {
 }
 
 window.animePlayer = new AnimeTheaterPlayer();
+
+document.addEventListener("mousemove", () => window.animePlayer.bumpFullscreenControls(), { passive: true });
+document.addEventListener("fullscreenchange", () => {
+  const root = document.getElementById("animeTheaterRoot");
+  if (root && !document.fullscreenElement) root.classList.remove("fs-controls-idle");
+  else window.animePlayer.bumpFullscreenControls();
+});
 
 document.addEventListener("keydown", (e) => {
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;

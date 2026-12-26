@@ -3940,10 +3940,10 @@ body.gate-locked .site-footer {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 16px 20px;
-  margin-bottom: 18px;
-  border-radius: 16px;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
   background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 52%, #311042 100%);
   border: 2px solid #f472b6;
   color: #f8fafc;
@@ -3963,17 +3963,17 @@ body.gate-locked .site-footer {
 .anime-launch-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   position: relative;
   z-index: 1;
-  flex: 1;
-  min-width: 240px;
+  flex: 1 1 280px;
+  min-width: 0;
 }
 
 .anime-launch-thumb {
-  width: 112px;
-  height: 64px;
-  border-radius: 10px;
+  width: 96px;
+  height: 54px;
+  border-radius: 9px;
   object-fit: cover;
   border: 2px solid rgba(255, 255, 255, 0.4);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
@@ -4004,3 +4004,258 @@ body.gate-locked .site-footer {
   transform: translateY(-2px) scale(1.02);
   filter: brightness(1.08);
 }
+
+/* ==========================================================================
+   v8.0 精簡上方導覽選項篇幅（平板與大電視優先呈現案情與互動區）
+   ========================================================================== */
+.site-header .header-inner {
+  padding: 6px 18px;
+  gap: 8px;
+}
+
+.site-header .brand {
+  gap: 8px;
+}
+
+.site-header .brand-seal {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+}
+
+.site-header .brand-seal svg {
+  width: 18px;
+  height: 18px;
+}
+
+.site-header .brand h1,
+.site-header .neon-brand-title {
+  font-size: 1.02rem;
+  line-height: 1.2;
+}
+
+.site-header .brand p,
+.site-header .brand-sub-drama {
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.site-header .toolbar {
+  gap: 6px;
+}
+
+.sub-nav .sub-nav-inner {
+  padding: 0 18px;
+}
+
+.sub-nav .nav-tabs {
+  gap: 2px;
+}
+
+.sub-nav .nav-tab {
+  font-size: 0.8rem;
+  padding: 6px 11px;
+  border-bottom-width: 2.5px;
+}
+
+.container {
+  padding: 12px 18px 54px;
+}
+
+.fullpage-container {
+  padding: 12px 18px 48px;
+}
+
+.course-bar {
+  padding: 8px 13px;
+  margin-bottom: 10px;
+  gap: 8px;
+}
+
+.course-tab-btn {
+  padding: 5px 11px;
+  font-size: 0.79rem;
+}
+
+.filter-section {
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.filter-head {
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.filter-head h2 {
+  font-size: 0.94rem;
+}
+
+.cat-grid {
+  gap: 7px;
+}
+
+.cat-pill {
+  padding: 7px 10px;
+}
+
+.cat-name {
+  font-size: 0.82rem;
+}
+
+.sidebar-toggle-bar {
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.flow-sequence-bar {
+  padding: 7px 12px;
+  margin-bottom: 10px;
+  gap: 6px;
+}
+
+.flow-step-chip {
+  font-size: 0.77rem;
+  padding: 4px 10px;
+}
+
+.class-room-banner {
+  padding: 8px 13px;
+  margin-bottom: 10px;
+  font-size: 0.82rem;
+}
+
+.lesson2-auto-banner {
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.lesson2-auto-banner strong {
+  font-size: 0.84rem;
+}
+
+/* ==========================================================================
+   Threads 進階排序列 ＋ 角色篩選膠囊 ＋ 即時互動統計條
+   ========================================================================== */
+.threads-sort-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px 12px;
+}
+
+.threads-sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.threads-sort-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.threads-live-stats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono), var(--font-sans);
+}
+
+.threads-live-stats strong {
+  color: var(--ink);
+}
+
+.threads-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.threads-role-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.threads-role-pill:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+
+.threads-role-pill.active {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+  font-weight: 900;
+}
+
+/* ==========================================================================
+   白板便利貼篩選與即時搜尋列
+   ========================================================================== */
+.wb-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+
+.wb-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.wb-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+  max-width: 360px;
+}
+
+.wb-search-input {
+  flex: 1;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+
+.wb-search-input:focus {
+  outline: none;
+  border-color: var(--brass);
+}
+

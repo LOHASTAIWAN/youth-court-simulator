@@ -7,19 +7,19 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261219-anime" />
+  <link rel="stylesheet" href="styles.css?v=20261226-l3" />
   <style>
     .home-back-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       text-decoration: none;
       background: var(--ink);
       color: var(--surface);
-      padding: 8px 14px;
-      border-radius: 10px;
+      padding: 6px 11px;
+      border-radius: 8px;
       font-weight: 800;
-      font-size: 0.88rem;
+      font-size: 0.82rem;
       white-space: nowrap;
       transition: transform 0.15s ease;
     }
@@ -29,47 +29,47 @@
     .quad-board-wrapper {
       background: var(--surface);
       border: 2px solid var(--border-strong);
-      border-radius: 18px;
-      padding: 18px 20px 22px;
+      border-radius: 16px;
+      padding: 15px 18px 18px;
       box-shadow: var(--shadow-md);
-      margin-bottom: 24px;
+      margin-bottom: 20px;
     }
     .axis-banner-top, .axis-banner-bottom {
       text-align: center;
       font-weight: 800;
-      font-size: 0.9rem;
-      padding: 7px 14px;
+      font-size: 0.86rem;
+      padding: 6px 14px;
       border-radius: 999px;
       width: fit-content;
-      margin: 0 auto 12px;
+      margin: 0 auto 10px;
     }
     .axis-banner-top { background: var(--crimson-soft); color: var(--crimson); border: 1px solid var(--crimson-border); }
-    .axis-banner-bottom { background: var(--sage-soft); color: var(--sage); border: 1px solid var(--sage-border); margin: 12px auto 0; }
+    .axis-banner-bottom { background: var(--sage-soft); color: var(--sage); border: 1px solid var(--sage-border); margin: 10px auto 0; }
     .axis-lr-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 800;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       padding: 0 6px;
     }
     .quad-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      grid-template-rows: minmax(250px, auto) minmax(250px, auto);
-      gap: 14px;
+      grid-template-rows: minmax(230px, auto) minmax(230px, auto);
+      gap: 12px;
       position: relative;
     }
     .quad-cell {
       border-radius: 14px;
-      padding: 15px 16px;
+      padding: 13px 14px;
       border: 2px dashed var(--border-strong);
       background: var(--bg-subtle);
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      min-height: 250px;
+      gap: 10px;
+      min-height: 230px;
     }
     .quad-q2 { border-color: var(--navy-border); background: color-mix(in srgb, var(--navy-soft) 55%, var(--surface)); }
     .quad-q1 { border-color: var(--crimson-border); background: color-mix(in srgb, var(--crimson-soft) 55%, var(--surface)); }
@@ -82,16 +82,16 @@
       align-items: center;
       gap: 8px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
+      padding-bottom: 7px;
     }
-    .quad-title { font-family: var(--font-serif); font-size: 1.02rem; font-weight: 800; }
-    .quad-count { font-family: var(--font-mono); font-size: 0.84rem; font-weight: 800; padding: 2px 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); }
+    .quad-title { font-family: var(--font-serif); font-size: 0.98rem; font-weight: 800; }
+    .quad-count { font-family: var(--font-mono); font-size: 0.82rem; font-weight: 800; padding: 2px 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); }
 
     /* Realistic Colorful Sticky Notes (大小適當、辨識清晰) */
     .sticky-wall {
       display: flex;
       flex-wrap: wrap;
-      gap: 11px;
+      gap: 10px;
       align-items: flex-start;
     }
     .sticky-note {
@@ -137,10 +137,10 @@
       background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 12px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
     }
-    .severity-slider { width: 100%; height: 10px; accent-color: var(--brass); cursor: pointer; margin: 8px 0; }
+    .severity-slider { width: 100%; height: 10px; accent-color: var(--brass); cursor: pointer; margin: 6px 0; }
 
     /* Digest Table */
     .digest-panel {
@@ -148,14 +148,14 @@
       border: 1px solid var(--border-strong);
       border-top: 4px solid var(--brass);
       border-radius: var(--radius-md);
-      padding: 20px 22px;
+      padding: 18px 20px;
     }
     .digest-group { margin-bottom: 14px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-    .digest-group-head { padding: 9px 14px; font-weight: 800; font-size: 0.9rem; display: flex; justify-content: space-between; background: var(--bg-subtle); border-bottom: 1px solid var(--border); }
-    .digest-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    .digest-table th, .digest-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .digest-group-head { padding: 8px 14px; font-weight: 800; font-size: 0.88rem; display: flex; justify-content: space-between; background: var(--bg-subtle); border-bottom: 1px solid var(--border); }
+    .digest-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .digest-table th, .digest-table td { padding: 8px 11px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
     .digest-table tr:last-child td { border-bottom: none; }
-    .digest-table th { background: var(--surface-elevated); font-weight: 700; color: var(--ink-muted); font-size: 0.8rem; }
+    .digest-table th { background: var(--surface-elevated); font-weight: 700; color: var(--ink-muted); font-size: 0.78rem; }
 
     .print-only-header { display: none; }
     @media (max-width: 900px) {
@@ -163,7 +163,7 @@
       .sticky-note { width: calc(50% - 6px); min-width: 146px; }
     }
     @media print {
-      .site-header, .vote-ballot-box, .summary-actions, .class-room-banner, .toast, .verdict-quick-editor { display: none !important; }
+      .site-header, .vote-ballot-box, .summary-actions, .class-room-banner, .toast, .verdict-quick-editor, .wb-filter-bar { display: none !important; }
       .print-only-header { display: block !important; margin-bottom: 16px; border-bottom: 2px solid #000; padding-bottom: 10px; }
       body { background: #fff !important; color: #000 !important; }
       .quad-board-wrapper, .digest-panel { border: none !important; box-shadow: none !important; padding: 0 !important; }
@@ -175,22 +175,22 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-      <a href="index.html" class="home-back-btn" title="回首頁（免重新登入）">← 回首頁</a>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <a href="index.html" class="home-back-btn" title="回首頁（免重新登入）">← 首頁</a>
       <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
         <div>
-          <h1 class="neon-brand-title" style="font-size:1.15rem;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
-          <p class="brand-sub-drama" style="font-size:0.78rem;">白板投票 × 合議庭最終裁定整合大白板｜全版即時投影</p>
+          <h1 class="neon-brand-title" style="font-size:1.02rem;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
+          <p class="brand-sub-drama" style="font-size:0.72rem;">白板投票 × 合議庭裁定整合大白板</p>
         </div>
       </a>
     </div>
 
     <div class="toolbar">
-      <select id="wbCasePicker" class="btn" onchange="switchWbCase(this.value)" aria-label="切換案件"></select>
+      <select id="wbCasePicker" class="btn btn-sm" onchange="switchWbCase(this.value)" aria-label="切換案件" style="max-width:260px;"></select>
       <div id="studentStatusPill"></div>
-      <button class="btn btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
-      <button class="btn btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色投影">深色</button>
-      <button class="btn btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="僅清除個人登入資料，保留串文與投票">🚪 登出清除登入</button>
+      <button class="btn btn-sm btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
+      <button class="btn btn-sm btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色投影">深色</button>
+      <button class="btn btn-sm btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" title="僅清除個人登入資料，保留串文與投票">🚪 登出</button>
     </div>
   </div>
 </header>
@@ -206,32 +206,32 @@
 
   <!-- 課堂步驟順序導覽條（兩步驟霓虹閃爍標示：Threads 優先 ➜ 合議庭 × 白板合併） -->
   <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨步驟順序">
-    <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
-    <a id="wbBackThreadsLink" href="social-full.html" class="flow-step-chip step-neon" style="text-decoration:none;">⚡ STEP 1 優先呈現｜🌀 Threads 5 大角色討論（限時 <span class="neon-timer-mins-text">10</span> 分鐘）</a>
+    <span style="font-weight:900;font-size:0.8rem;color:var(--ink-secondary);">📌 順序：</span>
+    <a id="wbBackThreadsLink" href="social-full.html" class="flow-step-chip step-neon" style="text-decoration:none;">⚡ STEP 1｜🌀 Threads 討論（限時 <span class="neon-timer-mins-text">10</span> 分）</a>
     <span class="flow-arrow">➜</span>
-    <a href="#step2UnifiedSection" class="flow-step-chip step-court" style="text-decoration:none;">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（每人 1 票・即時彙整金色主便利貼）</a>
+    <a href="#step2UnifiedSection" class="flow-step-chip step-court" style="text-decoration:none;">🏛️🗳️ STEP 2｜合議庭裁定 × 白板投票（每人 1 票）</a>
   </div>
 
   <!-- 頂部案件標題與匯出操作列 -->
-  <div class="summary-header" style="margin-bottom:16px;padding-bottom:12px;">
+  <div class="summary-header" style="margin-bottom:12px;padding-bottom:10px;">
     <div>
-      <h2 id="wbTitle" style="font-family:var(--font-serif);font-size:1.4rem;">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合大白板）</h2>
-      <p id="wbSub" style="font-size:0.88rem;color:var(--ink-muted);">載入中...</p>
+      <h2 id="wbTitle" style="font-family:var(--font-serif);font-size:1.25rem;">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合大白板）</h2>
+      <p id="wbSub" style="font-size:0.84rem;color:var(--ink-muted);">載入中...</p>
     </div>
     <div class="summary-actions" id="wbExportActions">
-      <button class="btn btn-primary" onclick="exportWhiteboardPDF()">📄 輸出 PDF 彙整報告</button>
-      <button class="btn btn-sage" onclick="exportWhiteboardDocs()">📝 輸出 Docs／Word 檔 (.doc)</button>
-      <button class="btn" onclick="copyWhiteboardDocsText()">📋 複製貼至 Google Docs</button>
+      <button class="btn btn-sm btn-primary" onclick="exportWhiteboardPDF()">📄 輸出 PDF</button>
+      <button class="btn btn-sm btn-sage" onclick="exportWhiteboardDocs()">📝 輸出 Word (.doc)</button>
+      <button class="btn btn-sm" onclick="copyWhiteboardDocsText()">📋 複製文字</button>
     </div>
   </div>
 
   <!-- 🏛️🗳️ STEP 2 合併區：合議庭裁定 × 全班彩色便利貼白板投票（同一整合卡片，每人 1 票・50 字以內） -->
-  <section id="step2UnifiedSection" class="unified-verdict-board neon-step2-card" style="margin-bottom:22px;">
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;">
+  <section id="step2UnifiedSection" class="unified-verdict-board neon-step2-card" style="margin-bottom:18px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
       <span class="neon-step2-pill">🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合・每人 1 票）</span>
-      <span style="font-size:0.82rem;color:var(--ink-secondary);font-weight:700;">一次完成「立場 ＋ 合議庭裁定主文 ＋ 理由便利貼」，下方金色主便利貼與四象限大白板同步即時彙整！</span>
+      <span style="font-size:0.8rem;color:var(--ink-secondary);font-weight:700;">一次完成「立場 ＋ 合議庭裁定主文 ＋ 理由便利貼」，下方金色主便利貼與四象限大白板同步即時彙整！</span>
     </div>
-    <div id="voteBallotBox" class="vote-ballot-box" style="margin-bottom:16px;"></div>
+    <div id="voteBallotBox" class="vote-ballot-box" style="margin-bottom:14px;"></div>
     <div id="courtFinalVerdictCard"></div>
   </section>
 
@@ -244,11 +244,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261219-anime"></script>
+<script src="data.js?v=20261226-l3"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261219-anime"></script>
-<script src="sync-config.js?v=20261219-anime"></script>
-<script src="cloud-sync.js?v=20261219-anime"></script>
+<script src="students-auth.js?v=20261226-l3"></script>
+<script src="sync-config.js?v=20261226-l3"></script>
+<script src="cloud-sync.js?v=20261226-l3"></script>
 <script>
 const params = new URLSearchParams(window.location.search);
 let selectedCaseId = params.get("case") || CASES_DATA[0].id;
@@ -260,6 +260,8 @@ let myVerdictIdx = -1;   // 合議庭裁定主文選項索引
 let myConds = new Set(); // 附帶修復與矯正條件（可複選）
 let myReason = "";
 let loadedKeySig = "";
+let wbStanceFilter = "all"; // "all" | "not_guilty" | "guilty"
+let wbSearchQuery = "";
 
 function escapeHtml(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -307,6 +309,8 @@ function populateCasePicker() {
 function switchWbCase(id) {
   selectedCaseId = id;
   loadedKeySig = "";
+  wbStanceFilter = "all";
+  wbSearchQuery = "";
   const backLink = document.getElementById("wbBackThreadsLink");
   if (backLink) backLink.href = `social-full.html?topic=${encodeURIComponent(selectedCaseId)}`;
   loadMyExistingVote();
@@ -318,6 +322,52 @@ function switchWbCase(id) {
       if (r.synced) renderAll();
     });
   }
+}
+
+function setWbStanceFilter(val) {
+  wbStanceFilter = ["all", "not_guilty", "guilty"].includes(val) ? val : "all";
+  renderAll(true);
+}
+
+function onWbSearchInput(val) {
+  wbSearchQuery = val || "";
+  renderAll(false);
+}
+
+function buildQuadCellsHtml(q, renderNote, emptyNote) {
+  return `
+    <div class="quad-cell quad-q2">
+      <div class="quad-head">
+        <span class="quad-title" style="color:var(--navy);">🟦 左上象限｜無罪從輕 ＋ 長期輔導介入</span>
+        <span class="quad-count">${q.Q2.length} 張</span>
+      </div>
+      <div class="sticky-wall">${q.Q2.length ? q.Q2.map(renderNote).join("") : emptyNote}</div>
+    </div>
+
+    <div class="quad-cell quad-q1">
+      <div class="quad-head">
+        <span class="quad-title" style="color:var(--crimson);">🟥 右上象限｜認定有罪 ＋ 重判／長刑期</span>
+        <span class="quad-count">${q.Q1.length} 張</span>
+      </div>
+      <div class="sticky-wall">${q.Q1.length ? q.Q1.map(renderNote).join("") : emptyNote}</div>
+    </div>
+
+    <div class="quad-cell quad-q3">
+      <div class="quad-head">
+        <span class="quad-title" style="color:var(--sage);">🟩 左下象限｜無罪不付審理 ＋ 輕度提醒</span>
+        <span class="quad-count">${q.Q3.length} 張</span>
+      </div>
+      <div class="sticky-wall">${q.Q3.length ? q.Q3.map(renderNote).join("") : emptyNote}</div>
+    </div>
+
+    <div class="quad-cell quad-q4">
+      <div class="quad-head">
+        <span class="quad-title" style="color:var(--amber);">🟨 右下象限｜認定有罪 ＋ 輕判／短刑期</span>
+        <span class="quad-count">${q.Q4.length} 張</span>
+      </div>
+      <div class="sticky-wall">${q.Q4.length ? q.Q4.map(renderNote).join("") : emptyNote}</div>
+    </div>
+  `;
 }
 
 function loadMyExistingVote() {
@@ -879,12 +929,25 @@ function renderAll(forceRender = false) {
     renderBallotBox();
   }
 
-  const q = getQuadrantBuckets(votes);
   const total = votes.length;
   const gCount = votes.filter((v) => v.guilty).length;
   const ngCount = total - gCount;
   const gPct = total ? Math.round((gCount / total) * 100) : 50;
   const ngPct = total ? 100 - gPct : 50;
+
+  // 依立場篩選與座號／姓名／關鍵字過濾便利貼顯示（不影響上方全班真實比例與金色主便利貼）
+  const qLower = (wbSearchQuery || "").trim().toLowerCase();
+  const displayVotes = votes.filter((v) => {
+    if (wbStanceFilter === "not_guilty" && v.guilty) return false;
+    if (wbStanceFilter === "guilty" && !v.guilty) return false;
+    if (qLower) {
+      const hay = `${v.seat || ""} ${v.name || ""} ${v.reason || ""} ${v.verdictText || ""}`.toLowerCase();
+      if (!hay.includes(qLower)) return false;
+    }
+    return true;
+  });
+  const q = getQuadrantBuckets(displayVotes);
+  const fullQ = getQuadrantBuckets(votes);
 
   const renderNote = (v) => {
     const pal = getStickyPalette(v.colorIdx !== undefined ? v.colorIdx : getStickyColorIndex(v.studentId));
@@ -913,10 +976,23 @@ function renderAll(forceRender = false) {
     `;
   };
 
-  const emptyNote = `<div style="font-size:0.84rem;color:var(--ink-muted);padding:12px 4px;">此象限尚無同學張貼便利貼</div>`;
+  const emptyNote = `<div style="font-size:0.82rem;color:var(--ink-muted);padding:10px 4px;">${(wbStanceFilter !== "all" || qLower) ? "此象限查無符合篩選條件的便利貼" : "此象限尚無同學張貼便利貼"}</div>`;
 
-  document.getElementById("quadrantBoard").innerHTML = `
-    <div style="margin-bottom:16px;">
+  const activeFilterInput = document.activeElement && document.activeElement.id === "wbSearchInput";
+  const quadBoardEl = document.getElementById("quadrantBoard");
+  if (activeFilterInput) {
+    // 僅更新象限與計數，避免打斷搜尋輸入游標
+    const gridEl = document.getElementById("wbQuadGridMount");
+    const cntEl = document.getElementById("wbFilterMatchCount");
+    if (cntEl) cntEl.textContent = `顯示 ${displayVotes.length} / ${total} 張`;
+    if (gridEl) {
+      gridEl.innerHTML = buildQuadCellsHtml(q, renderNote, emptyNote);
+      return;
+    }
+  }
+
+  quadBoardEl.innerHTML = `
+    <div style="margin-bottom:12px;">
       <div class="tug-labels">
         <span style="color:var(--sage);">🟢 傾向無罪／從輕：${ngCount} 人（${total ? ngPct : 0}%）</span>
         <span style="color:var(--crimson);">🔴 認定有罪／追究：${gCount} 人（${total ? gPct : 0}%）</span>
@@ -927,54 +1003,37 @@ function renderAll(forceRender = false) {
       </div>
     </div>
 
+    <div class="wb-filter-bar" role="region" aria-label="篩選與搜尋白板便利貼">
+      <div class="wb-filter-pills">
+        <span style="font-size:0.78rem;font-weight:800;color:var(--ink-secondary);">🔍 篩選便利貼：</span>
+        <button type="button" class="threads-role-pill ${wbStanceFilter === "all" ? "active" : ""}" onclick="setWbStanceFilter('all')">全部 (${total})</button>
+        <button type="button" class="threads-role-pill ${wbStanceFilter === "not_guilty" ? "active" : ""}" onclick="setWbStanceFilter('not_guilty')">🟢 只看無罪從輕 (${ngCount})</button>
+        <button type="button" class="threads-role-pill ${wbStanceFilter === "guilty" ? "active" : ""}" onclick="setWbStanceFilter('guilty')">🔴 只看有罪追究 (${gCount})</button>
+      </div>
+      <div class="wb-search-wrap">
+        <input type="search" id="wbSearchInput" class="wb-search-input" value="${escapeHtml(wbSearchQuery)}" oninput="onWbSearchInput(this.value)" placeholder="搜尋座號、姓名或理由關鍵字..." aria-label="搜尋便利貼" />
+        <span id="wbFilterMatchCount" style="font-size:0.76rem;font-weight:800;color:var(--ink-muted);white-space:nowrap;">顯示 ${displayVotes.length} / ${total} 張</span>
+      </div>
+    </div>
+
     <div class="axis-banner-top">▲ 刑期／處分較重・較長（6–10 級：長期保護管束／安置／感化教育／刑法重判）</div>
     <div class="axis-lr-row">
       <span style="color:var(--sage);">◀ 傾向無罪／從輕原諒</span>
       <span style="color:var(--crimson);">認定有罪／依法追究 ▶</span>
     </div>
 
-    <div class="quad-grid">
-      <div class="quad-cell quad-q2">
-        <div class="quad-head">
-          <span class="quad-title" style="color:var(--navy);">🟦 左上象限｜無罪從輕 ＋ 長期輔導介入</span>
-          <span class="quad-count">${q.Q2.length} 張</span>
-        </div>
-        <div class="sticky-wall">${q.Q2.length ? q.Q2.map(renderNote).join("") : emptyNote}</div>
-      </div>
-
-      <div class="quad-cell quad-q1">
-        <div class="quad-head">
-          <span class="quad-title" style="color:var(--crimson);">🟥 右上象限｜認定有罪 ＋ 重判／長刑期</span>
-          <span class="quad-count">${q.Q1.length} 張</span>
-        </div>
-        <div class="sticky-wall">${q.Q1.length ? q.Q1.map(renderNote).join("") : emptyNote}</div>
-      </div>
-
-      <div class="quad-cell quad-q3">
-        <div class="quad-head">
-          <span class="quad-title" style="color:var(--sage);">🟩 左下象限｜無罪不付審理 ＋ 輕度提醒</span>
-          <span class="quad-count">${q.Q3.length} 張</span>
-        </div>
-        <div class="sticky-wall">${q.Q3.length ? q.Q3.map(renderNote).join("") : emptyNote}</div>
-      </div>
-
-      <div class="quad-cell quad-q4">
-        <div class="quad-head">
-          <span class="quad-title" style="color:var(--amber);">🟨 右下象限｜認定有罪 ＋ 輕判／短刑期</span>
-          <span class="quad-count">${q.Q4.length} 張</span>
-        </div>
-        <div class="sticky-wall">${q.Q4.length ? q.Q4.map(renderNote).join("") : emptyNote}</div>
-      </div>
+    <div class="quad-grid" id="wbQuadGridMount">
+      ${buildQuadCellsHtml(q, renderNote, emptyNote)}
     </div>
 
     <div class="axis-banner-bottom">▼ 刑期／處分較輕・較短（1–5 級：轉介社福／訓誡假日輔導／短期保護管束）</div>
   `;
 
   const groups = [
-    { title: "🟥 右上象限：認定有罪 ＋ 重判／長刑期", items: q.Q1 },
-    { title: "🟨 右下象限：認定有罪 ＋ 輕判／短刑期", items: q.Q4 },
-    { title: "🟦 左上象限：無罪從輕 ＋ 長期輔導介入", items: q.Q2 },
-    { title: "🟩 左下象限：無罪不付審理 ＋ 輕度提醒", items: q.Q3 }
+    { title: "🟥 右上象限：認定有罪 ＋ 重判／長刑期", items: fullQ.Q1 },
+    { title: "🟨 右下象限：認定有罪 ＋ 輕判／短刑期", items: fullQ.Q4 },
+    { title: "🟦 左上象限：無罪從輕 ＋ 長期輔導介入", items: fullQ.Q2 },
+    { title: "🟩 左下象限：無罪不付審理 ＋ 輕度提醒", items: fullQ.Q3 }
   ];
 
   document.getElementById("reasonsDigestSection").innerHTML = `

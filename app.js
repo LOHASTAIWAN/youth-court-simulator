@@ -128,15 +128,17 @@ document.addEventListener("keydown", (e) => {
    ========================================================================== */
 const COURSE_CONFIG_KEY = "youth_court_course_config_v2";
 const LESSON2_AUTO_CASES = ["6-1", "5-1", "7-2"]; // #11(6-1) 兒少性剝削、#09(5-1) 妨害名譽、#15(7-2) 性暴力
+const LESSON3_AUTO_CASES = ["6-2", "6-3", "5-2"]; // #12(6-2) AI深偽換臉、#13(6-3) 遊戲點數誘拍、#10(5-2) 迴轉壽司惡作劇
 const VALID_CASE_IDS = new Set(CASES_DATA.map((c) => c.id));
 const DEFAULT_COURSE_CONFIG = {
   version: 2,
   lessons: {
     1: ["0-1"],
     2: [],
-    3: []
+    3: ["6-2", "6-3", "5-2"]
   },
   manualLesson2Override: false,
+  manualLesson3Override: false,
   freeBrowseAllowed: false,
   threadsTimerMinutes: 10,
   pauseThreads: false,
@@ -146,9 +148,12 @@ const DEFAULT_COURSE_CONFIG = {
 function sanitizeCourseConfig(rawCfg) {
   if (!rawCfg || !rawCfg.lessons) return JSON.parse(JSON.stringify(DEFAULT_COURSE_CONFIG));
   const cleanLessons = {};
+  const manualL3 = Boolean(rawCfg.manualLesson3Override);
   [1, 2, 3].forEach((n) => {
     const arr = Array.isArray(rawCfg.lessons[n]) ? rawCfg.lessons[n].filter((id) => VALID_CASE_IDS.has(id)).slice(0, 5) : [];
-    cleanLessons[n] = (n === 1 && !arr.length) ? ["0-1"] : arr;
+    if (n === 1 && !arr.length) cleanLessons[n] = ["0-1"];
+    else if (n === 3 && !arr.length && !manualL3) cleanLessons[n] = [...LESSON3_AUTO_CASES];
+    else cleanLessons[n] = arr;
   });
   const rawMins = Math.round(Number(rawCfg.threadsTimerMinutes));
   const cleanMins = Number.isFinite(rawMins) && rawMins >= 1 && rawMins <= 60 ? rawMins : 10;
@@ -156,6 +161,7 @@ function sanitizeCourseConfig(rawCfg) {
     version: 2,
     lessons: cleanLessons,
     manualLesson2Override: Boolean(rawCfg.manualLesson2Override),
+    manualLesson3Override: manualL3,
     freeBrowseAllowed: Boolean(rawCfg.freeBrowseAllowed),
     threadsTimerMinutes: cleanMins,
     pauseThreads: Boolean(rawCfg.pauseThreads),
@@ -214,13 +220,17 @@ function getEffectiveLessonCaseIds(lessonNum) {
       return configured.length ? configured : LESSON2_AUTO_CASES;
     }
   }
+  if (lessonNum === 3) {
+    if (courseConfig.manualLesson3Override) return configured;
+    return configured.length ? configured : LESSON3_AUTO_CASES;
+  }
   return configured;
 }
 
 function getAllowedCasesPool() {
   if (isFreeBrowseActive()) return CASES_DATA;
   const ids = getEffectiveLessonCaseIds(activeLesson);
-  // 依指定順序回傳（確保第二節課依序呈現 #11(6-1)、#09(5-1)、#15(7-2)）
+  // 依指定順序回傳（確保第2節依序呈現 #11・#09・#15，第3節依序呈現 #12・#13・#10）
   const pool = ids.map((id) => CASES_DATA.find((c) => c.id === id)).filter(Boolean);
   return pool.length ? pool : [CASES_DATA[0]];
 }
@@ -333,13 +343,20 @@ function renderCourseLessonBar() {
   const tCnt = (classLesson1Status && (classLesson1Status.threadsStudents ?? classLesson1Status.threadsCount)) || 0;
   const vCnt = (classLesson1Status && (classLesson1Status.votesStudents ?? classLesson1Status.votesCount)) || 0;
 
-  // 若本班已完成第一節課《楊承勳命案》（Threads 與白板皆達 10 人），學生預設以第二節課（#11・#09・#15）為唯一指定討論
+  // 課程顯示規則：
+  // - 教師模式：始終顯示第1、2、3節（只要該節有指定案）
+  // - 學生端：第一節課達 10 人門檻後，自動顯示第2節（#11・#09・#15）與第3節（#12・#13・#10）
+  // - 若尚未完成第一節課，僅顯示第1節（或教師手動覆寫開放的第2／3節），不會跳號顯示
   const visibleLessons = [1, 2, 3].filter((n) => {
     const cnt = getEffectiveLessonCaseIds(n).length;
-    if (l1Done && !teacher && !isFreeBrowseActive() && !courseConfig.manualLesson2Override) {
-      return n === 2 || (n === 3 && cnt > 0);
+    if (teacher) return n === 1 || cnt > 0;
+    if (l1Done && !isFreeBrowseActive()) {
+      return (n === 2 || n === 3) && cnt > 0;
     }
-    return n === 1 || cnt > 0;
+    if (n === 1) return true;
+    if (n === 2) return Boolean(courseConfig.manualLesson2Override) && cnt > 0;
+    if (n === 3) return Boolean(courseConfig.manualLesson3Override || courseConfig.manualLesson2Override) && cnt > 0;
+    return false;
   });
 
   const teacherQuickPauseHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml() : "";
@@ -347,32 +364,33 @@ function renderCourseLessonBar() {
   if (user) {
     if (l1Done) {
       progressBannerHtml = `
-        <div class="lesson2-auto-banner" style="width:100%;margin-bottom:8px;">
+        <div class="lesson2-auto-banner" style="width:100%;margin-bottom:6px;">
           <div>
-            <strong>✅ 資料庫自動檢測：${escapeHtml(classLabel)} 已完成第一節課《楊承勳命案》（Threads ${tCnt} 人・白板 ${vCnt} 人，皆達 ${minReq} 人門檻）</strong>
-            <div style="font-size:0.82rem;color:var(--ink-secondary);margin-top:2px;">
-              已自動設定「第二節課唯一指定討論 3 案」：<strong>編號 #11（6-1）兒少性剝削</strong>、<strong>編號 #09（5-1）妨害名譽</strong>、<strong>編號 #15（7-2）性暴力</strong>！
-            </div>
+            <strong>✅ ${escapeHtml(classLabel)} 已完成第1節《楊承勳命案》（Threads ${tCnt}人・白板 ${vCnt}人）</strong>
+            <span style="font-size:0.78rem;color:var(--ink-secondary);margin-left:6px;">
+              已解鎖第2節（#11・#09・#15）與第3節（#12・#13・#10）指定 3 案
+            </span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <a href="case-anime.html?case=6-1" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">🎬 觀看 3 案日版動畫劇場（全螢幕）</a>
-            ${teacher ? `<button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第一節課《楊承勳命案》</button>` : ""}
+            <a href="case-anime.html?case=6-1" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">🎬 第2節動畫 (3案)</a>
+            <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#f97316,#e11d48);color:#fff;border:none;font-weight:900;">🔥 第3節動畫 (3案)</a>
+            ${teacher ? `<button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第1節</button>` : ""}
           </div>
         </div>
       `;
     } else {
       progressBannerHtml = `
-        <div style="width:100%;margin-bottom:8px;padding:9px 14px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-strong);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.82rem;">
+        <div style="width:100%;margin-bottom:6px;padding:6px 12px;border-radius:9px;background:var(--bg-subtle);border:1px solid var(--border-strong);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.78rem;">
           <div>
             ${classLesson1Checking
-              ? `<strong>⏳ 正在查核資料庫：${escapeHtml(classLabel)} 第一節課《楊承勳命案》討論與投票進度...</strong>`
-              : `<strong>📊 資料庫即時檢測｜${escapeHtml(classLabel)} 第一節課進度：</strong>
-                 Threads 討論 <strong>${tCnt}/${minReq} 人</strong> ${tCnt >= minReq ? "✅" : "⏳"} ｜
-                 白板投票 <strong>${vCnt}/${minReq} 人</strong> ${vCnt >= minReq ? "✅" : "⏳"}
-                 <span style="color:var(--ink-muted);">（兩項皆達 ${minReq} 人將自動切換第二節課指定 3 案）</span>`
+              ? `<strong>⏳ 正在查核資料庫：${escapeHtml(classLabel)} 第1節《楊承勳命案》進度...</strong>`
+              : `<strong>📊 ${escapeHtml(classLabel)} 第1節進度：</strong>
+                 Threads <strong>${tCnt}/${minReq}人</strong> ${tCnt >= minReq ? "✅" : "⏳"} ｜
+                 白板 <strong>${vCnt}/${minReq}人</strong> ${vCnt >= minReq ? "✅" : "⏳"}
+                 <span style="color:var(--ink-muted);">（滿 ${minReq} 人自動切第2節 3 案）</span>`
             }
           </div>
-          <button type="button" class="btn btn-sm" onclick="applyAutoLessonProgression(true, false)">🔄 立即重檢進度</button>
+          <button type="button" class="btn btn-sm" onclick="applyAutoLessonProgression(true, false)">🔄 重檢</button>
         </div>
       `;
     }
@@ -384,31 +402,33 @@ function renderCourseLessonBar() {
     ${teacherQuickPauseHtml ? `<div style="width:100%;">${teacherQuickPauseHtml}</div>` : ""}
     ${progressBannerHtml}
     <div class="course-tabs">
-      <span style="font-weight:800;font-size:0.88rem;color:var(--navy);">📚 指定課程：</span>
+      <span style="font-weight:800;font-size:0.82rem;color:var(--navy);">📚 課程：</span>
       ${visibleLessons.map((n) => {
         const ids = getEffectiveLessonCaseIds(n);
         const cnt = ids.length;
         const active = !isFreeBrowseActive() && activeLesson === n;
-        let label = `${lessonNames[n]}（${cnt} 案）`;
+        let label = `${lessonNames[n]}（${cnt}案）`;
         if (n === 1 && cnt === 1 && ids[0] === "0-1") {
-          label = l1Done ? `第一節課：🚨 楊承勳命案（✅ 已達 ${minReq} 人完成）` : `第一節課：🚨 楊承勳命案（唯一優先）`;
-        } else if (n === 2 && l1Done && !courseConfig.manualLesson2Override) {
-          label = `第二節課：📌 唯一指定討論 3 案（#11・#09・#15）`;
+          label = l1Done ? `第1節：🚨 楊承勳命案 ✅` : `第1節：🚨 楊承勳命案`;
+        } else if (n === 2 && cnt === 3 && ids[0] === "6-1" && ids[1] === "5-1" && ids[2] === "7-2") {
+          label = `第2節：📌 指定3案（#11・#09・#15）`;
+        } else if (n === 3 && cnt === 3 && ids[0] === "6-2" && ids[1] === "6-3" && ids[2] === "5-2") {
+          label = `第3節：🔥 指定3案（#12・#13・#10）`;
         }
         return `<button type="button" class="course-tab-btn ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${label}</button>`;
       }).join("")}
-      ${showYangLink ? `<a href="yang-case.html" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 進入《楊承勳命案》專題網頁 →</a>` : ""}
+      ${showYangLink ? `<a href="yang-case.html" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 楊承勳專題 →</a>` : ""}
     </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
       ${canSeeFreeSwitch ? `
         <label class="free-browse-switch" title="切換是否自由瀏覽全部 ${CASES_DATA.length} 案（楊承勳命案＋20大台日真實改編案）">
           <input type="checkbox" ${studentFreeBrowseOn ? "checked" : ""} onchange="toggleStudentFreeBrowse(this.checked)" />
-          <span>🌐 自由瀏覽全部 ${CASES_DATA.length} 案${studentFreeBrowseOn ? "（開啟中）" : ""}</span>
+          <span>🌐 自由瀏覽 (${CASES_DATA.length}案)${studentFreeBrowseOn ? " ✓" : ""}</span>
         </label>
       ` : `
-        <span style="font-size:0.8rem;color:var(--ink-muted);">目前僅開放本節指定案件（其餘未指定案件暫時隱藏，老師開放後點左上角回首頁即顯示）</span>
+        <span style="font-size:0.75rem;color:var(--ink-muted);">僅開放本節指定案件（老師開放自由瀏覽後重整可見）</span>
       `}
-      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定（課程／暫停控制／3節課）</button>` : ""}
+      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定</button>` : ""}
     </div>
   `;
 }
@@ -417,6 +437,7 @@ function renderCourseLessonBar() {
    案件分類顯示（預設隱藏未開放案件；僅顯示本節已開放案件或自由瀏覽全部）
    ========================================================================== */
 function renderCategories() {
+  const filterSec = document.getElementById("filterSection");
   const grid = document.getElementById("categoryGrid");
   const titleEl = document.getElementById("filterSectionTitle");
   const controlsWrap = document.getElementById("filterControlsWrap");
@@ -424,28 +445,35 @@ function renderCategories() {
   const freeMode = isFreeBrowseActive();
   const activeCase = CASES_DATA.find((x) => x.id === selectedCaseId);
 
+  // 第2／3節課僅顯示唯一指定 3 案時，左側案卷已直接列出全部 3 案，自動收合上方冗長分類篩選框以節省 ~145px 版面篇幅
+  if (!freeMode && pool.length >= 2 && pool.length <= 3) {
+    if (filterSec) filterSec.style.display = "none";
+    return;
+  }
+  if (filterSec) filterSec.style.display = "";
+
   // 若目前僅開放唯一優先特案（楊承勳命案），隱藏其餘 20 大案並呈現專題導引橫幅
   if (!freeMode && pool.length === 1 && pool[0].id === "0-1") {
     if (titleEl) titleEl.textContent = "🚨 第一節課最優先唯一討論案件：楊承勳命案（完成 Threads 與白板投票後，登入將自動進入第二節課指定 3 案）";
     if (controlsWrap) controlsWrap.style.display = "none";
     grid.style.display = "block";
     grid.innerHTML = `
-      <div style="background:linear-gradient(135deg, var(--crimson-soft) 0%, var(--amber-soft) 100%);border:2px solid var(--crimson-border);border-radius:14px;padding:18px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;">
+      <div style="background:linear-gradient(135deg, var(--crimson-soft) 0%, var(--amber-soft) 100%);border:2px solid var(--crimson-border);border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
         <div style="max-width:760px;">
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:5px;">
             <span class="badge age-adult">第一節課唯一優先特案</span>
             <span class="badge badge-brass">刑事二審定讞 12年／11年 · 民事二審判賠 1,782 萬</span>
             <span class="badge age-minor">① Threads 限時10分(最多4角色) ➜ ② 合議庭裁定 × 白板投票(限1票)</span>
           </div>
-          <h3 style="font-family:var(--font-serif);font-size:1.22rem;margin-bottom:4px;color:var(--ink);">
+          <h3 style="font-family:var(--font-serif);font-size:1.15rem;margin-bottom:3px;color:var(--ink);">
             新北校園割頸案（楊承勳命案）：少年事件處理法、假釋門檻與公平正義之辯
           </h3>
-          <p style="font-size:0.88rem;color:var(--ink-secondary);line-height:1.65;">
+          <p style="font-size:0.84rem;color:var(--ink-secondary);line-height:1.6;">
             完整整理案件始末、社會輿論與網友激辯、受害家屬不滿、《少事法》爭議、量刑過輕 vs 教化機會、民事賠償 1,782 萬合理性、一二審判決主文與假釋 1/3 規定，並依序進行「STEP 1 Threads 限時 10 分鐘討論 ➜ STEP 2 合議庭裁定 × 白板投票」！
           </p>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
-          <a href="yang-case.html" class="btn btn-danger" style="text-decoration:none;padding:12px 20px;font-size:0.95rem;font-weight:900;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <a href="yang-case.html" class="btn btn-danger" style="text-decoration:none;padding:10px 18px;font-size:0.9rem;font-weight:900;">
             🔥 進入「楊承勳命案」獨立專題網頁 →
           </a>
         </div>
@@ -458,10 +486,12 @@ function renderCategories() {
   grid.style.display = "";
   if (titleEl) {
     titleEl.textContent = freeMode
-      ? "開放自由瀏覽：楊承勳命案 ＋ 台灣前十大未成年犯罪類型 × 20大台日真實改編案（含5件性剝削／性暴力）"
+      ? "🌐 自由瀏覽：楊承勳命案 ＋ 台灣前十大未成年犯罪類型 × 20大台日真實改編案"
       : (activeLesson === 2 && classLesson1Status.completed && !courseConfig.manualLesson2Override
           ? "📌 第二節課唯一指定討論 3 案：#11(6-1) 兒少性剝削・#09(5-1) 妨害名譽・#15(7-2) 性暴力"
-          : `第${["","一","二","三"][activeLesson]}節課開放案件分類（共 ${pool.length} 案，其餘未指定案件已隱藏）`);
+          : (activeLesson === 3 && !courseConfig.manualLesson3Override
+              ? "🔥 第三節課唯一指定討論 3 案：#12(6-2) AI深偽換臉・#13(6-3) 遊戲點數誘拍・#10(5-2) 迴轉壽司惡作劇"
+              : `第${["","一","二","三"][activeLesson]}節課開放案件（共 ${pool.length} 案）`));
   }
 
   // 只渲染「已開放」的分類，並依照 pool 順序排列
@@ -822,11 +852,11 @@ function renderBench() {
     ? getAnimeCaseById(c.id)
     : null;
   const animeBannerHtml = animeObj ? `
-    <div class="anime-launch-banner" role="region" aria-label="虛擬日版風格動畫劇場">
+    <div class="anime-launch-banner" role="region" aria-label="虛擬日本動漫風格動畫劇場">
       <div class="anime-launch-left">
         <img src="${animeObj.scenes[0].image}" alt="${escapeHtml(animeObj.title)} 日版動畫預覽" class="anime-launch-thumb" />
         <div>
-          <div style="font-size:0.76rem;font-weight:900;color:#f472b6;letter-spacing:0.05em;">🎬 第二節課專屬｜虛擬日版風格動畫劇場（青少年角色 × 真人配音 × BGM）</div>
+          <div style="font-size:0.76rem;font-weight:900;color:#f472b6;letter-spacing:0.05em;">🎬 第${animeObj.lesson === 3 ? "三" : "二"}節課專屬｜虛擬日本動漫風格動畫劇場（青少年角色 × 真人配音 × BGM）</div>
           <div style="font-size:1.02rem;font-weight:900;color:#ffffff;margin:2px 0;">《${escapeHtml(animeObj.title)}》動畫劇情版</div>
           <div style="font-size:0.8rem;color:#cbd5e1;">支援教室大電視 16:9 全螢幕播放，透過 8 幕虛擬動漫對白與場景帶全班秒懂案發經過！</div>
         </div>
@@ -1188,9 +1218,9 @@ function renderLaunchHub(forceRender = false) {
   const pauseSig = `${threadsPaused}|${wbPaused}`;
 
   const topWbBtn = document.getElementById("jumpWhiteboardBtn");
-  if (topWbBtn) topWbBtn.textContent = wbPaused ? `⏸️ 合議庭 × 白板 (${votes.length})` : `🏛️ 合議庭 × 白板 (${votes.length})`;
+  if (topWbBtn) topWbBtn.textContent = wbPaused ? `⏸️ 白板 (${votes.length})` : `🏛️ 白板 (${votes.length})`;
   const topSocialBtn = document.getElementById("topSocialBtn");
-  if (topSocialBtn) topSocialBtn.textContent = threadsPaused ? `⏸️ Threads 討論 (${tPosts.length})` : `⚡ Threads 討論 (${tPosts.length})`;
+  if (topSocialBtn) topSocialBtn.textContent = threadsPaused ? `⏸️ Threads (${tPosts.length})` : `⚡ Threads (${tPosts.length})`;
 
   const gCount = votes.filter((v) => v.guilty).length;
   const ngCount = votes.length - gCount;
@@ -1572,6 +1602,15 @@ function applyTeacherLesson2Preset() {
   showToast("已帶入第二節課指定 3 案：#11（6-1）兒少性剝削、#09（5-1）妨害名譽、#15（7-2）性暴力，按「儲存課程設定」生效！");
 }
 
+function applyTeacherLesson3Preset() {
+  if (!teacherDraftConfig) return;
+  teacherDraftConfig.lessons[3] = [...LESSON3_AUTO_CASES];
+  teacherDraftConfig.manualLesson3Override = true;
+  teacherEditingLesson = 3;
+  renderTeacherCoursePicker();
+  showToast("已帶入第三節課指定 3 案：#12（6-2）AI深偽換臉、#13（6-3）遊戲點數誘拍、#10（5-2）迴轉壽司惡作劇，按「儲存課程設定」生效！");
+}
+
 async function testCloudApiConnection() {
   const url = (document.getElementById("cloudApiInput").value || "").trim().replace(/\/+$/, "");
   if (!url) { showToast("請先輸入 Cloudflare Worker 網址！"); return; }
@@ -1616,6 +1655,9 @@ function toggleTeacherCaseSelection(caseId) {
   teacherDraftConfig.lessons[teacherEditingLesson] = arr;
   if (teacherEditingLesson === 2) {
     teacherDraftConfig.manualLesson2Override = true;
+  }
+  if (teacherEditingLesson === 3) {
+    teacherDraftConfig.manualLesson3Override = true;
   }
   renderTeacherCoursePicker();
 }
@@ -1667,7 +1709,7 @@ function resetCourseConfigDefault() {
   if (pWb) pWb.checked = false;
   if (pWbLbl) pWbLbl.textContent = "▶️ 合議庭 × 白板投票：開放中";
   renderTeacherCoursePicker();
-  showToast("已還原預設（第一節課僅開放楊承勳命案、完成自動解鎖第二節課 3 案・討論與白板全開放），請按「儲存課程設定」生效");
+  showToast("已還原預設（第1節楊承勳命案、第2節 #11/#09/#15、第3節 #12/#13/#10），請按「儲存課程設定」生效");
 }
 
 async function saveCourseSettings() {
