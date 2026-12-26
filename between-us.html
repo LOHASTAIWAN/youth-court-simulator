@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261226-l3" />
+  <link rel="stylesheet" href="styles.css?v=20261226-v9" />
 </head>
 <body class="gate-locked">
 
@@ -152,10 +152,10 @@
 </footer>
 
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261226-l3"></script>
-<script src="sync-config.js?v=20261226-l3"></script>
-<script src="cloud-sync.js?v=20261226-l3"></script>
-<script src="social-sim.js?v=20261226-l3"></script>
+<script src="students-auth.js?v=20261226-v9"></script>
+<script src="sync-config.js?v=20261226-v9"></script>
+<script src="cloud-sync.js?v=20261226-v9"></script>
+<script src="social-sim.js?v=20261226-v9"></script>
 <script>
 const BU_TOPIC_KEY = "between-us";
 
@@ -279,7 +279,7 @@ async function castBuVote(optId) {
   const s = requireVerifiedUser("在《我們與惡的距離》立場白板投票");
   if (!s) return;
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
-  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
+  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused(BU_TOPIC_KEY)) {
     showToast("⏸️ 老師目前已暫停「合議庭 × 白板投票」，請先專心聽講並等待老師恢復開放！");
     return;
   }
@@ -308,7 +308,7 @@ function renderBuPoll() {
   const classLabel = getActiveClassLabel(classCode);
   const s = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
-  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused(BU_TOPIC_KEY);
   const wbLocked = wbPaused && !isTeacher;
   const votes = getClassVotes(classCode, BU_TOPIC_KEY);
   const myVote = s ? getStudentVote(classCode, BU_TOPIC_KEY, s.studentId) : null;

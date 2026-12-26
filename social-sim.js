@@ -291,8 +291,8 @@ class SocialSimController {
   async react(targetSlotKey, field) {
     if (typeof requireVerifiedUser === "function" && !requireVerifiedUser("對留言按讚或回應")) return;
     const isT = typeof isTeacherUser === "function" && isTeacherUser();
-    if (!isT && typeof isThreadsPaused === "function" && isThreadsPaused()) {
-      if (typeof showToast === "function") showToast("⏸️ 老師目前已暫停「Threads 模擬討論」功能，暫時無法互動回應！");
+    if (!isT && typeof isThreadsPaused === "function" && isThreadsPaused(this.topicKey)) {
+      if (typeof showToast === "function") showToast("⏸️ 老師目前已關閉本案的「Threads 模擬討論」，暫時無法互動回應！");
       return;
     }
     const labels = { likes: "認同", reposts: "轉發", anger: "炎上" };
@@ -318,8 +318,8 @@ class SocialSimController {
       ? requireVerifiedUser("在 Threads 發言討論")
       : (typeof getEffectiveUser === "function" ? getEffectiveUser() : null);
     if (!student) return;
-    if (!student.isTeacher && typeof isThreadsPaused === "function" && isThreadsPaused()) {
-      if (typeof showToast === "function") showToast("⏸️ 老師目前已暫停「Threads 模擬討論」功能，請等候老師重新開放！");
+    if (!student.isTeacher && typeof isThreadsPaused === "function" && isThreadsPaused(this.topicKey)) {
+      if (typeof showToast === "function") showToast("⏸️ 老師目前已關閉本案的「Threads 模擬討論」，請等候老師重新開放！");
       return;
     }
 
@@ -559,7 +559,7 @@ class SocialSimController {
         </details>
       ` : "";
 
-      const threadsPausedForStudent = Boolean(!isTeacher && typeof isThreadsPaused === "function" && isThreadsPaused());
+      const threadsPausedForStudent = Boolean(!isTeacher && typeof isThreadsPaused === "function" && isThreadsPaused(this.topicKey));
       const myReaction = (!p.isSeed && myStudentId && p.reactedBy && typeof p.reactedBy === "object")
         ? (p.reactedBy[myStudentId] || "")
         : "";
@@ -571,7 +571,7 @@ class SocialSimController {
         const text = isChosen ? `✅ 已${label} ${count}` : `${emoji} ${label} ${count}`;
         const tip = isChosen
           ? `您已對這則留言選擇「${label}」（每則留言三選一僅限 1 次）`
-          : (threadsPausedForStudent ? "老師目前已暫停 Threads 模擬討論" : (hasReacted ? "每則留言僅有 1 次回應機會，您已回應過此則留言" : `對這則留言選擇「${label}」（每則留言三選一僅限 1 次）`));
+          : (threadsPausedForStudent ? "老師目前已關閉本案 Threads 模擬討論" : (hasReacted ? "每則留言僅有 1 次回應機會，您已回應過此則留言" : `對這則留言選擇「${label}」（每則留言三選一僅限 1 次）`));
         return `<button type="button" class="${cls}" ${locked ? "disabled" : ""} title="${tip}" onclick="window.${inst}.react('${escapeSimHtml(targetKey)}', '${field}')">${text}</button>`;
       };
 
@@ -595,7 +595,7 @@ class SocialSimController {
                 ${rxBtn("likes", "🤍", "認同", p.likes || 0)}
                 ${rxBtn("reposts", "🔁", "轉發", p.reposts || 0)}
                 ${rxBtn("anger", "🔥", "炎上", p.anger || 0)}
-                ${threadsPausedForStudent ? `<span class="thread-reacted-note">⏸️ 討論暫停中</span>` : (hasReacted ? `<span class="thread-reacted-note">🔒 已回應（每則限 1 次）</span>` : `<span class="thread-reacted-note">三選一限 1 次</span>`)}
+                ${threadsPausedForStudent ? `<span class="thread-reacted-note">⏸️ 本案討論關閉中</span>` : (hasReacted ? `<span class="thread-reacted-note">🔒 已回應（每則限 1 次）</span>` : `<span class="thread-reacted-note">三選一限 1 次</span>`)}
                 ${isMine && !threadsPausedForStudent ? `<button type="button" class="thread-act-btn" style="color:var(--brass);font-weight:800;" onclick="window.${inst}.selectSlot(${slotNum})">✏️ 修改這則</button>` : ""}
               </div>
             `}
@@ -653,7 +653,7 @@ class SocialSimController {
     clearTimeout(this._liveTimer);
     this._liveTimer = setTimeout(() => {
       this._liveTimer = null;
-      const curPaused = typeof isThreadsPaused === "function" && isThreadsPaused();
+      const curPaused = typeof isThreadsPaused === "function" && isThreadsPaused(this.topicKey);
       if (this._lastPausedState !== undefined && this._lastPausedState !== curPaused) {
         this.render(true);
         return;
@@ -671,7 +671,7 @@ class SocialSimController {
     const mount = document.getElementById(this.containerId);
     if (!mount) return;
 
-    const threadsPaused = typeof isThreadsPaused === "function" && isThreadsPaused();
+    const threadsPaused = typeof isThreadsPaused === "function" && isThreadsPaused(this.topicKey);
     const existingInput = document.getElementById(`${this.containerId}_input`);
     const isTypingInInput = Boolean(existingInput && (document.activeElement === existingInput || this.isComposing));
     if (existingInput && isTypingInInput) {
@@ -739,7 +739,7 @@ class SocialSimController {
     `;
 
     const submitLabel = lockedByPause
-      ? "⏸️ 老師暫停中"
+      ? "⏸️ 本案關閉中"
       : (activeExisting
           ? `✏️ 更新第 ${this.activeSlot} 則（${role.name.replace(/（.*?）/g, "")}）`
           : `發佈第 ${this.activeSlot}/${maxSlots} 角色串文`);
@@ -753,10 +753,10 @@ class SocialSimController {
     const pauseBannerHtml = threadsPaused ? `
       <div class="feature-paused-banner" role="alert">
         <div>
-          <strong>⏸️ 老師目前已暫停「Threads 模擬討論」功能</strong>
+          <strong>⏸️ 老師目前已關閉本案（${escapeSimHtml(this.topicKey)}）的「Threads 模擬討論」</strong>
           <span>目前僅可閱讀同班同學已發表的串文，暫停新增、修改與認同／轉發／炎上回應，請專心聽講或等候老師重新開放！</span>
         </div>
-        ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherFeaturePause('threads')">▶️ 立即恢復 Threads 模擬討論</button>` : ""}
+        ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherCasePause('${escapeSimHtml(this.topicKey)}', 'threads')">▶️ 立即開放本案 Threads 模擬討論</button>` : ""}
       </div>
     ` : "";
 
@@ -778,7 +778,7 @@ class SocialSimController {
             oncompositionstart="window.${inst}.isComposing = true"
             oncompositionend="window.${inst}.isComposing = false; window.${inst}.onDraftInput(this.value)"
             oninput="window.${inst}.onDraftInput(this.value)"
-            placeholder="${lockedByPause ? "⏸️ 老師已暫停 Threads 模擬討論，目前僅可閱讀留言..." : `寫下你扮演「${role.name}」的第 ${this.activeSlot} 則 Threads 觀點（50 字以內即可）...`}" required />
+            placeholder="${lockedByPause ? "⏸️ 老師已關閉本案 Threads 模擬討論，目前僅可閱讀留言..." : `寫下你扮演「${role.name}」的第 ${this.activeSlot} 則 Threads 觀點（50 字以內即可）...`}" required />
           <button type="submit" class="btn btn-primary" ${lockedByPause ? "disabled" : ""}>${submitLabel}</button>
         </div>
         ${(() => {
@@ -806,7 +806,7 @@ class SocialSimController {
     const timerBarHtml = window.YCThreadsTimer && typeof window.YCThreadsTimer.renderTimerBarHtml === "function"
       ? window.YCThreadsTimer.renderTimerBarHtml()
       : "";
-    const teacherQuickBarHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml() : "";
+    const teacherQuickBarHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml(this.topicKey) : "";
 
     mount.innerHTML = `
       ${teacherQuickBarHtml}

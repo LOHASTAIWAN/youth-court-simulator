@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261226-l3" />
+  <link rel="stylesheet" href="styles.css?v=20261226-v9" />
 </head>
 <body class="gate-locked">
 
@@ -157,20 +157,28 @@
       </div>
     </div>
 
-    <!-- 教師即時暫停／恢復互動開關（毫秒級同步至全班平板） -->
+    <!-- 教師即時開關管控（全站快捷 ＋ 各案件獨立即時開啟／關閉，毫秒級同步至全班平板） -->
     <div style="background:var(--crimson-soft);border:1.5px solid var(--crimson-border);border-radius:10px;padding:12px 15px;margin-bottom:14px;">
-      <div style="font-weight:800;color:var(--crimson);font-size:0.92rem;margin-bottom:6px;">⏸️ 教師即時暫停管控（隨時可暫停／恢復，毫秒級同步至全班平板）</div>
-      <div style="font-size:0.79rem;color:var(--ink-secondary);margin-bottom:8px;">勾選「暫停」後，全班學生平板會立刻鎖定發言／回應／投票功能（僅保留閱讀現有內容），取消勾選即恢復開放。</div>
-      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <div style="font-weight:800;color:var(--crimson);font-size:0.92rem;">🎛️ 教師即時開啟／關閉各案件 Threads 模擬討論與白板投票（毫秒級同步）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="btn btn-sm btn-sage" onclick="setTeacherAllOpenInstant()">✅ 一鍵全部開放（第1–3節全開放）</button>
+        </div>
+      </div>
+      <div style="font-size:0.78rem;color:var(--ink-secondary);margin-bottom:8px;">
+        下方可針對<strong>單一案件</strong>即時點擊切換「Threads 開放／關閉」與「白板投票開放／關閉」，點擊即刻同步至全班學生平板（無需重整）；也可使用全站總開關。
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px;">
         <label class="free-browse-switch" style="border-color:var(--crimson-border);">
           <input type="checkbox" id="teacherPauseThreadsToggle" />
-          <span id="teacherPauseThreadsLabel">Threads 模擬討論：開放中</span>
+          <span id="teacherPauseThreadsLabel">全站預設 Threads：開放中</span>
         </label>
         <label class="free-browse-switch" style="border-color:var(--crimson-border);">
           <input type="checkbox" id="teacherPauseWhiteboardToggle" />
-          <span id="teacherPauseWhiteboardLabel">合議庭 × 白板投票：開放中</span>
+          <span id="teacherPauseWhiteboardLabel">全站預設白板投票：開放中</span>
         </label>
       </div>
+      <div id="teacherPerCasePauseGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:6px;max-height:220px;overflow-y:auto;padding-right:4px;"></div>
     </div>
 
     <!-- 第一節課進度檢測狀態 ＋ 第二節課一鍵指定三案 -->
@@ -208,13 +216,13 @@
   🌈🚨青少年法治教育與個人與法律界限｜我們與惡的距離 · 台灣前十大未成年犯罪類型 × 20大台日真實改編兩難案例（含5件性剝削／性暴力）
 </footer>
 
-<script src="data.js?v=20261226-l3"></script>
-<script src="anime-data.js?v=20261226-l3"></script>
+<script src="data.js?v=20261226-v9"></script>
+<script src="anime-data.js?v=20261226-v9"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261226-l3"></script>
-<script src="sync-config.js?v=20261226-l3"></script>
-<script src="cloud-sync.js?v=20261226-l3"></script>
-<script src="social-sim.js?v=20261226-l3"></script>
-<script src="app.js?v=20261226-l3"></script>
+<script src="students-auth.js?v=20261226-v9"></script>
+<script src="sync-config.js?v=20261226-v9"></script>
+<script src="cloud-sync.js?v=20261226-v9"></script>
+<script src="social-sim.js?v=20261226-v9"></script>
+<script src="app.js?v=20261226-v9"></script>
 </body>
 </html>

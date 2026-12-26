@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261226-l3" />
+  <link rel="stylesheet" href="styles.css?v=20261226-v9" />
   <style>
     .home-back-btn {
       display: inline-flex;
@@ -244,11 +244,11 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261226-l3"></script>
+<script src="data.js?v=20261226-v9"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261226-l3"></script>
-<script src="sync-config.js?v=20261226-l3"></script>
-<script src="cloud-sync.js?v=20261226-l3"></script>
+<script src="students-auth.js?v=20261226-v9"></script>
+<script src="sync-config.js?v=20261226-v9"></script>
+<script src="cloud-sync.js?v=20261226-v9"></script>
 <script>
 const params = new URLSearchParams(window.location.search);
 let selectedCaseId = params.get("case") || CASES_DATA[0].id;
@@ -412,8 +412,8 @@ let _wbLastPauseSig = "";
 
 function guardWbPaused() {
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
-  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
-    showToast("⏸️ 老師目前已暫停「合議庭 × 白板投票」，請先專心聽講並等待老師恢復開放！");
+  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused(selectedCaseId)) {
+    showToast("⏸️ 老師目前已關閉本案的「合議庭 × 白板投票」，請先專心聽講並等待老師重新開放！");
     return true;
   }
   return false;
@@ -564,7 +564,7 @@ function getQuadrantBuckets(votes) {
 function renderBallotBox() {
   const user = getEffectiveUser();
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
-  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused(selectedCaseId);
   const wbLocked = wbPaused && !isTeacher;
   const classCode = getActiveClassCode();
   const existing = user ? getStudentVote(classCode, selectedCaseId, user.studentId) : null;
@@ -577,11 +577,11 @@ function renderBallotBox() {
 
   const pausedBannerHtml = wbPaused ? `
     <div class="feature-paused-banner" style="margin-bottom:12px;">
-      <span>⏸️</span>
       <div>
-        <strong>教師已暫停「合議庭裁定 × 白板投票」功能</strong>
-        <div style="font-size:0.8rem;font-weight:600;margin-top:2px;">${isTeacher ? "（教師模式仍可操作；請於上方控制列點擊「▶️ 恢復白板投票」讓全班繼續投票）" : "目前僅供瀏覽全班便利貼結果，請專心聽講並等待老師恢復開放！"}</div>
+        <strong>⏸️ 老師目前已關閉本案（${escapeHtml(selectedCaseId)}）的「合議庭裁定 × 白板投票」</strong>
+        <div style="font-size:0.8rem;font-weight:600;margin-top:2px;">${isTeacher ? "（教師模式仍可操作；可點右側或上方「開放本案白板」讓全班立即解鎖投票）" : "目前僅供瀏覽全班便利貼結果，請專心聽講並等待老師重新開放！"}</div>
       </div>
+      ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherCasePause('${escapeHtml(selectedCaseId)}', 'whiteboard')">▶️ 立即開放本案白板投票</button>` : ""}
     </div>
   ` : "";
 
@@ -799,7 +799,7 @@ function renderCourtFinalVerdict() {
   const mount = document.getElementById("courtFinalVerdictCard");
   if (!mount) return;
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
-  const wbLocked = (typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) && !isTeacher;
+  const wbLocked = (typeof isWhiteboardPaused === "function" && isWhiteboardPaused(selectedCaseId)) && !isTeacher;
   const classCode = getActiveClassCode();
   const classLabel = getActiveClassLabel(classCode);
   const votes = getClassVotes(classCode, selectedCaseId);
@@ -894,7 +894,7 @@ function renderAll(forceRender = false) {
 
   const pauseMount = document.getElementById("wbTeacherPauseMount");
   if (pauseMount) {
-    pauseMount.innerHTML = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml() : "";
+    pauseMount.innerHTML = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml(selectedCaseId) : "";
   }
 
   const syncBadge = getCloudApiUrl()
@@ -916,7 +916,7 @@ function renderAll(forceRender = false) {
   document.getElementById("wbSub").textContent = `${c.lawTag}｜本班目前共 ${votes.length} 張彩色便利貼`;
 
   const pauseSig = typeof getFeaturePauseState === "function"
-    ? `${isWhiteboardPaused() ? 1 : 0}|${isTeacher ? 1 : 0}`
+    ? `${selectedCaseId}|${isWhiteboardPaused(selectedCaseId) ? 1 : 0}|${isTeacher ? 1 : 0}`
     : "";
   const pauseChanged = pauseSig !== _wbLastPauseSig;
   _wbLastPauseSig = pauseSig;

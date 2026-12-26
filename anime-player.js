@@ -607,6 +607,15 @@ class AnimeTheaterPlayer {
   buildCalloutHtml(callout) {
     if (!callout) return "";
     if (callout.type === "phone") {
+      const attachHtml = callout.mosaicAttachment ? `
+        <div class="callout-mosaic-attach">
+          <div class="callout-mosaic-mini">馬賽克</div>
+          <div style="font-size:0.7rem;color:#fda4af;line-height:1.3;">
+            <strong>${callout.mosaicAttachment.label || "🔞 敏感影像已馬賽克遮蔽"}</strong><br/>
+            <span style="color:#cbd5e1;">${callout.mosaicAttachment.sub || ""}</span>
+          </div>
+        </div>
+      ` : "";
       return `
         <div class="anime-callout anime-callout-phone">
           <div class="callout-phone-head">📱 ${callout.app}</div>
@@ -617,6 +626,7 @@ class AnimeTheaterPlayer {
               </div>
             `).join("")}
           </div>
+          ${attachHtml}
         </div>
       `;
     }
@@ -626,6 +636,93 @@ class AnimeTheaterPlayer {
           <div class="callout-ig-head">📸 ${callout.handle}</div>
           <div class="callout-ig-body">「${callout.post}」</div>
           <div class="callout-ig-stats">${callout.stats}</div>
+        </div>
+      `;
+    }
+    if (callout.type === "evidence") {
+      const toneCls = callout.tone ? `ev-${callout.tone}` : "";
+      let visualHtml = "";
+      if (callout.visual === "deepfake-flow") {
+        visualHtml = `
+          <div class="ev-flow-row">
+            <div class="ev-node"><span class="ev-node-icon">📸</span>IG 公開生活照</div>
+            <span class="ev-arrow">➔</span>
+            <div class="ev-node"><span class="ev-node-icon">🤖</span>AI 深偽換臉</div>
+            <span class="ev-arrow">➔</span>
+            <div class="ev-node" style="padding:3px;">
+              <div class="mosaic-tile-box" style="height:40px;"><span class="mosaic-censor-tag">🔞 馬賽克</span></div>
+              <div style="font-size:0.62rem;color:#fda4af;margin-top:2px;">不實不雅圖</div>
+            </div>
+          </div>
+        `;
+      } else if (callout.visual === "mosaic-gallery") {
+        const items = callout.thumbs || ["101_小美.jpg", "102_小琪.jpg", "共12名女生"];
+        visualHtml = `
+          <div class="mosaic-gallery-row">
+            ${items.map((lbl) => `
+              <div class="mosaic-thumb-item">
+                <div class="mosaic-tile-box"><span class="mosaic-censor-tag">馬賽克保護</span></div>
+                <span class="mosaic-thumb-lbl">${lbl}</span>
+              </div>
+            `).join("")}
+          </div>
+          ${callout.pointCard ? `<div class="ev-point-card"><span>💳 ${callout.pointCard.label}</span><span>${callout.pointCard.amount}</span></div>` : ""}
+        `;
+      } else if (callout.visual === "sextortion-lock") {
+        visualHtml = `
+          <div class="ev-flow-row">
+            <div class="ev-node" style="padding:3px;">
+              <div class="mosaic-tile-box" style="height:44px;"><span class="mosaic-censor-tag">🔒 馬賽克</span></div>
+              <div style="font-size:0.62rem;color:#fda4af;margin-top:2px;">被勒索照片</div>
+            </div>
+            <span class="ev-arrow">⚡威脅</span>
+            <div class="ev-node"><span class="ev-node-icon">🏫👨‍👩‍👧</span>寄給導師<br/>與父母</div>
+          </div>
+        `;
+      } else if (callout.visual === "game-card-bait") {
+        visualHtml = `
+          <div class="ev-point-card"><span>🎮 免費限定造型點數卡</span><span>NT$500</span></div>
+          <div class="ev-flow-row">
+            <div class="ev-node"><span class="ev-node-icon">👧</span>13歲學妹<br/>信以為真</div>
+            <span class="ev-arrow">⇄</span>
+            <div class="ev-node" style="padding:3px;">
+              <div class="mosaic-tile-box" style="height:42px;"><span class="mosaic-censor-tag">🔞 馬賽克</span></div>
+              <div style="font-size:0.62rem;color:#fda4af;margin-top:2px;">誘拍私密照</div>
+            </div>
+          </div>
+        `;
+      } else if (callout.visual === "victim-chain") {
+        visualHtml = `
+          <div class="ev-flow-row">
+            <div class="ev-node" style="border-color:#fb7185;"><span class="ev-node-icon">🕶️</span>成年主嫌<br/>幕後脅迫</div>
+            <span class="ev-arrow">➔</span>
+            <div class="ev-node" style="border-color:#fbbf24;"><span class="ev-node-icon">😢</span>17歲小柔<br/>被害轉共犯</div>
+            <span class="ev-arrow">➔</span>
+            <div class="ev-node" style="border-color:#c084fc;"><span class="ev-node-icon">💔</span>6名國中小<br/>學妹受害</div>
+          </div>
+        `;
+      } else if (callout.visual === "forensic-drive") {
+        visualHtml = `
+          <div class="ev-flow-row">
+            <div class="ev-node" style="border-color:#38bdf8;"><span class="ev-node-icon">💾</span>查扣硬碟<br/>數位鑑識</div>
+            <span class="ev-arrow">➔</span>
+            <div class="ev-node" style="padding:3px;">
+              <div class="mosaic-tile-box" style="height:42px;"><span class="mosaic-censor-tag">封存證物</span></div>
+              <div style="font-size:0.62rem;color:#fda4af;margin-top:2px;">12份真名檔</div>
+            </div>
+            <span class="ev-arrow">➔</span>
+            <div class="ev-node" style="border-color:#fbbf24;"><span class="ev-node-icon">⚖️</span>不實性影像<br/>最重7年</div>
+          </div>
+        `;
+      }
+      return `
+        <div class="anime-callout anime-callout-evidence ${toneCls}">
+          <div class="ev-head">
+            <span class="ev-title">${callout.title || "🔍 劇情視覺圖證"}</span>
+            ${callout.stamp ? `<span class="ev-stamp">${callout.stamp}</span>` : ""}
+          </div>
+          ${visualHtml}
+          ${callout.caption ? `<div class="ev-caption">${callout.caption}</div>` : ""}
         </div>
       `;
     }

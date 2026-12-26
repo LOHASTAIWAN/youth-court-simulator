@@ -431,6 +431,14 @@ const ANIME_CASES_LIST = [
         bgm: "tense",
         camera: "ken-zoom-in",
         fx: "cyber",
+        callout: {
+          type: "evidence",
+          tone: "cyan",
+          title: "💻 案情還原｜免費開源 AI 換臉工具",
+          stamp: "數位鑑識",
+          visual: "deepfake-flow",
+          caption: "從國外論壇下載 Deepfake 模型，將同校女生的 IG 公開照匯入合成——即使不是偷拍，合成不實性影像已踩法律紅線！"
+        },
         speaker: "narrator",
         emotion: "科技懸疑",
         text: "十六歲、對電腦程式很有興趣的高一生阿哲，在國外論壇下載了一套免費開源的 AI 深偽換臉軟體。週末深夜，房間裡只剩雙螢幕發出冷冽藍光。"
@@ -443,6 +451,15 @@ const ANIME_CASES_LIST = [
         bgm: "tense",
         camera: "ken-pan-right",
         fx: "cyber",
+        callout: {
+          type: "evidence",
+          tone: "crimson",
+          title: "🔞 合成圖包資料夾（馬賽克保護）",
+          stamp: "馬賽克遮蔽",
+          visual: "mosaic-gallery",
+          thumbs: ["1年甲班_01.jpg", "1年乙班_02.jpg", "共12位同學"],
+          caption: "阿哲擷取 12 位同校女同學的 IG 生活照與畢冊照，批次生成上百張逼真不雅合成圖並標註班級真名。"
+        },
         speaker: "azhe",
         emotion: "好奇得意",
         text: "哇，這套 AI 換臉演算法也太逼真了吧！反正班上女同學的 IG 生活照跟畢冊照片都是公開的，我只是拿來合成測試一下，又沒真的偷拍她們！"
@@ -462,7 +479,11 @@ const ANIME_CASES_LIST = [
             { who: "匿名網友", text: "你有高中女生自製圖包嗎？貼點數卡 300 元收！" },
             { who: "阿哲", text: "[上傳 12 名女同學 AI 換臉圖包（含班級真名）] 已傳！" },
             { who: "系統警示", text: "🔴 上百張合成檔已被群組瘋狂下載轉傳！", danger: true }
-          ]
+          ],
+          mosaicAttachment: {
+            label: "🔞 合成圖包已馬賽克遮蔽（NT$300 點數卡交換）",
+            sub: "意圖營利散布未成年不實性影像，刑責大幅加重！"
+          }
         },
         speaker: "azhe",
         emotion: "貪念衝動",
@@ -477,9 +498,14 @@ const ANIME_CASES_LIST = [
         camera: "ken-pan-left",
         fx: "speedlines",
         callout: {
-          type: "warning",
-          title: "⚠️ 法律紅線：AI 假圖一樣是重罪！",
-          body: "2023 年已增訂《刑法》第 319 條之 4「不實性影像罪」，對象未滿 18 歲更同時觸犯《兒少性剝削防制條例》，意圖營利最重可判 7 年！"
+          type: "evidence",
+          tone: "crimson",
+          title: "⚠️ 300 元點數卡換來的 7 年重罪風險",
+          stamp: "馬賽克遮蔽",
+          visual: "mosaic-gallery",
+          thumbs: ["群組瘋傳_01", "真名標籤_02", "148次下載"],
+          pointCard: { label: "違法代工費・遊戲點數卡", amount: "NT$300" },
+          caption: "《刑法》第319-4條「不實性影像罪」×《兒少性剝削條例》第36、38條：意圖營利散布未成年不實性影像最重 7 年！"
         },
         speaker: "narrator",
         emotion: "嚴肅警示",
@@ -489,10 +515,15 @@ const ANIME_CASES_LIST = [
         id: "c62_05",
         chapter: "第三幕｜全校女生的集體恐慌",
         timePlace: "隔日放學・高中校園走廊",
-        image: "assets/anime/anime_c62_s3.jpg",
+        image: "assets/anime/anime_c62_s3.jpg?v=20261226-v9",
         bgm: "drama",
         camera: "ken-shake",
         fx: "speedlines",
+        callout: {
+          type: "warning",
+          title: "🚨 哥哥發現手機外流照（已馬賽克遮蔽）",
+          body: "貼上妹妹真名與班級的 AI 不雅圖已在校園瘋傳！哥哥當場截圖存證並護送妹妹報警，要求警方查扣主嫌硬碟！"
+        },
         speaker: "brother",
         emotion: "憤怒保護",
         text: "妹妹別哭，這傢伙居然拿妳的 IG 照片做 AI 換臉還標上真名賣錢！我們現在立刻去報警，一定要讓警方把硬碟全部查扣、還妳跟同學一個公道！"
@@ -501,7 +532,7 @@ const ANIME_CASES_LIST = [
         id: "c62_06",
         chapter: "第三幕｜洗不掉的標籤與羞辱",
         timePlace: "高中校園走廊",
-        image: "assets/anime/anime_c62_s3.jpg",
+        image: "assets/anime/anime_c62_s3.jpg?v=20261226-v9",
         bgm: "drama",
         camera: "ken-zoom-out",
         fx: "rain",
@@ -517,6 +548,14 @@ const ANIME_CASES_LIST = [
         bgm: "court",
         camera: "ken-zoom-in",
         fx: "law-scale",
+        callout: {
+          type: "evidence",
+          tone: "gold",
+          title: "💾 警方查扣硬碟鑑識證物",
+          stamp: "證物封存",
+          visual: "forensic-drive",
+          caption: "硬碟內完整留存 AI 模型、原始 IG 截圖、12 位同校女生合成資料夾（已馬賽克封存）與 300 元點數卡收受紀錄。"
+        },
         speaker: "azhe",
         emotion: "發抖懊悔",
         text: "法官對不起……那些照片本來就是她們公開在 IG 上的，我也沒有真的偷拍或碰她們身體，全都是 AI 電腦合成的假圖，這樣真的也算兒少性剝削嗎？"
@@ -568,6 +607,14 @@ const ANIME_CASES_LIST = [
         bgm: "tense",
         camera: "ken-zoom-in",
         fx: "rain",
+        callout: {
+          type: "evidence",
+          tone: "purple",
+          title: "🔒 案情起點｜假網拍經紀人的性勒索",
+          stamp: "馬賽克遮蔽",
+          visual: "sextortion-lock",
+          caption: "一年前小柔為了賺零用錢誤傳私密照（已馬賽克保護），反遭幕後成年男嫌緊握把柄、揚言外流給導師與父母！"
+        },
         speaker: "narrator",
         emotion: "沉重開場",
         text: "十七歲的高二女生小柔，一年前誤信網路上自稱網拍經紀人的陌生男子，為了賺零用錢傳了清涼照，從此落入無止境的性勒索陷阱。"
@@ -581,9 +628,16 @@ const ANIME_CASES_LIST = [
         camera: "ken-pan-right",
         fx: "rain",
         callout: {
-          type: "warning",
-          title: "🚨 性勒索操控鏈",
-          body: "幕後成年犯威脅：「不聽話就把照片寄給妳導師和爸媽！幫我去手遊騙學妹拍照，我就把妳的照片刪掉還給妳抽成！」"
+          type: "phone",
+          app: "幕後成年男嫌・深夜勒索私訊",
+          messages: [
+            { who: "假經紀人", text: "不聽話我就把妳的照片寄給學校導師跟爸媽！" },
+            { who: "假經紀人", text: "去手遊裝親切大姊姊騙學妹拍認證照，我就刪檔還給抽成！", danger: true }
+          ],
+          mosaicAttachment: {
+            label: "🔒 威脅外流檔案（已馬賽克保護）",
+            sub: "遇到性勒索請立刻求助師長或撥打 113／110，千萬別妥協成為共犯！"
+          }
         },
         speaker: "xiaorou",
         emotion: "恐懼掙扎",
@@ -604,7 +658,11 @@ const ANIME_CASES_LIST = [
             { who: "親切大姊姊（小柔）", text: "妹妹妳玩得超好！姊姊免費送妳 500 元點數卡抽限定造型喔✨" },
             { who: "國一小妹妹", text: "真的嗎姊姊！？太謝謝妳了！" },
             { who: "親切大姊姊（小柔）", text: "只要拍幾張可愛的私密照給姊姊確認本人就可以領喔…", danger: true }
-          ]
+          ],
+          mosaicAttachment: {
+            label: "💳 NT$500 點數卡誘拍陷阱（敏感照馬賽克遮蔽）",
+            sub: "利用「都是女生」降低 13 歲學妹戒心！"
+          }
         },
         speaker: "xiaorou",
         emotion: "矛盾誘導",
@@ -618,6 +676,14 @@ const ANIME_CASES_LIST = [
         bgm: "drama",
         camera: "ken-zoom-in",
         fx: "none",
+        callout: {
+          type: "evidence",
+          tone: "crimson",
+          title: "🎮 點數卡換自拍｜半年誘騙 6 名學妹",
+          stamp: "馬賽克保護",
+          visual: "game-card-bait",
+          caption: "短短半年內，共有 6 名國小高年級與國中學妹落入 500 元點數卡圈套，拍下私密照後全數遭轉交給幕後主嫌！"
+        },
         speaker: "junior",
         emotion: "天真受騙",
         text: "哇，大姊姊人好好喔！都是女生應該沒關係吧？如果拿到五百元點數卡，我就能換到夢寐以求的造型了……"
@@ -642,6 +708,14 @@ const ANIME_CASES_LIST = [
         bgm: "drama",
         camera: "ken-zoom-out",
         fx: "speedlines",
+        callout: {
+          type: "evidence",
+          tone: "crimson",
+          title: "🔗 兒少性剝削共犯結構還原",
+          stamp: "警方破獲",
+          visual: "victim-chain",
+          caption: "警方循線逮捕幕後成年主嫌與下線小柔。六名被害學妹的家長怒問：害怕自己曝光，就能把痛苦轉嫁給更年幼的孩子嗎？"
+        },
         speaker: "narrator",
         emotion: "沉重轉折",
         text: "警方迅速循線逮捕幕後成年主嫌，也查獲擔任下線的小柔。六名被害女童的家長心碎怒吼：因為自己害怕照片曝光，就能把痛苦轉嫁給更弱小的孩子嗎？"

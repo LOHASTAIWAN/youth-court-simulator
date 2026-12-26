@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261226-l3" />
+  <link rel="stylesheet" href="styles.css?v=20261226-v9" />
 </head>
 <body class="gate-locked">
 
@@ -124,10 +124,10 @@
 </footer>
 
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261226-l3"></script>
-<script src="sync-config.js?v=20261226-l3"></script>
-<script src="cloud-sync.js?v=20261226-l3"></script>
-<script src="social-sim.js?v=20261226-l3"></script>
+<script src="students-auth.js?v=20261226-v9"></script>
+<script src="sync-config.js?v=20261226-v9"></script>
+<script src="cloud-sync.js?v=20261226-v9"></script>
+<script src="social-sim.js?v=20261226-v9"></script>
 <script>
 const AGE_STORIES = [
   {
@@ -397,14 +397,14 @@ async function castA18Vote(optId) {
   const st = requireVerifiedUser("在 18 歲思辨白板投票");
   if (!st) return;
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
-  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
+  const storyBoardKey = `age18-${activeStoryId}`;
+  if (!isTeacher && typeof isWhiteboardPaused === "function" && isWhiteboardPaused(storyBoardKey)) {
     showToast("⏸️ 老師目前已暫停「合議庭 × 白板投票」，請先專心聽講並等待老師恢復開放！");
     return;
   }
   const optIdx = A18_POLL_OPTIONS.findIndex((o) => o.id === optId);
   const opt = A18_POLL_OPTIONS[optIdx >= 0 ? optIdx : 0];
   const classCode = getActiveClassCode();
-  const storyBoardKey = `age18-${activeStoryId}`;
   const res = await upsertClassVote({
     classCode,
     caseId: storyBoardKey,
@@ -431,7 +431,7 @@ function renderA18Poll() {
   const list = getClassVotes(classCode, storyBoardKey);
   const st = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const isTeacher = typeof isTeacherUser === "function" && isTeacherUser();
-  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused(storyBoardKey);
   const wbLocked = wbPaused && !isTeacher;
   const myVote = st ? getStudentVote(classCode, storyBoardKey, st.studentId) : null;
 

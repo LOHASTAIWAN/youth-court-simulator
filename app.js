@@ -134,7 +134,7 @@ const DEFAULT_COURSE_CONFIG = {
   version: 2,
   lessons: {
     1: ["0-1"],
-    2: [],
+    2: ["6-1", "5-1", "7-2"],
     3: ["6-2", "6-3", "5-2"]
   },
   manualLesson2Override: false,
@@ -142,30 +142,39 @@ const DEFAULT_COURSE_CONFIG = {
   freeBrowseAllowed: false,
   threadsTimerMinutes: 10,
   pauseThreads: false,
-  pauseWhiteboard: false
+  pauseWhiteboard: false,
+  casePauses: {},
+  updatedAt: 0
 };
 
 function sanitizeCourseConfig(rawCfg) {
   if (!rawCfg || !rawCfg.lessons) return JSON.parse(JSON.stringify(DEFAULT_COURSE_CONFIG));
   const cleanLessons = {};
+  const manualL2 = Boolean(rawCfg.manualLesson2Override);
   const manualL3 = Boolean(rawCfg.manualLesson3Override);
   [1, 2, 3].forEach((n) => {
     const arr = Array.isArray(rawCfg.lessons[n]) ? rawCfg.lessons[n].filter((id) => VALID_CASE_IDS.has(id)).slice(0, 5) : [];
     if (n === 1 && !arr.length) cleanLessons[n] = ["0-1"];
+    else if (n === 2 && !arr.length && !manualL2) cleanLessons[n] = [...LESSON2_AUTO_CASES];
     else if (n === 3 && !arr.length && !manualL3) cleanLessons[n] = [...LESSON3_AUTO_CASES];
     else cleanLessons[n] = arr;
   });
   const rawMins = Math.round(Number(rawCfg.threadsTimerMinutes));
   const cleanMins = Number.isFinite(rawMins) && rawMins >= 1 && rawMins <= 60 ? rawMins : 10;
+  const cleanCasePauses = typeof sanitizeCasePauses === "function"
+    ? sanitizeCasePauses(rawCfg.casePauses)
+    : (rawCfg.casePauses && typeof rawCfg.casePauses === "object" ? rawCfg.casePauses : {});
   return {
     version: 2,
     lessons: cleanLessons,
-    manualLesson2Override: Boolean(rawCfg.manualLesson2Override),
+    manualLesson2Override: manualL2,
     manualLesson3Override: manualL3,
     freeBrowseAllowed: Boolean(rawCfg.freeBrowseAllowed),
     threadsTimerMinutes: cleanMins,
     pauseThreads: Boolean(rawCfg.pauseThreads),
-    pauseWhiteboard: Boolean(rawCfg.pauseWhiteboard)
+    pauseWhiteboard: Boolean(rawCfg.pauseWhiteboard),
+    casePauses: cleanCasePauses,
+    updatedAt: Number(rawCfg.updatedAt) || 0
   };
 }
 
@@ -216,9 +225,7 @@ function getEffectiveLessonCaseIds(lessonNum) {
     : [];
   if (lessonNum === 2) {
     if (courseConfig.manualLesson2Override) return configured;
-    if (classLesson1Status && classLesson1Status.completed) {
-      return configured.length ? configured : LESSON2_AUTO_CASES;
-    }
+    return configured.length ? configured : LESSON2_AUTO_CASES;
   }
   if (lessonNum === 3) {
     if (courseConfig.manualLesson3Override) return configured;
@@ -271,20 +278,9 @@ async function applyAutoLessonProgression(forceCheck = false, silentToast = fals
       }
       if (!silentToast && !prevCompleted) {
         const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
-        showToast(`✅ ${classLabel}第一節課已達門檻（Threads ${tCnt}/${minReq}人・白板 ${vCnt}/${minReq}人），已自動切換第二節課指定 3 案！`);
+        showToast(`✅ ${classLabel}第一節課已達門檻（Threads ${tCnt}/${minReq}人・白板 ${vCnt}/${minReq}人），已自動聚焦第二節課指定 3 案！`);
       }
       if (typeof window.__YC_SYNC_WAKE__ === "function") window.__YC_SYNC_WAKE__();
-    }
-  } else if (!userManuallyPickedLesson) {
-    const l2Manual = courseConfig.manualLesson2Override && (courseConfig.lessons[2] || []).length > 0;
-    if (!l2Manual && activeLesson === 2) {
-      activeLesson = 1;
-      const pool = getAllowedCasesPool();
-      if (pool.length) {
-        currentCat = pool[0].catId;
-        selectedCaseId = pool[0].id;
-        loadSavedVerdictIntoDraft(true);
-      }
     }
   }
   renderAllHome(true);
@@ -344,22 +340,14 @@ function renderCourseLessonBar() {
   const vCnt = (classLesson1Status && (classLesson1Status.votesStudents ?? classLesson1Status.votesCount)) || 0;
 
   // 課程顯示規則：
-  // - 教師模式：始終顯示第1、2、3節（只要該節有指定案）
-  // - 學生端：第一節課達 10 人門檻後，自動顯示第2節（#11・#09・#15）與第3節（#12・#13・#10）
-  // - 若尚未完成第一節課，僅顯示第1節（或教師手動覆寫開放的第2／3節），不會跳號顯示
+  // - 第1節（楊承勳命案）、第2節指定3案（#11・#09・#15）、第3節指定3案（#12・#13・#10）皆預設開放瀏覽、Threads 討論與白板投票
+  // - 老師仍可透過「教師設定」隨時修改課程或單獨關閉某案件的討論與投票
   const visibleLessons = [1, 2, 3].filter((n) => {
     const cnt = getEffectiveLessonCaseIds(n).length;
-    if (teacher) return n === 1 || cnt > 0;
-    if (l1Done && !isFreeBrowseActive()) {
-      return (n === 2 || n === 3) && cnt > 0;
-    }
-    if (n === 1) return true;
-    if (n === 2) return Boolean(courseConfig.manualLesson2Override) && cnt > 0;
-    if (n === 3) return Boolean(courseConfig.manualLesson3Override || courseConfig.manualLesson2Override) && cnt > 0;
-    return false;
+    return n === 1 || cnt > 0;
   });
 
-  const teacherQuickPauseHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml() : "";
+  const teacherQuickPauseHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml(selectedCaseId) : "";
   let progressBannerHtml = "";
   if (user) {
     if (l1Done) {
@@ -368,13 +356,13 @@ function renderCourseLessonBar() {
           <div>
             <strong>✅ ${escapeHtml(classLabel)} 已完成第1節《楊承勳命案》（Threads ${tCnt}人・白板 ${vCnt}人）</strong>
             <span style="font-size:0.78rem;color:var(--ink-secondary);margin-left:6px;">
-              已解鎖第2節（#11・#09・#15）與第3節（#12・#13・#10）指定 3 案
+              第2節（#11・#09・#15）與第3節（#12・#13・#10）指定 3 案皆已開放瀏覽、Threads 討論與白板投票
             </span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <a href="case-anime.html?case=6-1" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">🎬 第2節動畫 (3案)</a>
             <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#f97316,#e11d48);color:#fff;border:none;font-weight:900;">🔥 第3節動畫 (3案)</a>
-            ${teacher ? `<button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第1節</button>` : ""}
+            <button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第1節</button>
           </div>
         </div>
       `;
@@ -387,16 +375,20 @@ function renderCourseLessonBar() {
               : `<strong>📊 ${escapeHtml(classLabel)} 第1節進度：</strong>
                  Threads <strong>${tCnt}/${minReq}人</strong> ${tCnt >= minReq ? "✅" : "⏳"} ｜
                  白板 <strong>${vCnt}/${minReq}人</strong> ${vCnt >= minReq ? "✅" : "⏳"}
-                 <span style="color:var(--ink-muted);">（滿 ${minReq} 人自動切第2節 3 案）</span>`
+                 <span style="color:var(--ink-muted);">（第2節・第3節指定 3 案均已預設開放瀏覽與討論投票）</span>`
             }
           </div>
-          <button type="button" class="btn btn-sm" onclick="applyAutoLessonProgression(true, false)">🔄 重檢</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <a href="case-anime.html?case=6-1" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">🎬 第2節動畫</a>
+            <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#f97316,#e11d48);color:#fff;border:none;font-weight:900;">🔥 第3節動畫</a>
+            <button type="button" class="btn btn-sm" onclick="applyAutoLessonProgression(true, false)">🔄 重檢</button>
+          </div>
         </div>
       `;
     }
   }
 
-  const showYangLink = !l1Done || teacher || isFreeBrowseActive();
+  const showYangLink = true;
 
   bar.innerHTML = `
     ${teacherQuickPauseHtml ? `<div style="width:100%;">${teacherQuickPauseHtml}</div>` : ""}
@@ -915,8 +907,8 @@ function homeSeverityLabel(sev) {
 
 function guardWhiteboardPaused() {
   const isT = typeof isTeacherUser === "function" && isTeacherUser();
-  if (!isT && typeof isWhiteboardPaused === "function" && isWhiteboardPaused()) {
-    showToast("⏸️ 老師目前已暫停「合議庭裁定 × 白板投票」功能，請專心聽講或等候老師重新開放！");
+  if (!isT && typeof isWhiteboardPaused === "function" && isWhiteboardPaused(selectedCaseId)) {
+    showToast("⏸️ 老師目前已暫停本案「合議庭裁定 × 白板投票」功能，請專心聽講或等候老師重新開放！");
     return true;
   }
   return false;
@@ -1212,10 +1204,10 @@ function renderLaunchHub(forceRender = false) {
   const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
   const myExistingVote = user ? getStudentVote(classCode, c.id, user.studentId) : null;
   const myPalette = getStickyPalette(user ? getStickyColorIndex(user.studentId) : 0);
-  const threadsPaused = typeof isThreadsPaused === "function" && isThreadsPaused();
-  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused();
+  const threadsPaused = typeof isThreadsPaused === "function" && isThreadsPaused(c.id);
+  const wbPaused = typeof isWhiteboardPaused === "function" && isWhiteboardPaused(c.id);
   const wbLockedForStudent = Boolean(wbPaused && !isTeacher);
-  const pauseSig = `${threadsPaused}|${wbPaused}`;
+  const pauseSig = `${c.id}|${threadsPaused}|${wbPaused}`;
 
   const topWbBtn = document.getElementById("jumpWhiteboardBtn");
   if (topWbBtn) topWbBtn.textContent = wbPaused ? `⏸️ 白板 (${votes.length})` : `🏛️ 白板 (${votes.length})`;
@@ -1247,20 +1239,20 @@ function renderLaunchHub(forceRender = false) {
   const threadsPauseAlertHtml = threadsPaused ? `
     <div class="feature-paused-banner" style="margin-top:10px;margin-bottom:10px;" role="alert">
       <div>
-        <strong>⏸️ 老師目前已暫停「Threads 模擬討論」功能</strong>
+        <strong>⏸️ 老師目前已暫停本案（#${c.seq} ${escapeHtml(c.id)}）「Threads 模擬討論」功能</strong>
         <span>目前僅可開啟閱讀既有留言，暫停新增、修改與按讚回應，請專心聽講或等候老師恢復！</span>
       </div>
-      ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherFeaturePause('threads')">▶️ 立即恢復 Threads 討論</button>` : ""}
+      ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherCasePause('${escapeHtml(c.id)}', 'threads')">▶️ 立即開放本案 Threads 討論</button>` : ""}
     </div>
   ` : "";
 
   const wbPauseAlertHtml = wbPaused ? `
     <div class="feature-paused-banner" role="alert">
       <div>
-        <strong>⏸️ 老師目前已暫停「合議庭裁定 × 白板投票」功能</strong>
+        <strong>⏸️ 老師目前已暫停本案（#${c.seq} ${escapeHtml(c.id)}）「合議庭裁定 × 白板投票」功能</strong>
         <span>目前僅可瀏覽全班已張貼的便利貼與共識結果，暫停投票、修改與宣示裁定，請專心聽講或等候老師重新開放！</span>
       </div>
-      ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherFeaturePause('whiteboard')">▶️ 立即恢復合議庭 × 白板投票</button>` : ""}
+      ${isTeacher ? `<button type="button" class="btn btn-sm btn-sage" onclick="toggleTeacherCasePause('${escapeHtml(c.id)}', 'whiteboard')">▶️ 立即開放本案合議庭 × 白板投票</button>` : ""}
     </div>
   ` : "";
 
@@ -1285,16 +1277,16 @@ function renderLaunchHub(forceRender = false) {
     <!-- 課堂步驟順序導覽條（兩步驟霓虹閃爍標示：Threads 優先 ➜ 合議庭 × 白板合併） -->
     <div class="flow-sequence-bar" role="navigation" aria-label="課堂思辨步驟順序">
       <span style="font-weight:900;font-size:0.84rem;color:var(--ink-secondary);">📌 課堂進行順序：</span>
-      <a href="#homeStep1Card" class="flow-step-chip step-neon" style="text-decoration:none;">${threadsPaused ? "⏸️ STEP 1 Threads（暫停中）" : `⚡ STEP 1 優先呈現｜🌀 Threads 5 大角色即時輿論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘）`}</a>
+      <a href="#homeStep1Card" class="flow-step-chip step-neon" style="text-decoration:none;">${threadsPaused ? "⏸️ STEP 1 Threads（本案暫停中）" : `⚡ STEP 1 優先呈現｜🌀 Threads 5 大角色即時輿論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘）`}</a>
       <span class="flow-arrow">➜</span>
-      <a href="#homeStep2Card" class="flow-step-chip step-court" style="text-decoration:none;">${wbPaused ? "⏸️ STEP 2 合議庭 × 白板（暫停中）" : "🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（每人 1 票・即時彙整金色主便利貼）"}</a>
+      <a href="#homeStep2Card" class="flow-step-chip step-court" style="text-decoration:none;">${wbPaused ? "⏸️ STEP 2 合議庭 × 白板（本案暫停中）" : "🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（每人 1 票・即時彙整金色主便利貼）"}</a>
     </div>
 
     <!-- ⚡ STEP 1 優先呈現（青紫粉霓虹閃爍）：🌀 Threads 5 大角色扮演即時輿論現場 -->
     <div class="neon-threads-priority-card" id="homeStep1Card">
       <div class="neon-priority-top">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-          <span class="neon-flash-pill">${threadsPaused ? "⏸️ STEP 1 暫停中" : `⚡ STEP 1 優先呈現｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘`}</span>
+          <span class="neon-flash-pill">${threadsPaused ? "⏸️ STEP 1 本案暫停中" : `⚡ STEP 1 優先呈現｜🚨 限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘`}</span>
           <span class="badge" style="background:rgba(56,189,248,0.2);color:#e0f2fe;border:1px solid rgba(56,189,248,0.45);">🏫 ${escapeHtml(classLabel)} 專屬 Threads</span>
           <span class="badge" style="background:rgba(244,63,94,0.22);color:#ffe4e6;border:1px solid rgba(244,63,94,0.45);">目前已有 ${tPosts.length} 則學生串文</span>
         </div>
@@ -1310,9 +1302,9 @@ function renderLaunchHub(forceRender = false) {
 
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
         <button type="button" class="btn neon-cta-btn" onclick="openFullSocial()">
-          ${threadsPaused ? "👀 檢視全版 Threads 留言紀錄（目前老師暫停發言）" : `🚀 優先開啟全版 Threads 討論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘・最多 4 角色・免重登）`}
+          ${threadsPaused ? "👀 檢視全版 Threads 留言紀錄（目前老師暫停本案發言）" : `🚀 優先開啟全版 Threads 討論（限時 <span class="neon-timer-mins-text">${timerMins}</span> 分鐘・最多 4 角色・免重登）`}
         </button>
-        ${isTeacher ? `<button type="button" class="btn btn-sm ${threadsPaused ? "btn-sage" : "btn-danger"}" onclick="toggleTeacherFeaturePause('threads')">${threadsPaused ? "▶️ 恢復 Threads 模擬討論" : "⏸️ 暫停 Threads 模擬討論"}</button>` : ""}
+        ${isTeacher ? `<button type="button" class="btn btn-sm ${threadsPaused ? "btn-sage" : "btn-danger"}" onclick="toggleTeacherCasePause('${escapeHtml(c.id)}', 'threads')">${threadsPaused ? "▶️ 開放本案 Threads 討論" : "⏸️ 關閉本案 Threads 討論"}</button>` : ""}
         ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
       </div>
     </div>
@@ -1322,14 +1314,14 @@ function renderLaunchHub(forceRender = false) {
       <div class="unified-verdict-head">
         <div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px;">
-            <span class="neon-step2-pill">${wbPaused ? "⏸️ STEP 2 暫停中" : "🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合・每人 1 票）"}</span>
+            <span class="neon-step2-pill">${wbPaused ? "⏸️ STEP 2 本案暫停中" : "🏛️🗳️ STEP 2 合議庭裁定 × 白板投票（合併整合・每人 1 票）"}</span>
             <span class="badge badge-brass">🏫 ${escapeHtml(classLabel)}</span>
             <span class="badge age-minor">彩色便利貼 ${votes.length} 張 · 平均刑期 ${avgSev}/10</span>
           </div>
           <h3>🏛️🗳️ 合議庭最終裁定 × 全班白板投票整合牆（一次完成）</h3>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          ${isTeacher ? `<button type="button" class="btn btn-sm ${wbPaused ? "btn-sage" : "btn-danger"}" onclick="toggleTeacherFeaturePause('whiteboard')">${wbPaused ? "▶️ 恢復合議庭 × 白板" : "⏸️ 暫停合議庭 × 白板"}</button>` : ""}
+          ${isTeacher ? `<button type="button" class="btn btn-sm ${wbPaused ? "btn-sage" : "btn-danger"}" onclick="toggleTeacherCasePause('${escapeHtml(c.id)}', 'whiteboard')">${wbPaused ? "▶️ 開放本案合議庭 × 白板" : "⏸️ 關閉本案合議庭 × 白板"}</button>` : ""}
           ${isTeacher ? `<a href="teacher-records.html?class=${encodeURIComponent(classCode)}&case=${encodeURIComponent(c.id)}" class="btn btn-sm btn-danger" style="text-decoration:none;">📋 教師稽核總表（含未修改原稿）</a>` : ""}
           <button type="button" class="btn btn-sage" onclick="openFullWhiteboard()">↗ 開啟全版四象限大白板（含 PDF／Word 匯出）</button>
         </div>
@@ -1509,6 +1501,101 @@ function setTeacherDraftTimerMins(val, fromInput = false) {
   if (inp && !fromInput) inp.value = String(clean);
 }
 
+function renderTeacherPerCasePauseGrid() {
+  const grid = document.getElementById("teacherPerCasePauseGrid");
+  if (!grid) return;
+  const st = typeof getFeaturePauseState === "function"
+    ? getFeaturePauseState()
+    : { pauseThreads: false, pauseWhiteboard: false, casePauses: {} };
+
+  // 優先列出第1節（0-1）、第2節指定3案（6-1・5-1・7-2）、第3節指定3案（6-2・6-3・5-2），其餘案件緊接其後
+  const priorityGroups = [
+    { label: "第1節", ids: getEffectiveLessonCaseIds(1) },
+    { label: "第2節", ids: getEffectiveLessonCaseIds(2) },
+    { label: "第3節", ids: getEffectiveLessonCaseIds(3) }
+  ];
+  const seen = new Set();
+  const ordered = [];
+  priorityGroups.forEach((g) => {
+    (g.ids || []).forEach((cid) => {
+      if (seen.has(cid)) return;
+      const obj = CASES_DATA.find((c) => c.id === cid);
+      if (obj) {
+        seen.add(cid);
+        ordered.push({ ...obj, lessonTag: g.label });
+      }
+    });
+  });
+  CASES_DATA.forEach((c) => {
+    if (!seen.has(c.id)) {
+      seen.add(c.id);
+      ordered.push({ ...c, lessonTag: "其他" });
+    }
+  });
+
+  grid.innerHTML = ordered.map((c) => {
+    const tPaused = typeof isThreadsPaused === "function" ? isThreadsPaused(c.id) : Boolean(st.pauseThreads);
+    const wPaused = typeof isWhiteboardPaused === "function" ? isWhiteboardPaused(c.id) : Boolean(st.pauseWhiteboard);
+    const hasOverride = Boolean(st.casePauses && st.casePauses[c.id]);
+    return `
+      <div class="per-case-pause-row" data-case-id="${escapeHtml(c.id)}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:9px;background:var(--surface);border:1px solid ${tPaused || wPaused ? "var(--crimson-border)" : "var(--border)"};">
+        <div style="font-size:0.8rem;min-width:190px;flex:1;">
+          <span class="badge ${c.lessonTag === "第3節" ? "age-adult" : (c.lessonTag === "第2節" ? "age-minor" : "badge-brass")}" style="font-size:0.68rem;padding:1px 6px;margin-right:4px;">${c.lessonTag}</span>
+          <strong>#${c.seq}（${escapeHtml(c.id)}）</strong>
+          <span style="color:var(--ink-secondary);">${escapeHtml(c.title.slice(0, 20))}${c.title.length > 20 ? "…" : ""}</span>
+          ${hasOverride ? `<span style="font-size:0.68rem;color:var(--brass);font-weight:800;margin-left:4px;">★個別設定</span>` : ""}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm ${tPaused ? "btn-danger" : "btn-sage"}" style="padding:3px 9px;font-size:0.74rem;" onclick="toggleModalCasePause('${escapeHtml(c.id)}', 'threads')">
+            ${tPaused ? "🔴 Threads 已關閉" : "🟢 Threads 開放"}
+          </button>
+          <button type="button" class="btn btn-sm ${wPaused ? "btn-danger" : "btn-sage"}" style="padding:3px 9px;font-size:0.74rem;" onclick="toggleModalCasePause('${escapeHtml(c.id)}', 'whiteboard')">
+            ${wPaused ? "🔴 白板已關閉" : "🟢 白板開放"}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+async function toggleModalCasePause(caseId, feature) {
+  if (typeof toggleTeacherCasePause === "function") {
+    await toggleTeacherCasePause(caseId, feature);
+  }
+  const live = typeof getFeaturePauseState === "function" ? getFeaturePauseState() : null;
+  if (teacherDraftConfig && live) {
+    teacherDraftConfig.pauseThreads = Boolean(live.pauseThreads);
+    teacherDraftConfig.pauseWhiteboard = Boolean(live.pauseWhiteboard);
+    teacherDraftConfig.casePauses = live.casePauses || {};
+  }
+  renderTeacherPerCasePauseGrid();
+}
+
+async function setTeacherAllOpenInstant() {
+  if (typeof isTeacherUser === "function" && !isTeacherUser()) {
+    showToast("僅教師模式可操作！");
+    return;
+  }
+  if (typeof setFeaturePauseState === "function") {
+    await setFeaturePauseState({ pauseThreads: false, pauseWhiteboard: false, casePauses: {} }, "指導老師");
+  }
+  if (teacherDraftConfig) {
+    teacherDraftConfig.pauseThreads = false;
+    teacherDraftConfig.pauseWhiteboard = false;
+    teacherDraftConfig.casePauses = {};
+  }
+  const pThreads = document.getElementById("teacherPauseThreadsToggle");
+  const pThreadsLbl = document.getElementById("teacherPauseThreadsLabel");
+  if (pThreads) pThreads.checked = false;
+  if (pThreadsLbl) pThreadsLbl.textContent = "▶️ Threads 模擬討論：開放中";
+  const pWb = document.getElementById("teacherPauseWhiteboardToggle");
+  const pWbLbl = document.getElementById("teacherPauseWhiteboardLabel");
+  if (pWb) pWb.checked = false;
+  if (pWbLbl) pWbLbl.textContent = "▶️ 合議庭 × 白板投票：開放中";
+  renderTeacherPerCasePauseGrid();
+  showToast("✅ 已即時開放全站所有案件（第1–3節 Threads 與白板投票全開放）！");
+}
+
 function openCourseSettingsModal() {
   if (typeof isTeacherUser === "function" && !isTeacherUser()) {
     showToast("僅教師模式可開啟課程與雲端設定！");
@@ -1520,13 +1607,16 @@ function openCourseSettingsModal() {
   }
   const livePause = typeof getFeaturePauseState === "function"
     ? getFeaturePauseState()
-    : { pauseThreads: Boolean(courseConfig.pauseThreads), pauseWhiteboard: Boolean(courseConfig.pauseWhiteboard) };
+    : { pauseThreads: Boolean(courseConfig.pauseThreads), pauseWhiteboard: Boolean(courseConfig.pauseWhiteboard), casePauses: {} };
   teacherDraftConfig.pauseThreads = Boolean(livePause.pauseThreads);
   teacherDraftConfig.pauseWhiteboard = Boolean(livePause.pauseWhiteboard);
+  teacherDraftConfig.casePauses = livePause.casePauses || {};
 
-  // 若本班已自動進入第二節課且老師尚未覆寫，編輯畫面先帶入指定 3 案方便檢視與微調
-  if (classLesson1Status && classLesson1Status.completed && !teacherDraftConfig.manualLesson2Override && !(teacherDraftConfig.lessons[2] || []).length) {
+  if (!teacherDraftConfig.manualLesson2Override && !(teacherDraftConfig.lessons[2] || []).length) {
     teacherDraftConfig.lessons[2] = [...LESSON2_AUTO_CASES];
+  }
+  if (!teacherDraftConfig.manualLesson3Override && !(teacherDraftConfig.lessons[3] || []).length) {
+    teacherDraftConfig.lessons[3] = [...LESSON3_AUTO_CASES];
   }
 
   teacherEditingLesson = activeLesson || 1;
@@ -1552,9 +1642,21 @@ function openCourseSettingsModal() {
   const pThreadsLbl = document.getElementById("teacherPauseThreadsLabel");
   if (pThreads) {
     pThreads.checked = Boolean(teacherDraftConfig.pauseThreads);
-    pThreads.onchange = () => {
-      teacherDraftConfig.pauseThreads = pThreads.checked;
-      if (pThreadsLbl) pThreadsLbl.textContent = pThreads.checked ? "⏸️ Threads 模擬討論：已暫停" : "▶️ Threads 模擬討論：開放中";
+    pThreads.onchange = async () => {
+      const checked = pThreads.checked;
+      teacherDraftConfig.pauseThreads = checked;
+      if (pThreadsLbl) pThreadsLbl.textContent = checked ? "⏸️ Threads 模擬討論：已暫停" : "▶️ Threads 模擬討論：開放中";
+      // 立即生效並清除各案 threads 個別覆寫，確保與學生端 100% 即時同步
+      const nextCP = typeof sanitizeCasePauses === "function" ? sanitizeCasePauses(getFeaturePauseState().casePauses) : {};
+      Object.keys(nextCP).forEach((cid) => {
+        delete nextCP[cid].threads;
+        if (!Object.keys(nextCP[cid]).length) delete nextCP[cid];
+      });
+      teacherDraftConfig.casePauses = nextCP;
+      if (typeof setFeaturePauseState === "function") {
+        await setFeaturePauseState({ pauseThreads: checked, casePauses: nextCP }, "指導老師");
+      }
+      renderTeacherPerCasePauseGrid();
     };
   }
   if (pThreadsLbl) pThreadsLbl.textContent = teacherDraftConfig.pauseThreads ? "⏸️ Threads 模擬討論：已暫停" : "▶️ Threads 模擬討論：開放中";
@@ -1563,9 +1665,20 @@ function openCourseSettingsModal() {
   const pWbLbl = document.getElementById("teacherPauseWhiteboardLabel");
   if (pWb) {
     pWb.checked = Boolean(teacherDraftConfig.pauseWhiteboard);
-    pWb.onchange = () => {
-      teacherDraftConfig.pauseWhiteboard = pWb.checked;
-      if (pWbLbl) pWbLbl.textContent = pWb.checked ? "⏸️ 合議庭 × 白板投票：已暫停" : "▶️ 合議庭 × 白板投票：開放中";
+    pWb.onchange = async () => {
+      const checked = pWb.checked;
+      teacherDraftConfig.pauseWhiteboard = checked;
+      if (pWbLbl) pWbLbl.textContent = checked ? "⏸️ 合議庭 × 白板投票：已暫停" : "▶️ 合議庭 × 白板投票：開放中";
+      const nextCP = typeof sanitizeCasePauses === "function" ? sanitizeCasePauses(getFeaturePauseState().casePauses) : {};
+      Object.keys(nextCP).forEach((cid) => {
+        delete nextCP[cid].whiteboard;
+        if (!Object.keys(nextCP[cid]).length) delete nextCP[cid];
+      });
+      teacherDraftConfig.casePauses = nextCP;
+      if (typeof setFeaturePauseState === "function") {
+        await setFeaturePauseState({ pauseWhiteboard: checked, casePauses: nextCP }, "指導老師");
+      }
+      renderTeacherPerCasePauseGrid();
     };
   }
   if (pWbLbl) pWbLbl.textContent = teacherDraftConfig.pauseWhiteboard ? "⏸️ 合議庭 × 白板投票：已暫停" : "▶️ 合議庭 × 白板投票：開放中";
@@ -1577,13 +1690,10 @@ function openCourseSettingsModal() {
     const minReq = (classLesson1Status && classLesson1Status.minStudents) || 10;
     const tCnt = (classLesson1Status && (classLesson1Status.threadsStudents ?? classLesson1Status.threadsCount)) || 0;
     const vCnt = (classLesson1Status && (classLesson1Status.votesStudents ?? classLesson1Status.votesCount)) || 0;
-    if (classLesson1Status && classLesson1Status.completed) {
-      hintEl.innerHTML = `✅ <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》已達完成門檻</strong>（資料庫檢測：Threads ${tCnt}/${minReq} 人・白板 ${vCnt}/${minReq} 人）→ 學生登入後已自動進入第二節課指定 3 案（<strong>#11・#09・#15</strong>）；您仍可在下方任意調整各節案件。`;
-    } else {
-      hintEl.innerHTML = `📌 <strong>${escapeHtml(ccLabel)} 第一節課《楊承勳命案》尚未達 ${minReq} 人門檻</strong>（資料庫檢測：Threads ${tCnt}/${minReq} 人・白板 ${vCnt}/${minReq} 人）→ 學生登入後預設先討論第一節課《楊承勳命案》；兩項皆滿 ${minReq} 人將自動解鎖第二節課 3 案，或您也可按右側按鈕直接指定第二節課。`;
-    }
+    hintEl.innerHTML = `✅ <strong>目前預設全開放第 1 節（楊承勳命案）、第 2 節 3 案（#11・#09・#15）與第 3 節 3 案（#12・#13・#10）</strong>｜${escapeHtml(ccLabel)} 第1節進度：Threads ${tCnt}/${minReq} 人・白板 ${vCnt}/${minReq} 人。您可在上方「單一案件即時開關」隨時開啟／關閉任意案件的討論與投票！`;
   }
 
+  renderTeacherPerCasePauseGrid();
   renderTeacherCoursePicker();
   document.getElementById("courseSettingsModal").classList.add("open");
 }
@@ -1708,12 +1818,18 @@ function resetCourseConfigDefault() {
   const pWbLbl = document.getElementById("teacherPauseWhiteboardLabel");
   if (pWb) pWb.checked = false;
   if (pWbLbl) pWbLbl.textContent = "▶️ 合議庭 × 白板投票：開放中";
+  renderTeacherPerCasePauseGrid();
   renderTeacherCoursePicker();
-  showToast("已還原預設（第1節楊承勳命案、第2節 #11/#09/#15、第3節 #12/#13/#10），請按「儲存課程設定」生效");
+  showToast("已還原預設（第1節楊承勳命案、第2節 #11/#09/#15、第3節 #12/#13/#10，全案開放），請按「儲存課程設定」生效");
 }
 
 async function saveCourseSettings() {
   if (!teacherDraftConfig) return;
+  const livePause = typeof getFeaturePauseState === "function" ? getFeaturePauseState() : null;
+  if (livePause && teacherDraftConfig.casePauses === undefined) {
+    teacherDraftConfig.casePauses = livePause.casePauses || {};
+  }
+  teacherDraftConfig.updatedAt = Date.now();
   courseConfig = sanitizeCourseConfig(teacherDraftConfig);
   localStorage.setItem(COURSE_CONFIG_KEY, JSON.stringify(courseConfig));
   if (window.YCThreadsTimer && typeof window.YCThreadsTimer.setMinutes === "function") {
@@ -1721,11 +1837,6 @@ async function saveCourseSettings() {
   }
   await saveCourseConfigCloud(courseConfig);
   closeCourseSettingsModal();
-
-  // 若老師剛手動指定了第二節課案件且目前在第二節課或第一節課未選中，確保池子更新
-  if (courseConfig.manualLesson2Override && (courseConfig.lessons[2] || []).length && activeLesson === 1 && classLesson1Status.completed) {
-    activeLesson = 2;
-  }
 
   const pool = getAllowedCasesPool();
   if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
@@ -1735,8 +1846,10 @@ async function saveCourseSettings() {
   }
   renderAllHome(true);
   const pauseNotes = [];
-  if (courseConfig.pauseThreads) pauseNotes.push("Threads已暫停");
-  if (courseConfig.pauseWhiteboard) pauseNotes.push("白板投票已暫停");
+  if (courseConfig.pauseThreads) pauseNotes.push("全站Threads已暫停");
+  if (courseConfig.pauseWhiteboard) pauseNotes.push("全站白板投票已暫停");
+  const perCaseCount = Object.keys(courseConfig.casePauses || {}).length;
+  if (perCaseCount) pauseNotes.push(`個別案件管控 ${perCaseCount} 案`);
   const pauseStr = pauseNotes.length ? `｜${pauseNotes.join("、")}` : "";
   showToast(courseConfig.freeBrowseAllowed
     ? `已儲存（Threads 限時 ${courseConfig.threadsTimerMinutes} 分鐘・開放自由瀏覽${pauseStr}）！`
@@ -1777,6 +1890,24 @@ function renderAllHome(forceHub = false) {
 
 window.onTeacherPauseStateChanged = () => {
   courseConfig = loadCourseConfig();
+  const modal = document.getElementById("courseSettingsModal");
+  if (modal && modal.classList.contains("open")) {
+    const live = typeof getFeaturePauseState === "function" ? getFeaturePauseState() : null;
+    if (teacherDraftConfig && live) {
+      teacherDraftConfig.pauseThreads = Boolean(live.pauseThreads);
+      teacherDraftConfig.pauseWhiteboard = Boolean(live.pauseWhiteboard);
+      teacherDraftConfig.casePauses = live.casePauses || {};
+    }
+    const pT = document.getElementById("teacherPauseThreadsToggle");
+    const pTL = document.getElementById("teacherPauseThreadsLabel");
+    if (pT && live) pT.checked = Boolean(live.pauseThreads);
+    if (pTL && live) pTL.textContent = live.pauseThreads ? "⏸️ Threads 模擬討論：已暫停" : "▶️ Threads 模擬討論：開放中";
+    const pW = document.getElementById("teacherPauseWhiteboardToggle");
+    const pWL = document.getElementById("teacherPauseWhiteboardLabel");
+    if (pW && live) pW.checked = Boolean(live.pauseWhiteboard);
+    if (pWL && live) pWL.textContent = live.pauseWhiteboard ? "⏸️ 合議庭 × 白板投票：已暫停" : "▶️ 合議庭 × 白板投票：開放中";
+    renderTeacherPerCasePauseGrid();
+  }
   renderAllHome(true);
 };
 
