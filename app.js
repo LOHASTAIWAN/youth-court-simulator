@@ -213,10 +213,10 @@ function loadCourseConfig() {
 let courseConfig = loadCourseConfig();
 // 頁面載入當下快照：老師開啟「自由瀏覽」後，學生必須點擊左上角回首頁或重整首頁才會看到自由瀏覽開關
 const pageLoadedFreeBrowseAllowed = Boolean(courseConfig.freeBrowseAllowed);
-let activeLesson = 1;
+let activeLesson = 2;
 let userManuallyPickedLesson = false;
 let studentFreeBrowseOn = false;
-let teacherEditingLesson = 1;
+let teacherEditingLesson = 2;
 let teacherDraftConfig = null;
 let classLesson1Status = { classCode: "", checked: false, completed: false, minStudents: 10, threadsCount: 0, votesCount: 0, threadsStudents: 0, votesStudents: 0 };
 let classLesson1Checking = false;
@@ -249,45 +249,15 @@ function getAllowedCasesPool() {
   return pool.length ? pool : [CASES_DATA[0]];
 }
 
-async function applyAutoLessonProgression(forceCheck = false, silentToast = false) {
-  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
-  if (!user) return;
-  const classCode = typeof getActiveClassCode === "function" ? getActiveClassCode() : "";
-  if (!classCode) return;
-
-  const prevCompleted = classLesson1Status.classCode === classCode && classLesson1Status.completed;
-  classLesson1Checking = true;
-  renderCourseLessonBar();
-
-  const status = typeof checkClassLesson1Completed === "function"
-    ? await checkClassLesson1Completed(classCode, forceCheck)
-    : { classCode, checked: true, completed: false, minStudents: 10, threadsCount: 0, votesCount: 0, threadsStudents: 0, votesStudents: 0 };
-
-  classLesson1Checking = false;
-  // 防止切換班級時舊的非同步回傳覆蓋新班級狀態
-  if (typeof getActiveClassCode === "function" && getActiveClassCode() !== classCode) return;
-
-  classLesson1Status = status;
-  const minReq = status.minStudents || 10;
-  const tCnt = status.threadsStudents ?? status.threadsCount ?? 0;
-  const vCnt = status.votesStudents ?? status.votesCount ?? 0;
-
-  if (status.completed) {
-    const l2Ids = getEffectiveLessonCaseIds(2);
-    if (l2Ids.length && (!userManuallyPickedLesson || activeLesson === 1)) {
-      activeLesson = 2;
-      studentFreeBrowseOn = false;
-      const pool = getAllowedCasesPool();
-      if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
-        currentCat = pool[0].catId;
-        selectedCaseId = pool[0].id;
-        loadSavedVerdictIntoDraft(true);
-      }
-      if (!silentToast && !prevCompleted) {
-        const classLabel = typeof getActiveClassLabel === "function" ? getActiveClassLabel(classCode) : `${classCode}班`;
-        showToast(`✅ ${classLabel}第一節課已達門檻（Threads ${tCnt}/${minReq}人・白板 ${vCnt}/${minReq}人），已自動聚焦第二節課指定 3 案！`);
-      }
-      if (typeof window.__YC_SYNC_WAKE__ === "function") window.__YC_SYNC_WAKE__();
+async function applyAutoLessonProgression(forceCheck = false, silentToast = true) {
+  // 已移除第一節課（楊承勳命案），預設直接聚焦第 2 節與第 3 節（各 3 案）
+  if (activeLesson === 1) {
+    activeLesson = 2;
+    const pool = getAllowedCasesPool();
+    if (pool.length && !pool.some((c) => c.id === selectedCaseId)) {
+      currentCat = pool[0].catId;
+      selectedCaseId = pool[0].id;
+      loadSavedVerdictIntoDraft(true);
     }
   }
   renderAllHome(true);
@@ -346,88 +316,38 @@ function renderCourseLessonBar() {
   const tCnt = (classLesson1Status && (classLesson1Status.threadsStudents ?? classLesson1Status.threadsCount)) || 0;
   const vCnt = (classLesson1Status && (classLesson1Status.votesStudents ?? classLesson1Status.votesCount)) || 0;
 
-  // 課程顯示規則：
-  // - 第1節（楊承勳命案）、第2節指定3案（#11・#09・#15）、第3節指定3案（#12・#13・#10）皆預設開放瀏覽、Threads 討論與白板投票
-  // - 老師仍可透過「教師設定」隨時修改課程或單獨關閉某案件的討論與投票
-  const visibleLessons = [1, 2, 3].filter((n) => {
-    const cnt = getEffectiveLessonCaseIds(n).length;
-    return n === 1 || cnt > 0;
-  });
-
-  const teacherQuickPauseHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml(selectedCaseId) : "";
-  let progressBannerHtml = "";
-  if (user) {
-    if (l1Done) {
-      progressBannerHtml = `
-        <div class="lesson2-auto-banner" style="width:100%;margin-bottom:6px;">
-          <div>
-            <strong>✅ ${escapeHtml(classLabel)} 已完成第1節《楊承勳命案》（Threads ${tCnt}人・白板 ${vCnt}人）</strong>
-            <span style="font-size:0.78rem;color:var(--ink-secondary);margin-left:6px;">
-              第2節（#11・#09・#15）與第3節（#12・#13・#10）指定 3 案皆已開放瀏覽、Threads 討論與白板投票
-            </span>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <a href="case-anime.html?case=6-1" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">🎬 第2節動畫 (3案)</a>
-            <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#f97316,#e11d48);color:#fff;border:none;font-weight:900;">🔥 第3節動畫 (3案)</a>
-            <button type="button" class="btn btn-sm" onclick="selectActiveLesson(1)">回看第1節</button>
-          </div>
-        </div>
-      `;
-    } else {
-      progressBannerHtml = `
-        <div style="width:100%;margin-bottom:6px;padding:6px 12px;border-radius:9px;background:var(--bg-subtle);border:1px solid var(--border-strong);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:0.78rem;">
-          <div>
-            ${classLesson1Checking
-              ? `<strong>⏳ 正在查核資料庫：${escapeHtml(classLabel)} 第1節《楊承勳命案》進度...</strong>`
-              : `<strong>📊 ${escapeHtml(classLabel)} 第1節進度：</strong>
-                 Threads <strong>${tCnt}/${minReq}人</strong> ${tCnt >= minReq ? "✅" : "⏳"} ｜
-                 白板 <strong>${vCnt}/${minReq}人</strong> ${vCnt >= minReq ? "✅" : "⏳"}
-                 <span style="color:var(--ink-muted);">（第2節・第3節指定 3 案均已預設開放瀏覽與討論投票）</span>`
-            }
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <a href="case-anime.html?case=6-1" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:900;">🎬 第2節動畫</a>
-            <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#f97316,#e11d48);color:#fff;border:none;font-weight:900;">🔥 第3節動畫</a>
-            <button type="button" class="btn btn-sm" onclick="applyAutoLessonProgression(true, false)">🔄 重檢</button>
-          </div>
-        </div>
-      `;
-    }
+  // 課程顯示規則：移除第一節課（楊承勳命案），凸顯第二節（#11・#09・#15）與第三節（#12・#13・#10）
+  const visibleLessons = [2, 3].filter((n) => getEffectiveLessonCaseIds(n).length > 0);
+  if (!visibleLessons.includes(activeLesson) && visibleLessons.length) {
+    activeLesson = visibleLessons[0];
   }
 
-  const showYangLink = true;
+  const teacherQuickPauseHtml = typeof renderTeacherQuickPauseBarHtml === "function" ? renderTeacherQuickPauseBarHtml(selectedCaseId) : "";
 
   bar.innerHTML = `
     ${teacherQuickPauseHtml ? `<div style="width:100%;">${teacherQuickPauseHtml}</div>` : ""}
-    ${progressBannerHtml}
     <div class="course-tabs">
-      <span style="font-weight:800;font-size:0.82rem;color:var(--navy);">📚 課程：</span>
       ${visibleLessons.map((n) => {
         const ids = getEffectiveLessonCaseIds(n);
         const cnt = ids.length;
         const active = !isFreeBrowseActive() && activeLesson === n;
         let label = `${lessonNames[n]}（${cnt}案）`;
-        if (n === 1 && cnt === 1 && ids[0] === "0-1") {
-          label = l1Done ? `第1節：🚨 楊承勳命案 ✅` : `第1節：🚨 楊承勳命案`;
-        } else if (n === 2 && cnt === 3 && ids[0] === "6-1" && ids[1] === "5-1" && ids[2] === "7-2") {
-          label = `第2節：📌 指定3案（#11・#09・#15）`;
+        if (n === 2 && cnt === 3 && ids[0] === "6-1" && ids[1] === "5-1" && ids[2] === "7-2") {
+          label = `🟣 第2節（3案：#11・#09・#15）`;
         } else if (n === 3 && cnt === 3 && ids[0] === "6-2" && ids[1] === "6-3" && ids[2] === "5-2") {
-          label = `第3節：🔥 指定3案（#12・#13・#10）`;
+          label = `🔥 第3節（3案：#12・#13・#10）`;
         }
-        return `<button type="button" class="course-tab-btn ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${label}</button>`;
+        return `<button type="button" class="course-tab-btn lesson-highlight-${n} ${active ? "active" : ""}" onclick="selectActiveLesson(${n})">${label}</button>`;
       }).join("")}
-      ${showYangLink ? `<a href="yang-case.html" class="btn btn-sm btn-danger" style="text-decoration:none;font-weight:800;">📖 楊承勳專題 →</a>` : ""}
     </div>
-    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
       ${canSeeFreeSwitch ? `
-        <label class="free-browse-switch" title="切換是否自由瀏覽全部 ${CASES_DATA.length} 案（楊承勳命案＋20大台日真實改編案）">
+        <label class="free-browse-switch" style="padding:3px 9px;font-size:0.74rem;" title="切換是否自由瀏覽全部 ${CASES_DATA.length} 案">
           <input type="checkbox" ${studentFreeBrowseOn ? "checked" : ""} onchange="toggleStudentFreeBrowse(this.checked)" />
-          <span>🌐 自由瀏覽 (${CASES_DATA.length}案)${studentFreeBrowseOn ? " ✓" : ""}</span>
+          <span>🌐 全部 ${CASES_DATA.length} 案${studentFreeBrowseOn ? " ✓" : ""}</span>
         </label>
-      ` : `
-        <span style="font-size:0.75rem;color:var(--ink-muted);">僅開放本節指定案件（老師開放自由瀏覽後重整可見）</span>
-      `}
-      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定</button>` : ""}
+      ` : ""}
+      ${teacher ? `<button type="button" class="btn btn-sm btn-primary" style="padding:3px 9px;font-size:0.74rem;" onclick="openCourseSettingsModal()">⚙️ 設定</button>` : ""}
     </div>
   `;
 }

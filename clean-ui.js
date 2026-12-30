@@ -279,37 +279,36 @@ function renderCleanHeaderHtml() {
   return `
     <header class="clean-header">
       <div class="clean-header-inner">
-        <button type="button" class="clean-brand-btn" onclick="goCleanHome()" title="回到極簡課程首頁">
-          <div class="brand-seal" aria-hidden="true" style="width:34px;height:34px;">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="clean-brand-btn" onclick="goCleanHome()" title="回到課程首頁">
+          <div class="brand-seal" aria-hidden="true" style="width:26px;height:26px;border-radius:7px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3v18"/><path d="M5 7h14"/>
               <path d="M5 7l-2.5 6a3.5 3.5 0 0 0 5 0L5 7Z"/>
               <path d="M19 7l-2.5 6a3.5 3.5 0 0 0 5 0L19 7Z"/>
               <path d="M8 21h8"/>
             </svg>
           </div>
-          <div>
-            <div class="neon-brand-title" style="font-size:1.05rem;line-height:1.2;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</div>
-            <div class="brand-sub-drama" style="font-size:0.72rem;">我們與惡的距離｜極簡全頁課堂版</div>
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+            <span class="neon-brand-title" style="font-size:0.9rem;line-height:1.15;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</span>
+            <span class="brand-sub-drama" style="font-size:0.66rem;">我們與惡的距離</span>
           </div>
         </button>
 
         <div class="clean-header-actions">
           <div class="clean-more-wrap">
-            <button type="button" class="btn btn-sm" onclick="toggleCleanMoreMenu(event)">📚 更多專題 ▾</button>
+            <button type="button" class="btn btn-sm" onclick="toggleCleanMoreMenu(event)">📚 專題 ▾</button>
             <div class="clean-more-menu ${cleanState.moreMenuOpen ? "open" : ""}" id="cleanMoreMenu" onclick="event.stopPropagation()">
-              <a class="clean-more-item" href="yang-case.html">🚨 楊承勳命案專題</a>
               <a class="clean-more-item" href="age-law-guide.html">📜 年齡與民刑法對照</a>
               <a class="clean-more-item" href="age18.html">🚧 台灣 18 歲界線故事</a>
               <a class="clean-more-item" href="between-us.html">🎭 我們與惡的距離輿論法庭</a>
             </div>
           </div>
-          ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 教師設定</button>` : ""}
-          ${isTeacher ? `<button type="button" class="btn btn-sm" onclick="setTeacherCleanPreview(false)">📋 切回原版</button>` : ""}
+          ${isTeacher ? `<button type="button" class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()">⚙️ 設定</button>` : ""}
+          ${isTeacher ? `<button type="button" class="btn btn-sm" onclick="setTeacherCleanPreview(false)">原版</button>` : ""}
           <button type="button" class="btn btn-sm btn-icon" onclick="toggleFontSize(); renderCleanUi();" title="切換投影大字體">${isLarge ? "A-" : "A+"}</button>
           <button type="button" class="btn btn-sm btn-icon" onclick="toggleTheme(); renderCleanUi();" title="切換深色／明亮">${isDark ? "明亮" : "深色"}</button>
           ${buildCleanIdentityHtml()}
-          <button type="button" class="btn btn-sm btn-logout-prominent" onclick="logoutAndClearMyRecords(true)">🚪 登出</button>
+          <button type="button" class="btn btn-sm btn-logout-prominent" onclick="logoutAndClearMyRecords(true)">登出</button>
         </div>
       </div>
     </header>
@@ -325,20 +324,22 @@ function renderCleanPortalView() {
 
   return `
     <div class="clean-portal-hero">
-      <div>
-        <span class="clean-pilot-pill">🏫 ${escapeHtml(classLabel)}｜${isAllMode ? "✨ 極簡全頁正式版" : "✨ 極簡全頁試用版（301・302・303 先行體驗）"}</span>
-        <h2>請選擇本節要進行的課程</h2>
-        <p>點進課程後，畫面上方只會顯示 3 個精選案件；點選案件即可直接看動畫、進 Threads 討論與白板投票！</p>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+          <h2 style="margin:0;font-size:1.12rem;">請選擇課程：<strong>第 2 節</strong> 或 <strong>第 3 節</strong>（各 3 案）</h2>
+          <span class="clean-pilot-pill">🏫 ${escapeHtml(classLabel)}｜${isAllMode ? "正式版" : "301–303 試用"}</span>
+        </div>
+        <span style="font-size:0.8rem;color:var(--ink-muted);">點選案件後預設直達「動畫・Threads・白板投票」三大選項</span>
       </div>
     </div>
 
     <div class="clean-course-grid">
-      <!-- 第二節課 3 案 -->
+      <!-- 第二節課 3 案（主視覺放大） -->
       <button type="button" class="clean-course-card accent-l2" onclick="goCleanLesson('2')">
         <div>
-          <div class="clean-course-kicker">🟣 第二節課｜指定 3 案・附日漫真人配音動畫</div>
+          <div class="clean-course-kicker">🟣 重點課程｜指定 3 案・附日漫真人配音動畫</div>
           <h3>第二節課（3 案）</h3>
-          <p class="clean-course-desc">聚焦青少年網路私密照外流、匿名公審誹謗與派對「積極同意」界線。</p>
+          <p class="clean-course-desc">網路私密照外流、匿名公審誹謗與派對「積極同意」界線。</p>
           <div class="clean-case-preview-list">
             ${l2Cases.map((c) => `
               <div class="clean-case-preview-item">
@@ -351,12 +352,12 @@ function renderCleanPortalView() {
         <div class="clean-course-cta">進入第二節課（3 案）→</div>
       </button>
 
-      <!-- 第三節課 3 案 -->
+      <!-- 第三節課 3 案（主視覺放大） -->
       <button type="button" class="clean-course-card accent-l3" onclick="goCleanLesson('3')">
         <div>
-          <div class="clean-course-kicker">🔥 第三節課｜指定 3 案・附日漫真人配音動畫</div>
+          <div class="clean-course-kicker">🔥 重點課程｜指定 3 案・附日漫真人配音動畫</div>
           <h3>第三節課（3 案）</h3>
-          <p class="clean-course-desc">探討校園 AI Deepfake 換臉、遊戲點數誘拍共犯與迴轉壽司惡作劇千萬求償。</p>
+          <p class="clean-course-desc">校園 AI Deepfake 換臉、遊戲點數誘拍共犯與迴轉壽司千萬求償。</p>
           <div class="clean-case-preview-list">
             ${l3Cases.map((c) => `
               <div class="clean-case-preview-item">
@@ -369,16 +370,16 @@ function renderCleanPortalView() {
         <div class="clean-course-cta">進入第三節課（3 案）→</div>
       </button>
 
-      <!-- 全部 21 案自由瀏覽 -->
+      <!-- 全部 21 案自由瀏覽（精簡輔助卡） -->
       <button type="button" class="clean-course-card accent-all" onclick="goCleanLesson('all')">
         <div>
-          <div class="clean-course-kicker">🌐 完整題庫｜楊承勳命案 ＋ 20 大台日真實改編</div>
+          <div class="clean-course-kicker">🌐 完整題庫｜自由搜尋</div>
           <h3>全部 ${CASES_DATA.length} 案自由瀏覽</h3>
-          <p class="clean-course-desc">自由搜尋與探索台灣前十大未成年犯罪類型全部案例，每案皆支援 Threads 討論與白板投票。</p>
+          <p class="clean-course-desc">探索台灣前十大未成年犯罪類型完整案例，支援搜尋與案類篩選。</p>
           <div class="clean-case-preview-list">
-            <div class="clean-case-preview-item"><span class="case-num-badge">#00</span><span>新北校園割頸案（楊承勳命案）</span></div>
-            <div class="clean-case-preview-item"><span class="case-num-badge">TOP 1–10</span><span>詐欺・竊盜・傷害・性剝削・毒品・公共危險</span></div>
-            <div class="clean-case-preview-item"><span class="case-num-badge">21 案</span><span>支援關鍵字搜尋、案類篩選與成年／未成年對照</span></div>
+            <div class="clean-case-preview-item"><span class="case-num-badge">TOP 1–5</span><span>詐欺・竊盜・傷害・妨害自由・名譽</span></div>
+            <div class="clean-case-preview-item"><span class="case-num-badge">TOP 6–10</span><span>性剝削・性暴力・毒品・競速・恐嚇</span></div>
+            <div class="clean-case-preview-item"><span class="case-num-badge">${CASES_DATA.length} 案</span><span>皆支援 Threads 與白板投票</span></div>
           </div>
         </div>
         <div class="clean-course-cta">自由瀏覽全部 ${CASES_DATA.length} 案 →</div>

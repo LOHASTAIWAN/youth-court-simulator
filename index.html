@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261230-v10" />
+  <link rel="stylesheet" href="styles.css?v=20261230-v11" />
 </head>
 <body class="gate-locked">
 
@@ -34,28 +34,28 @@
     </a>
 
     <div class="toolbar">
-      <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:800;" title="開啟第二、三節課 6 案虛擬日本動漫風格動畫劇場（大電視全螢幕）">🎬 動畫劇場</a>
-      <button class="btn btn-sm btn-primary" onclick="openFullSocial()" id="topSocialBtn" title="優先步驟：新分頁開啟本班 Threads 討論（限時10分鐘・每人最多扮演4個角色，免重登）">⚡ Threads (0)</button>
-      <button class="btn btn-sm btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="先討論合議庭後再白板投票（每人限1票，免重登）">🏛️ 白板 (0)</button>
-      <button class="btn btn-sm" onclick="setTeacherCleanPreview(true)" id="classicPreviewCleanBtn" style="display:none;background:linear-gradient(135deg,#8b5cf6,#06b6d4);color:#fff;border:none;font-weight:800;" title="老師搶先預覽 301/302/303 試用的新版極簡全頁介面">✨ 預覽新版</button>
-      <button class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 教師設定</button>
+      <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:800;" title="開啟第二、三節課 6 案動畫劇場">🎬 動畫</a>
+      <button class="btn btn-sm btn-primary" onclick="openFullSocial()" id="topSocialBtn" title="開啟本班 Threads 討論（免重登）">⚡ Threads (0)</button>
+      <button class="btn btn-sm btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="開啟本班合議庭 × 白板投票（免重登）">🏛️ 白板 (0)</button>
+      <button class="btn btn-sm" onclick="setTeacherCleanPreview(true)" id="classicPreviewCleanBtn" style="display:none;background:linear-gradient(135deg,#8b5cf6,#06b6d4);color:#fff;border:none;font-weight:800;" title="預覽新版極簡全頁介面">✨ 新版</button>
+      <button class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;" title="教師設定">⚙️ 設定</button>
       <button class="btn btn-sm btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
-      <button class="btn btn-sm btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
+      <button class="btn btn-sm btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮／深色模式">深色</button>
       <div id="studentStatusPill"></div>
-      <button class="btn btn-sm btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" id="logoutClearBtn" title="僅清除個人登入資料（班級座號學號姓名），完整保留已發表的串文與白板投票">🚪 登出</button>
+      <button class="btn btn-sm btn-logout-prominent" onclick="logoutAndClearMyRecords(true)" id="logoutClearBtn" title="僅清除個人登入資料，保留串文與投票">登出</button>
     </div>
   </div>
 
-  <!-- 主題分頁導覽列（精簡單列） -->
+  <!-- 主題分頁導覽列（精簡單列・聚焦第2節與第3節） -->
   <nav class="sub-nav" aria-label="主題導覽">
     <div class="sub-nav-inner">
       <div class="nav-tabs">
         <a class="nav-tab active" href="index.html">⚖️ 模擬審判</a>
-        <a class="nav-tab" href="yang-case.html">🚨 楊承勳命案</a>
-        <a class="nav-tab" href="case-anime.html?case=6-2" target="_blank" rel="noopener">🎬 動漫動畫劇場（6案）</a>
+        <a class="nav-tab" href="case-anime.html?case=6-1" target="_blank" rel="noopener">🟣 第2節動畫(3案)</a>
+        <a class="nav-tab" href="case-anime.html?case=6-2" target="_blank" rel="noopener">🔥 第3節動畫(3案)</a>
         <a class="nav-tab" href="age-law-guide.html">📜 年齡與民刑法</a>
         <a class="nav-tab" href="age18.html">🚧 18歲界線</a>
-        <a class="nav-tab" href="between-us.html">🎭 與惡輿論法庭</a>
+        <a class="nav-tab" href="between-us.html">🎭 與惡輿論</a>
       </div>
     </div>
   </nav>
@@ -239,14 +239,14 @@
   🌈🚨青少年法治教育與個人與法律界限｜我們與惡的距離 · 台灣前十大未成年犯罪類型 × 20大台日真實改編兩難案例（含5件性剝削／性暴力）
 </footer>
 
-<script src="data.js?v=20261230-v10"></script>
-<script src="anime-data.js?v=20261230-v10"></script>
+<script src="data.js?v=20261230-v11"></script>
+<script src="anime-data.js?v=20261230-v11"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261230-v10"></script>
-<script src="sync-config.js?v=20261230-v10"></script>
-<script src="cloud-sync.js?v=20261230-v10"></script>
-<script src="social-sim.js?v=20261230-v10"></script>
-<script src="app.js?v=20261230-v10"></script>
-<script src="clean-ui.js?v=20261230-v10"></script>
+<script src="students-auth.js?v=20261230-v11"></script>
+<script src="sync-config.js?v=20261230-v11"></script>
+<script src="cloud-sync.js?v=20261230-v11"></script>
+<script src="social-sim.js?v=20261230-v11"></script>
+<script src="app.js?v=20261230-v11"></script>
+<script src="clean-ui.js?v=20261230-v11"></script>
 </body>
 </html>
