@@ -8,11 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261226-v9" />
+  <link rel="stylesheet" href="styles.css?v=20261230-v10" />
 </head>
 <body class="gate-locked">
 
-<header class="site-header">
+<!-- 極簡三層全頁介面掛載點（中三 301・302・303 試用版／全校切換啟用） -->
+<div id="cleanUiRoot"></div>
+
+<header class="site-header classic-ui-only">
   <div class="header-inner">
     <a href="index.html" class="brand brand-home-link" onclick="goHomeRefresh(event)" title="點擊回首頁／重新整理最新課程設定與自由瀏覽開關">
       <div class="brand-seal" aria-hidden="true">
@@ -34,6 +37,7 @@
       <a href="case-anime.html?case=6-2" target="_blank" rel="noopener" class="btn btn-sm" style="text-decoration:none;background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border:none;font-weight:800;" title="開啟第二、三節課 6 案虛擬日本動漫風格動畫劇場（大電視全螢幕）">🎬 動畫劇場</a>
       <button class="btn btn-sm btn-primary" onclick="openFullSocial()" id="topSocialBtn" title="優先步驟：新分頁開啟本班 Threads 討論（限時10分鐘・每人最多扮演4個角色，免重登）">⚡ Threads (0)</button>
       <button class="btn btn-sm btn-sage" onclick="openFullWhiteboard()" id="jumpWhiteboardBtn" title="先討論合議庭後再白板投票（每人限1票，免重登）">🏛️ 白板 (0)</button>
+      <button class="btn btn-sm" onclick="setTeacherCleanPreview(true)" id="classicPreviewCleanBtn" style="display:none;background:linear-gradient(135deg,#8b5cf6,#06b6d4);color:#fff;border:none;font-weight:800;" title="老師搶先預覽 301/302/303 試用的新版極簡全頁介面">✨ 預覽新版</button>
       <button class="btn btn-sm btn-primary" onclick="openCourseSettingsModal()" id="courseSettingsBtn" style="display:none;">⚙️ 教師設定</button>
       <button class="btn btn-sm btn-icon" onclick="toggleFontSize()" id="fontToggleBtn" title="切換投影大字體">A+</button>
       <button class="btn btn-sm btn-icon" onclick="toggleTheme()" id="themeToggleBtn" title="切換明亮法典／深色投影模式">深色</button>
@@ -57,7 +61,7 @@
   </nav>
 </header>
 
-<main class="container">
+<main class="container classic-ui-only">
   <!-- 指定三節課課程選擇列 ＋ 自由瀏覽開關 -->
   <section class="course-bar" id="courseLessonBar" aria-label="指定課程與自由瀏覽切換"></section>
 
@@ -111,8 +115,27 @@
 <div class="modal-backdrop" id="courseSettingsModal" onclick="if(event.target === this) closeCourseSettingsModal()">
   <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="courseModalTitle" style="max-width:880px;">
     <div class="modal-head">
-      <h3 id="courseModalTitle">⚙️ 教師管理中心：三節課指定案件・自由瀏覽開關・雲端即時資料庫</h3>
+      <h3 id="courseModalTitle">⚙️ 教師管理中心：新版試用班級・三節課指定案件・即時開關・雲端資料庫</h3>
       <button class="btn btn-sm" onclick="closeCourseSettingsModal()">關閉 ✕</button>
+    </div>
+
+    <!-- ✨ 新版「極簡全頁介面」班級試用控制（預設：中三 301・302・303 三班試用） -->
+    <div style="background:linear-gradient(135deg, rgba(139,92,246,0.1), rgba(6,182,212,0.1));border:1.5px solid rgba(139,92,246,0.45);border-radius:12px;padding:12px 15px;margin-bottom:14px;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+        <div style="font-weight:900;color:#6d28d9;font-size:0.94rem;">✨ 新版「極簡三層全頁介面」班級試用白名單（預設：301・302・303）</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="btn btn-sm" style="background:linear-gradient(135deg,#8b5cf6,#06b6d4);color:#fff;border:none;font-weight:800;" onclick="closeCourseSettingsModal(); setTeacherCleanPreview(true);">👁️ 老師預覽新版</button>
+          <button type="button" class="btn btn-sm" onclick="resetTeacherPilot3Classes()">📌 還原預設 3 班 (301/302/303)</button>
+        </div>
+      </div>
+      <div style="font-size:0.78rem;color:var(--ink-secondary);margin-bottom:8px;">
+        僅下方已選取之試用班級登入後會自動進入「極簡三層全頁版」（第2節3案・第3節3案・全部21案自由瀏覽），其餘班級維持原版不受影響；實課測試無誤後，勾選下方「全校全面啟用」按儲存即可正式上線！
+      </div>
+      <label class="free-browse-switch" style="border-color:rgba(139,92,246,0.5);margin-bottom:6px;">
+        <input type="checkbox" id="teacherPilotAllToggle" />
+        <span id="teacherPilotAllLabel">目前：僅指定試用班級啟用新版</span>
+      </label>
+      <div id="teacherPilotClassesGrid" class="pilot-class-grid"></div>
     </div>
 
     <!-- 雲端即時資料庫連線設定 -->
@@ -131,8 +154,8 @@
     <!-- 自由瀏覽開關 -->
     <div style="background:var(--sage-soft);border:1px solid var(--sage-border);border-radius:10px;padding:12px 15px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
       <div>
-        <div style="font-weight:800;color:var(--sage);font-size:0.92rem;">🌐 開放學生「自由瀏覽」選項開關</div>
-        <div style="font-size:0.79rem;color:var(--ink-secondary);">打開後，學生須點擊左上角圖示回首頁或重新整理首頁，才會看到「自由瀏覽全部 20 大台日案例（含楊承勳命案）」的開關。</div>
+        <div style="font-weight:800;color:var(--sage);font-size:0.92rem;">🌐 開放學生「自由瀏覽」選項開關（原版介面用）</div>
+        <div style="font-size:0.79rem;color:var(--ink-secondary);">打開後，原版介面學生須點擊左上角圖示回首頁或重新整理首頁，才會看到「自由瀏覽全部 21 案」的開關。</div>
       </div>
       <label class="free-browse-switch">
         <input type="checkbox" id="teacherFreeBrowseToggle" />
@@ -212,17 +235,18 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<footer class="site-footer">
+<footer class="site-footer classic-ui-only">
   🌈🚨青少年法治教育與個人與法律界限｜我們與惡的距離 · 台灣前十大未成年犯罪類型 × 20大台日真實改編兩難案例（含5件性剝削／性暴力）
 </footer>
 
-<script src="data.js?v=20261226-v9"></script>
-<script src="anime-data.js?v=20261226-v9"></script>
+<script src="data.js?v=20261230-v10"></script>
+<script src="anime-data.js?v=20261230-v10"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261226-v9"></script>
-<script src="sync-config.js?v=20261226-v9"></script>
-<script src="cloud-sync.js?v=20261226-v9"></script>
-<script src="social-sim.js?v=20261226-v9"></script>
-<script src="app.js?v=20261226-v9"></script>
+<script src="students-auth.js?v=20261230-v10"></script>
+<script src="sync-config.js?v=20261230-v10"></script>
+<script src="cloud-sync.js?v=20261230-v10"></script>
+<script src="social-sim.js?v=20261230-v10"></script>
+<script src="app.js?v=20261230-v10"></script>
+<script src="clean-ui.js?v=20261230-v10"></script>
 </body>
 </html>

@@ -144,6 +144,8 @@ const DEFAULT_COURSE_CONFIG = {
   pauseThreads: false,
   pauseWhiteboard: false,
   casePauses: {},
+  pilotClasses: ["301", "302", "303"],
+  pilotAllClasses: false,
   updatedAt: 0
 };
 
@@ -164,6 +166,9 @@ function sanitizeCourseConfig(rawCfg) {
   const cleanCasePauses = typeof sanitizeCasePauses === "function"
     ? sanitizeCasePauses(rawCfg.casePauses)
     : (rawCfg.casePauses && typeof rawCfg.casePauses === "object" ? rawCfg.casePauses : {});
+  const cleanPilotClasses = Array.isArray(rawCfg.pilotClasses)
+    ? Array.from(new Set(rawCfg.pilotClasses.map((x) => String(x).trim()).filter(Boolean)))
+    : ["301", "302", "303"];
   return {
     version: 2,
     lessons: cleanLessons,
@@ -174,6 +179,8 @@ function sanitizeCourseConfig(rawCfg) {
     pauseThreads: Boolean(rawCfg.pauseThreads),
     pauseWhiteboard: Boolean(rawCfg.pauseWhiteboard),
     casePauses: cleanCasePauses,
+    pilotClasses: cleanPilotClasses,
+    pilotAllClasses: Boolean(rawCfg.pilotAllClasses),
     updatedAt: Number(rawCfg.updatedAt) || 0
   };
 }
@@ -1596,12 +1603,52 @@ async function setTeacherAllOpenInstant() {
   showToast("✅ 已即時開放全站所有案件（第1–3節 Threads 與白板投票全開放）！");
 }
 
+function renderTeacherPilotClassesGrid() {
+  const grid = document.getElementById("teacherPilotClassesGrid");
+  if (!grid || !teacherDraftConfig) return;
+  const list = Array.isArray(teacherDraftConfig.pilotClasses) ? teacherDraftConfig.pilotClasses : ["301", "302", "303"];
+  const opts = typeof CLASS_OPTIONS !== "undefined" ? CLASS_OPTIONS : [];
+  grid.innerHTML = opts.map((c) => {
+    const sel = list.includes(String(c.code));
+    return `
+      <button type="button" class="pilot-class-pill ${sel ? "selected" : ""}" onclick="toggleTeacherPilotClass('${c.code}')" title="${c.code} ${c.label}">
+        ${sel ? "✓ " : ""}${c.code} ${c.label.replace("年", "")}
+      </button>
+    `;
+  }).join("");
+}
+
+function toggleTeacherPilotClass(code) {
+  if (!teacherDraftConfig) return;
+  const arr = Array.isArray(teacherDraftConfig.pilotClasses) ? [...teacherDraftConfig.pilotClasses] : ["301", "302", "303"];
+  const idx = arr.indexOf(String(code));
+  if (idx >= 0) arr.splice(idx, 1);
+  else arr.push(String(code));
+  teacherDraftConfig.pilotClasses = arr;
+  renderTeacherPilotClassesGrid();
+}
+
+function resetTeacherPilot3Classes() {
+  if (!teacherDraftConfig) return;
+  teacherDraftConfig.pilotClasses = ["301", "302", "303"];
+  teacherDraftConfig.pilotAllClasses = false;
+  const pAll = document.getElementById("teacherPilotAllToggle");
+  const pAllLbl = document.getElementById("teacherPilotAllLabel");
+  if (pAll) pAll.checked = false;
+  if (pAllLbl) pAllLbl.textContent = "目前：僅指定試用班級啟用新版（301・302・303）";
+  renderTeacherPilotClassesGrid();
+  showToast("已帶入預設試用 3 班：301、302、303，按「儲存課程設定」生效！");
+}
+
 function openCourseSettingsModal() {
   if (typeof isTeacherUser === "function" && !isTeacherUser()) {
     showToast("僅教師模式可開啟課程與雲端設定！");
     return;
   }
   teacherDraftConfig = JSON.parse(JSON.stringify(courseConfig));
+  if (!Array.isArray(teacherDraftConfig.pilotClasses)) {
+    teacherDraftConfig.pilotClasses = ["301", "302", "303"];
+  }
   if (!teacherDraftConfig.threadsTimerMinutes) {
     teacherDraftConfig.threadsTimerMinutes = window.YCThreadsTimer ? window.YCThreadsTimer.getMinutes() : 10;
   }
@@ -1611,6 +1658,24 @@ function openCourseSettingsModal() {
   teacherDraftConfig.pauseThreads = Boolean(livePause.pauseThreads);
   teacherDraftConfig.pauseWhiteboard = Boolean(livePause.pauseWhiteboard);
   teacherDraftConfig.casePauses = livePause.casePauses || {};
+
+  const pAll = document.getElementById("teacherPilotAllToggle");
+  const pAllLbl = document.getElementById("teacherPilotAllLabel");
+  if (pAll) {
+    pAll.checked = Boolean(teacherDraftConfig.pilotAllClasses);
+    pAll.onchange = () => {
+      teacherDraftConfig.pilotAllClasses = pAll.checked;
+      if (pAllLbl) pAllLbl.textContent = pAll.checked
+        ? "🌟 全校所有班級正式啟用新版極簡全頁介面（按儲存生效）"
+        : `目前：僅指定試用班級啟用新版（${(teacherDraftConfig.pilotClasses || []).join("・") || "無"}）`;
+    };
+  }
+  if (pAllLbl) {
+    pAllLbl.textContent = teacherDraftConfig.pilotAllClasses
+      ? "🌟 全校所有班級正式啟用新版極簡全頁介面"
+      : `目前：僅指定試用班級啟用新版（${(teacherDraftConfig.pilotClasses || []).join("・") || "無"}）`;
+  }
+  renderTeacherPilotClassesGrid();
 
   if (!teacherDraftConfig.manualLesson2Override && !(teacherDraftConfig.lessons[2] || []).length) {
     teacherDraftConfig.lessons[2] = [...LESSON2_AUTO_CASES];
@@ -1876,6 +1941,11 @@ function syncTeacherAdminButtons() {
   const teacher = typeof isTeacherUser === "function" && isTeacherUser();
   const btn = document.getElementById("courseSettingsBtn");
   if (btn) btn.style.display = teacher ? "" : "none";
+  const previewBtn = document.getElementById("classicPreviewCleanBtn");
+  if (previewBtn) {
+    const cleanOn = typeof isCleanUiActive === "function" && isCleanUiActive();
+    previewBtn.style.display = (teacher && !cleanOn) ? "" : "none";
+  }
 }
 
 function renderAllHome(forceHub = false) {
@@ -1886,6 +1956,7 @@ function renderAllHome(forceHub = false) {
   renderBench();
   renderLaunchHub(forceHub);
   renderClassSummary();
+  if (typeof syncCleanUiMode === "function") syncCleanUiMode();
 }
 
 window.onTeacherPauseStateChanged = () => {
@@ -1946,7 +2017,12 @@ if (typeof document !== "undefined") {
   });
 }
 startRealtimePolling(
-  () => ({ classCode: getActiveClassCode(), caseId: selectedCaseId, topicKey: selectedCaseId }),
+  () => {
+    const activeCid = (typeof isCleanUiActive === "function" && isCleanUiActive() && typeof cleanState !== "undefined" && cleanState.caseId)
+      ? cleanState.caseId
+      : selectedCaseId;
+    return { classCode: getActiveClassCode(), caseId: activeCid, topicKey: activeCid };
+  },
   (info) => {
     if (info && info.controlChanged) {
       courseConfig = loadCourseConfig();
@@ -1960,6 +2036,9 @@ startRealtimePolling(
     } else {
       renderLaunchHub();
       renderClassSummary();
+      if (typeof isCleanUiActive === "function" && isCleanUiActive() && typeof renderCleanUi === "function") {
+        renderCleanUi();
+      }
     }
   },
   20000

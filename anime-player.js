@@ -232,6 +232,7 @@ class AnimeTheaterPlayer {
     this.renderCaseTabs();
     this.renderTimeline();
     this.renderStageFrame(true);
+    this.syncReturnLinks();
     this.preloadAssets();
     this.updateEndOverlay(false);
 
@@ -239,6 +240,45 @@ class AnimeTheaterPlayer {
       this.startFromIntro();
     } else {
       this.updateIntroOverlay(true);
+    }
+  }
+
+  syncReturnLinks() {
+    if (!this.caseData) return;
+    const p = new URLSearchParams(window.location.search);
+    const uiParam = p.get("ui") || "";
+    const fromParam = p.get("from") || "";
+    const lessonKey = (fromParam === "2" || fromParam === "3" || fromParam === "all")
+      ? fromParam
+      : String(this.caseData.lesson || 2);
+    const uiQs = uiParam ? `&ui=${encodeURIComponent(uiParam)}` : "";
+    let isPilotStudent = false;
+    try {
+      const stuRaw = localStorage.getItem("youth_court_verified_student_v1");
+      const cfgRaw = localStorage.getItem("youth_court_course_config_v2");
+      const stu = stuRaw ? JSON.parse(stuRaw) : null;
+      const cfg = cfgRaw ? JSON.parse(cfgRaw) : null;
+      const pilots = (cfg && Array.isArray(cfg.pilotClasses)) ? cfg.pilotClasses.map(String) : ["301", "302", "303"];
+      if (stu && !stu.isTeacher && ((cfg && cfg.pilotAllClasses) || pilots.includes(String(stu.classCode)))) {
+        isPilotStudent = true;
+      }
+    } catch (_) {}
+
+    const showCleanBack = uiParam === "clean" || Boolean(fromParam) || isPilotStudent;
+    const backHome = document.getElementById("animeBackHomeBtn");
+    const backLesson = document.getElementById("animeBackLessonBtn");
+    const backCase = document.getElementById("animeBackCaseBtn");
+    if (showCleanBack) {
+      if (backHome) backHome.href = `index.html?view=home${uiQs}`;
+      if (backLesson) {
+        backLesson.style.display = "inline-flex";
+        backLesson.href = `index.html?view=lesson&lesson=${encodeURIComponent(lessonKey)}${uiQs}`;
+        backLesson.textContent = lessonKey === "2" ? "← 回第2節(3案)" : (lessonKey === "3" ? "← 回第3節(3案)" : "← 回21案");
+      }
+      if (backCase) {
+        backCase.style.display = "inline-flex";
+        backCase.href = `index.html?view=case&lesson=${encodeURIComponent(lessonKey)}&case=${encodeURIComponent(this.caseData.caseId)}${uiQs}`;
+      }
     }
   }
 
@@ -546,6 +586,10 @@ class AnimeTheaterPlayer {
         : ANIME_CASES_LIST;
       const idx = sameLesson.findIndex((c) => c.caseId === this.caseData.caseId);
       const nextCase = sameLesson[(idx + 1) % sameLesson.length] || ANIME_CASES_LIST[0];
+      const p = new URLSearchParams(window.location.search);
+      const fromParam = p.get("from") || String(this.caseData.lesson || 2);
+      const uiParam = p.get("ui") || "";
+      const qs = `&from=${encodeURIComponent(fromParam)}${uiParam ? `&ui=${encodeURIComponent(uiParam)}` : ""}`;
       el.innerHTML = `
         <div class="anime-end-card">
           <div class="anime-intro-kicker">⚖️ 動畫播畢｜換全班坐上法官席！</div>
@@ -553,8 +597,8 @@ class AnimeTheaterPlayer {
           <div class="anime-end-law">${this.caseData.lawSummary}</div>
           <p class="anime-end-dilemma">${this.caseData.dilemmaPrompt}</p>
           <div class="anime-end-actions">
-            <a href="social-full.html?topic=${encodeURIComponent(this.caseData.caseId)}" class="anime-action-btn btn-neon-go">⚡ 進入 STEP 1：Threads 5 大角色討論 →</a>
-            <a href="whiteboard.html?case=${encodeURIComponent(this.caseData.caseId)}" class="anime-action-btn btn-gold-go">🏛️ 進入 STEP 2：合議庭裁定 × 白板投票 →</a>
+            <a href="social-full.html?topic=${encodeURIComponent(this.caseData.caseId)}${qs}" class="anime-action-btn btn-neon-go">⚡ 進入 STEP 1：Threads 5 大角色討論 →</a>
+            <a href="whiteboard.html?case=${encodeURIComponent(this.caseData.caseId)}${qs}" class="anime-action-btn btn-gold-go">🏛️ 進入 STEP 2：合議庭裁定 × 白板投票 →</a>
           </div>
           <div class="anime-end-subactions">
             <button type="button" class="anime-ctrl-btn" onclick="window.animePlayer.loadCase('${this.caseData.caseId}', true)">🔁 重播本案動畫</button>

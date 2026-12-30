@@ -1349,11 +1349,51 @@ function renderTeacherQuickPauseBarHtml(caseId) {
   `;
 }
 
+const YC_DEFAULT_PILOT_CLASSES = ["301", "302", "303"];
+
+function getStoredPilotConfig() {
+  let pilotClasses = [...YC_DEFAULT_PILOT_CLASSES];
+  let pilotAllClasses = false;
+  try {
+    const raw = localStorage.getItem(YC_COURSE_CONFIG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.pilotClasses)) {
+        pilotClasses = parsed.pilotClasses.map(String);
+      }
+      if (parsed && typeof parsed.pilotAllClasses === "boolean") {
+        pilotAllClasses = parsed.pilotAllClasses;
+      }
+    }
+  } catch (_) {}
+  return { pilotClasses, pilotAllClasses };
+}
+
+function isCurrentUserInCleanPilot() {
+  try {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("ui") === "clean") return true;
+    if (p.get("ui") === "classic") return false;
+  } catch (_) {}
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  if (!user) return false;
+  if (user.isTeacher) {
+    try {
+      return sessionStorage.getItem("yc_teacher_clean_preview_v1") === "clean";
+    } catch (_) {
+      return false;
+    }
+  }
+  const { pilotClasses, pilotAllClasses } = getStoredPilotConfig();
+  return pilotAllClasses || pilotClasses.includes(String(user.classCode));
+}
+
 // 供各分頁（whiteboard.html / social-full.html）查詢目前身分可見之案件清單
-// 預設同時開放第一節（0-1）、第二節指定3案（#11・#09・#15）與第三節指定3案（#12・#13・#10）
+// 預設同時開放第一節（0-1）、第二節指定3案（#11・#09・#15）與第三節指定3案（#12・#13・#10）；試用新版班級開放全部 21 案自由瀏覽
 function getVisibleCasesForPicker() {
   if (typeof CASES_DATA === "undefined") return [];
   if (typeof isTeacherUser === "function" && isTeacherUser()) return CASES_DATA;
+  if (isCurrentUserInCleanPilot()) return CASES_DATA;
   let cfg = {
     version: 2,
     lessons: { 1: ["0-1"], 2: [...YC_LESSON2_AUTO_CASES], 3: [...YC_LESSON3_AUTO_CASES] },

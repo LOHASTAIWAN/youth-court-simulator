@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261226-v9" />
+  <link rel="stylesheet" href="styles.css?v=20261230-v10" />
   <style>
     .home-back-btn {
       display: inline-flex;
@@ -30,8 +30,10 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <a href="index.html" class="home-back-btn" title="回首頁（免重新登入）">← 首頁</a>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <a href="index.html" id="socialBackHomeBtn" class="home-back-btn" title="回首頁（免重新登入）">🏠 首頁</a>
+      <a href="index.html" id="socialBackLessonBtn" class="home-back-btn" style="display:none;background:var(--navy);" title="回到本節課程">← 回到本節</a>
+      <a href="index.html" id="socialBackCaseBtn" class="home-back-btn" style="display:none;background:var(--brass);" title="回到本案全頁">← 回到本案</a>
       <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
         <div>
           <h1 class="neon-brand-title" style="font-size:1.02rem;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
@@ -63,12 +65,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261226-v9"></script>
+<script src="data.js?v=20261230-v10"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261226-v9"></script>
-<script src="sync-config.js?v=20261226-v9"></script>
-<script src="cloud-sync.js?v=20261226-v9"></script>
-<script src="social-sim.js?v=20261226-v9"></script>
+<script src="students-auth.js?v=20261230-v10"></script>
+<script src="sync-config.js?v=20261230-v10"></script>
+<script src="cloud-sync.js?v=20261230-v10"></script>
+<script src="social-sim.js?v=20261230-v10"></script>
 <script>
 function showToast(msg) {
   const el = document.getElementById("toast");
@@ -80,17 +82,45 @@ function showToast(msg) {
 
 const params = new URLSearchParams(window.location.search);
 let currentTopicKey = params.get("topic") || CASES_DATA[0].id;
+const fromLessonParam = params.get("from") || "";
+const uiParam = params.get("ui") || "";
 const payload = JSON.parse(localStorage.getItem("social_full_payload_v1") || "null");
 
 window.fullSocialSim = new SocialSimController("fullSocialSim", "fullSocialSimMount");
 window.fullSocialSim.isFullPage = true;
 
+function inferLessonForCase(cid) {
+  if (fromLessonParam === "2" || fromLessonParam === "3" || fromLessonParam === "all") return fromLessonParam;
+  if (["6-1", "5-1", "7-2"].includes(cid)) return "2";
+  if (["6-2", "6-3", "5-2"].includes(cid)) return "3";
+  return "all";
+}
+
 function syncWbLinks() {
-  const wbUrl = `whiteboard.html?case=${encodeURIComponent(currentTopicKey)}`;
+  const cleanActive = uiParam === "clean" || (typeof isCurrentUserInCleanPilot === "function" && isCurrentUserInCleanPilot());
+  const lessonKey = inferLessonForCase(currentTopicKey);
+  const uiQs = uiParam ? `&ui=${encodeURIComponent(uiParam)}` : "";
+  const fromQs = cleanActive ? `&from=${encodeURIComponent(lessonKey)}${uiQs}` : "";
+  const wbUrl = `whiteboard.html?case=${encodeURIComponent(currentTopicKey)}${fromQs}`;
   ["socialNextWbBtn", "socialStep2Link"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.href = wbUrl;
   });
+  const backHome = document.getElementById("socialBackHomeBtn");
+  const backLesson = document.getElementById("socialBackLessonBtn");
+  const backCase = document.getElementById("socialBackCaseBtn");
+  if (cleanActive) {
+    if (backHome) backHome.href = `index.html?view=home${uiQs}`;
+    if (backLesson) {
+      backLesson.style.display = "inline-flex";
+      backLesson.href = `index.html?view=lesson&lesson=${encodeURIComponent(lessonKey)}${uiQs}`;
+      backLesson.textContent = lessonKey === "2" ? "← 回第2節(3案)" : (lessonKey === "3" ? "← 回第3節(3案)" : "← 回21案");
+    }
+    if (backCase) {
+      backCase.style.display = "inline-flex";
+      backCase.href = `index.html?view=case&lesson=${encodeURIComponent(lessonKey)}&case=${encodeURIComponent(currentTopicKey)}${uiQs}`;
+    }
+  }
 }
 
 function populateCasePicker() {

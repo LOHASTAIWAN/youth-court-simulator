@@ -818,7 +818,9 @@
 
 <header class="anime-header">
   <div class="anime-header-left">
-    <a href="index.html" class="back-home-pill">← 回首頁</a>
+    <a href="index.html" id="animeBackHomeBtn" class="back-home-pill">🏠 回首頁</a>
+    <a href="index.html" id="animeBackLessonBtn" class="back-home-pill" style="display:none;background:rgba(99,102,241,0.35);border-color:rgba(129,140,248,0.65);">← 回本節</a>
+    <a href="index.html" id="animeBackCaseBtn" class="back-home-pill" style="display:none;background:rgba(245,158,11,0.35);border-color:rgba(251,191,36,0.7);">← 回本案</a>
     <div class="anime-brand-title">🎬 日本動漫風格動畫劇場</div>
   </div>
   <div class="anime-switcher-wrap">
@@ -888,8 +890,8 @@
   </div>
 </main>
 
-<script src="anime-data.js?v=20261226-v9"></script>
-<script src="anime-player.js?v=20261226-v9"></script>
+<script src="anime-data.js?v=20261230-v10"></script>
+<script src="anime-player.js?v=20261230-v10"></script>
 <script>
 const p = new URLSearchParams(window.location.search);
 const initCase = p.get("case") || "6-2";

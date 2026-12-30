@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=20261226-v9" />
+  <link rel="stylesheet" href="styles.css?v=20261230-v10" />
   <style>
     .home-back-btn {
       display: inline-flex;
@@ -175,8 +175,10 @@
 
 <header class="site-header">
   <div class="header-inner">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <a href="index.html" class="home-back-btn" title="回首頁（免重新登入）">← 首頁</a>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <a href="index.html" id="wbBackHomeBtn" class="home-back-btn" title="回首頁（免重新登入）">🏠 首頁</a>
+      <a href="index.html" id="wbBackLessonBtn" class="home-back-btn" style="display:none;background:var(--navy);" title="回到本節課程">← 回到本節</a>
+      <a href="index.html" id="wbBackCaseBtn" class="home-back-btn" style="display:none;background:var(--brass);" title="回到本案全頁">← 回到本案</a>
       <a href="index.html" class="brand brand-home-link" title="點擊回首頁">
         <div>
           <h1 class="neon-brand-title" style="font-size:1.02rem;"><span class="brand-emoji">🌈🚨</span>青少年法治教育與個人與法律界限</h1>
@@ -244,14 +246,16 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261226-v9"></script>
+<script src="data.js?v=20261230-v10"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261226-v9"></script>
-<script src="sync-config.js?v=20261226-v9"></script>
-<script src="cloud-sync.js?v=20261226-v9"></script>
+<script src="students-auth.js?v=20261230-v10"></script>
+<script src="sync-config.js?v=20261230-v10"></script>
+<script src="cloud-sync.js?v=20261230-v10"></script>
 <script>
 const params = new URLSearchParams(window.location.search);
 let selectedCaseId = params.get("case") || CASES_DATA[0].id;
+const wbFromLessonParam = params.get("from") || "";
+const wbUiParam = params.get("ui") || "";
 if (!CASES_DATA.some((c) => c.id === selectedCaseId)) selectedCaseId = CASES_DATA[0].id;
 
 let myGuilty = null;     // true | false
@@ -293,6 +297,37 @@ function severityToSentenceIdx(guilty, sev) {
   return 5;
 }
 
+function inferWbLesson(cid) {
+  if (wbFromLessonParam === "2" || wbFromLessonParam === "3" || wbFromLessonParam === "all") return wbFromLessonParam;
+  if (["6-1", "5-1", "7-2"].includes(cid)) return "2";
+  if (["6-2", "6-3", "5-2"].includes(cid)) return "3";
+  return "all";
+}
+
+function syncWbNavLinks() {
+  const cleanActive = wbUiParam === "clean" || (typeof isCurrentUserInCleanPilot === "function" && isCurrentUserInCleanPilot());
+  const lessonKey = inferWbLesson(selectedCaseId);
+  const uiQs = wbUiParam ? `&ui=${encodeURIComponent(wbUiParam)}` : "";
+  const fromQs = cleanActive ? `&from=${encodeURIComponent(lessonKey)}${uiQs}` : "";
+  const backLink = document.getElementById("wbBackThreadsLink");
+  if (backLink) backLink.href = `social-full.html?topic=${encodeURIComponent(selectedCaseId)}${fromQs}`;
+  const backHome = document.getElementById("wbBackHomeBtn");
+  const backLesson = document.getElementById("wbBackLessonBtn");
+  const backCase = document.getElementById("wbBackCaseBtn");
+  if (cleanActive) {
+    if (backHome) backHome.href = `index.html?view=home${uiQs}`;
+    if (backLesson) {
+      backLesson.style.display = "inline-flex";
+      backLesson.href = `index.html?view=lesson&lesson=${encodeURIComponent(lessonKey)}${uiQs}`;
+      backLesson.textContent = lessonKey === "2" ? "← 回第2節(3案)" : (lessonKey === "3" ? "← 回第3節(3案)" : "← 回21案");
+    }
+    if (backCase) {
+      backCase.style.display = "inline-flex";
+      backCase.href = `index.html?view=case&lesson=${encodeURIComponent(lessonKey)}&case=${encodeURIComponent(selectedCaseId)}${uiQs}`;
+    }
+  }
+}
+
 function populateCasePicker() {
   const picker = document.getElementById("wbCasePicker");
   const visible = typeof getVisibleCasesForPicker === "function" ? getVisibleCasesForPicker() : CASES_DATA;
@@ -302,8 +337,7 @@ function populateCasePicker() {
   picker.innerHTML = visible.map((c) =>
     `<option value="${c.id}" ${c.id === selectedCaseId ? "selected" : ""}>#${c.seq} 案號 ${c.id}｜${c.title}（${c.age}歲）</option>`
   ).join("");
-  const backLink = document.getElementById("wbBackThreadsLink");
-  if (backLink) backLink.href = `social-full.html?topic=${encodeURIComponent(selectedCaseId)}`;
+  syncWbNavLinks();
 }
 
 function switchWbCase(id) {
@@ -311,8 +345,7 @@ function switchWbCase(id) {
   loadedKeySig = "";
   wbStanceFilter = "all";
   wbSearchQuery = "";
-  const backLink = document.getElementById("wbBackThreadsLink");
-  if (backLink) backLink.href = `social-full.html?topic=${encodeURIComponent(selectedCaseId)}`;
+  syncWbNavLinks();
   loadMyExistingVote();
   renderAll();
   if (window.__YC_WS_ONLINE__ && typeof window.__YC_SYNC_WAKE__ === "function") {
