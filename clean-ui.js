@@ -295,6 +295,7 @@ function renderCleanHeaderHtml() {
         </button>
 
         <div class="clean-header-actions">
+          <a href="newyear-board.html?ui=clean" class="btn btn-sm btn-newyear-festive" title="臨時限定！進入本班 2027 新年雙面閃卡心願大白板">🎆 2027新年牆</a>
           <div class="clean-more-wrap">
             <button type="button" class="btn btn-sm" onclick="toggleCleanMoreMenu(event)">📚 專題 ▾</button>
             <div class="clean-more-menu ${cleanState.moreMenuOpen ? "open" : ""}" id="cleanMoreMenu" onclick="event.stopPropagation()">

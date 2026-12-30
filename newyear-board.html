@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎆 2027 新年心願閃卡大白板｜🌈🚨青少年法治教育與個人與法律界限</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261230-v12" />
+  <style>
+    :root {
+      --ny-red: #dc2626;
+      --ny-crimson: #991b1b;
+      --ny-gold: #f59e0b;
+      --ny-gold-bright: #fde047;
+      --ny-bg: radial-gradient(circle at 12% 0%, #450a0a 0%, #1c0b2b 45%, #0f172a 100%);
+    }
+
+    body.ny-page {
+      background: var(--ny-bg);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Festive Twinkle Background */
+    .ny-sky-fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .ny-star {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #fde047;
+      box-shadow: 0 0 10px #fbbf24, 0 0 20px #f43f5e;
+      opacity: 0.4;
+      animation: nyTwinkle 3.6s ease-in-out infinite;
+    }
+    @keyframes nyTwinkle {
+      0%, 100% { transform: scale(0.6); opacity: 0.18; }
+      50% { transform: scale(1.35); opacity: 0.85; }
+    }
+
+    /* Festive Header */
+    .ny-header {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.94) 0%, rgba(88, 28, 135, 0.94) 55%, rgba(153, 27, 27, 0.94) 100%);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+    }
+    .ny-header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 7px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ny-brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ny-home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      color: #fef9c3;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 800;
+      transition: all 0.15s ease;
+    }
+    .ny-home-btn:hover {
+      background: rgba(251, 191, 36, 0.28);
+      transform: translateX(-2px);
+    }
+    .ny-title-text {
+      font-family: "Noto Serif TC", serif;
+      font-size: 1.08rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fef08a 0%, #fbbf24 38%, #fda4af 70%, #fef08a 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: nyGoldFlow 4s linear infinite;
+    }
+    @keyframes nyGoldFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+    .ny-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .ny-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(253, 224, 71, 0.45);
+      background: rgba(15, 23, 42, 0.55);
+      color: #fef9c3;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .ny-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(251, 191, 36, 0.24);
+      border-color: #fde047;
+    }
+    .ny-btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #ef4444 55%, #ec4899 100%);
+      border-color: #fef08a;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);
+    }
+
+    /* Main Container */
+    .ny-main {
+      position: relative;
+      z-index: 2;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 16px 64px;
+    }
+
+    /* Hero Strip */
+    .ny-hero-strip {
+      background: linear-gradient(135deg, rgba(185, 28, 28, 0.52) 0%, rgba(126, 34, 206, 0.48) 55%, rgba(180, 83, 9, 0.48) 100%);
+      border: 1.5px solid rgba(253, 224, 71, 0.45);
+      border-radius: 16px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .ny-hero-left h2 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 1.18rem;
+      color: #fef08a;
+      margin-bottom: 2px;
+    }
+    .ny-hero-left p {
+      font-size: 0.82rem;
+      color: #fde68a;
+      opacity: 0.92;
+    }
+    .ny-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Upper & Lower Whiteboard Sections */
+    .ny-board-section {
+      border-radius: 20px;
+      padding: 18px 18px 22px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+      backdrop-filter: blur(8px);
+    }
+    .ny-board-upper {
+      background: linear-gradient(160deg, rgba(127, 29, 29, 0.38) 0%, rgba(30, 27, 75, 0.65) 100%);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+    }
+    .ny-board-lower {
+      background: linear-gradient(160deg, rgba(19, 78, 74, 0.42) 0%, rgba(49, 46, 129, 0.65) 100%);
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+    }
+    .ny-sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.22);
+    }
+    .ny-sec-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .ny-sec-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+    .badge-upper {
+      background: linear-gradient(135deg, #f59e0b, #dc2626);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+    }
+    .badge-lower {
+      background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+    }
+    .ny-sec-title h3 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 1.2rem;
+      color: #ffffff;
+    }
+    .ny-sec-count {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    /* Sticky Flashcard Grid */
+    .ny-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 18px;
+    }
+
+    .ny-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 34px 16px;
+      border-radius: 14px;
+      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      background: rgba(15, 23, 42, 0.35);
+      color: #e2e8f0;
+      font-size: 0.92rem;
+    }
+
+    /* ========================================================================
+       3D Double-Sided Sticky Flashcard
+       Default (unflipped) = BACK (student name only!)
+       Clicked (.is-flipped) = FRONT (full wish, animated sticker, heart button)
+       ======================================================================== */
+    .ny-card-slot {
+      perspective: 1100px;
+      min-height: 215px;
+      position: relative;
+    }
+    .ny-flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 215px;
+      transform-style: preserve-3d;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .ny-card-slot.is-flipped .ny-flip-inner {
+      transform: rotateY(180deg);
+    }
+
+    .ny-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 15px 15px 13px;
+      border: 2.5px solid var(--card-border, #f59e0b);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+      overflow: hidden;
+    }
+
+    /* Color Palettes */
+    .ny-theme-red      { --card-bg: linear-gradient(150deg, #fff1f2 0%, #fecdd3 100%); --card-back: linear-gradient(145deg, #b91c1c 0%, #7f1d1d 100%); --card-border: #fb7185; --card-ink: #881337; --card-back-ink: #fef08a; }
+    .ny-theme-gold     { --card-bg: linear-gradient(150deg, #fefce8 0%, #fde68a 100%); --card-back: linear-gradient(145deg, #d97706 0%, #92400e 100%); --card-border: #f59e0b; --card-ink: #78350f; --card-back-ink: #fffbeb; }
+    .ny-theme-pink     { --card-bg: linear-gradient(150deg, #fdf2f8 0%, #fbcfe8 100%); --card-back: linear-gradient(145deg, #db2777 0%, #831843 100%); --card-border: #f472b6; --card-ink: #831843; --card-back-ink: #fdf2f8; }
+    .ny-theme-sky      { --card-bg: linear-gradient(150deg, #f0f9ff 0%, #bae6fd 100%); --card-back: linear-gradient(145deg, #0284c7 0%, #0c4a6e 100%); --card-border: #38bdf8; --card-ink: #0c4a6e; --card-back-ink: #e0f2fe; }
+    .ny-theme-mint     { --card-bg: linear-gradient(150deg, #ecfdf5 0%, #a7f3d0 100%); --card-back: linear-gradient(145deg, #059669 0%, #064e3b 100%); --card-border: #34d399; --card-ink: #064e3b; --card-back-ink: #d1fae5; }
+    .ny-theme-lavender { --card-bg: linear-gradient(150deg, #f5f3ff 0%, #ddd6fe 100%); --card-back: linear-gradient(145deg, #7c3aed 0%, #4c1d95 100%); --card-border: #a78bfa; --card-ink: #4c1d95; --card-back-ink: #f3e8ff; }
+
+    /* 5 Cute Shapes */
+    .ny-shape-square .ny-face      { border-radius: 14px 14px 26px 14px; }
+    .ny-shape-cloud .ny-face       { border-radius: 34px 34px 28px 28px; border-style: dashed; }
+    .ny-shape-lantern .ny-face     { border-radius: 46px 46px 46px 46px / 22px 22px 22px 22px; border-width: 3px; }
+    .ny-shape-star .ny-face        { border-radius: 24px 6px 24px 6px; box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.35), 0 10px 26px rgba(0, 0, 0, 0.32); }
+    .ny-shape-heart-note .ny-face  { border-radius: 28px 28px 50% 50% / 22px 22px 26px 26px; }
+
+    /* BACK FACE (Default visible: ONLY student name + festive flip cue!) */
+    .ny-face-back {
+      background: var(--card-back);
+      color: var(--card-back-ink);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .ny-face-back::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border-radius: inherit;
+      border: 1.5px dashed rgba(254, 240, 138, 0.48);
+      pointer-events: none;
+    }
+    .ny-back-seal {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(254, 240, 138, 0.18);
+      border: 1.5px solid rgba(254, 240, 138, 0.65);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.35);
+    }
+    .ny-back-name {
+      font-family: "Noto Serif TC", serif;
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      position: relative;
+      z-index: 1;
+    }
+    .ny-back-hint {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      color: #fef9c3;
+      position: relative;
+      z-index: 1;
+    }
+    .ny-back-heart-peek {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      background: rgba(0, 0, 0, 0.32);
+      color: #fda4af;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* FRONT FACE (Revealed after click!) */
+    .ny-face-front {
+      background: var(--card-bg);
+      color: var(--card-ink);
+      transform: rotateY(180deg);
+    }
+    .ny-front-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px dashed rgba(0, 0, 0, 0.14);
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+    }
+    .ny-front-who {
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: var(--card-ink);
+    }
+    .ny-front-wish {
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.52;
+      color: var(--card-ink);
+      word-break: break-word;
+      flex: 1;
+      overflow-y: auto;
+      margin-bottom: 8px;
+    }
+    .ny-front-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ny-flip-back-cue {
+      font-size: 0.68rem;
+      font-weight: 800;
+      opacity: 0.68;
+    }
+
+    /* Animated Cute Stickers */
+    .ny-sticker {
+      display: inline-block;
+      font-size: 1.55rem;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
+    }
+    @keyframes stBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-5px) scale(1.08); } }
+    @keyframes stWiggle { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+    @keyframes stPulse  { 0%, 100% { transform: scale(0.95); } 50% { transform: scale(1.18); } }
+    @keyframes stFloat  { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+    @keyframes stSpin   { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .st-bounce { animation: stBounce 1.3s ease-in-out infinite; }
+    .st-wiggle { animation: stWiggle 1.4s ease-in-out infinite; }
+    .st-pulse  { animation: stPulse  1.5s ease-in-out infinite; }
+    .st-float  { animation: stFloat  2.1s ease-in-out infinite; }
+    .st-spin   { animation: stSpin   6.5s linear infinite; }
+
+    /* Interactive Heart Button + Surprise Burst Animation */
+    .ny-heart-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(225, 29, 72, 0.45);
+      background: rgba(255, 255, 255, 0.85);
+      color: #be123c;
+      font-family: "JetBrains Mono", "Noto Sans TC", sans-serif;
+      font-size: 0.82rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .ny-heart-btn:hover {
+      transform: scale(1.08);
+      background: #fff1f2;
+    }
+    .ny-heart-btn.liked {
+      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      border-color: #be123c;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(244, 63, 94, 0.48);
+    }
+    .ny-heart-btn.pop-anim {
+      animation: nyHeartPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes nyHeartPop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.38); }
+      70% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+
+    /* Floating Surprise Particles & Blessing Toast */
+    .ny-burst-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+      overflow: hidden;
+    }
+    .ny-particle {
+      position: fixed;
+      font-size: 1.25rem;
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: nyBurstFly 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes nyBurstFly {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(0.5) rotate(0deg); }
+      65% { opacity: 1; }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.3) rotate(var(--rot)); }
+    }
+    .ny-surprise-banner {
+      position: fixed;
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, #f43f5e, #f59e0b);
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.55);
+      pointer-events: none;
+      white-space: nowrap;
+      animation: nyBlessFloat 1.15s ease-out forwards;
+    }
+    @keyframes nyBlessFloat {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
+      20% { opacity: 1; transform: translate(-50%, -18px) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -62px) scale(0.95); }
+    }
+
+    /* Wish Composer Modal */
+    .ny-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 26, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 300;
+      display: none;
+      place-items: center;
+      padding: 16px;
+    }
+    .ny-modal-backdrop.open {
+      display: grid;
+    }
+    .ny-modal-card {
+      background: #111827;
+      border: 2px solid #f59e0b;
+      border-radius: 20px;
+      max-width: 720px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      color: #f8fafc;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    .ny-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .ny-modal-head h3 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 1.15rem;
+      color: #fde047;
+    }
+    .ny-zone-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .ny-zone-tab {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ny-zone-tab.active-self {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(220, 38, 38, 0.34));
+      border-color: #fbbf24;
+      color: #fef08a;
+    }
+    .ny-zone-tab.active-world {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.28), rgba(139, 92, 246, 0.34));
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+    .ny-composer-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 680px) {
+      .ny-composer-grid { grid-template-columns: 1fr; }
+    }
+    .ny-picker-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #fde68a;
+      margin-bottom: 5px;
+      display: block;
+    }
+    .ny-picker-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 11px;
+    }
+    .ny-color-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .ny-color-dot.selected {
+      border-color: #ffffff;
+      transform: scale(1.16);
+      box-shadow: 0 0 0 2px #f59e0b;
+    }
+    .ny-opt-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .ny-opt-pill.selected {
+      background: rgba(251, 191, 36, 0.26);
+      border-color: #fde047;
+      color: #fef08a;
+    }
+    .ny-sticker-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 1.25rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .ny-sticker-btn.selected {
+      background: rgba(244, 114, 182, 0.28);
+      border-color: #f472b6;
+      transform: scale(1.1);
+    }
+    .ny-textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      background: rgba(15, 23, 42, 0.8);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+    .ny-textarea:focus {
+      outline: none;
+      border-color: #fde047;
+    }
+    .ny-preview-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body class="ny-page gate-locked">
+
+<div class="ny-sky-fx" id="nySkyFx" aria-hidden="true"></div>
+<div class="ny-burst-layer" id="nyBurstLayer" aria-hidden="true"></div>
+
+<header class="ny-header">
+  <div class="ny-header-inner">
+    <div class="ny-brand-wrap">
+      <a href="index.html" id="nyBackHomeBtn" class="ny-home-btn">🏠 回首頁</a>
+      <span style="font-size:1.15rem;line-height:1;">🎆</span><span class="ny-title-text">2027 新年心願閃卡大白板</span>
+    </div>
+    <div class="ny-toolbar">
+      <button type="button" class="ny-btn ny-btn-gold" onclick="openWishModal('self')">✍️ 寫下新年心願</button>
+      <button type="button" class="ny-btn" id="nyFlipAllBtn" onclick="toggleFlipAllCards()">🃏 全部翻開正面</button>
+      <button type="button" class="ny-btn" onclick="launchCelebrationBurst()">🎉 放煙火</button>
+      <div id="studentStatusPill"></div>
+      <button type="button" class="btn btn-sm btn-logout-prominent" onclick="logoutAndClearMyRecords(true)">登出</button>
+    </div>
+  </div>
+</header>
+
+<main class="ny-main">
+  <!-- 班級橫幅與玩法說明 -->
+  <section class="ny-hero-strip">
+    <div class="ny-hero-left">
+      <h2 id="nyClassTitle">🏮 載入班級祈願牆...</h2>
+      <p>每張便利貼都是「雙面閃卡」：初始只顯示同學姓名，點擊翻開看心願！認同就點 ❤️ 愛心送出驚喜祝福與累積愛心數！</p>
+    </div>
+    <div class="ny-hero-actions">
+      <button type="button" class="ny-btn ny-btn-gold" onclick="openWishModal('self')">🌟 寫我的新年願望</button>
+      <button type="button" class="ny-btn" style="border-color:#38bdf8;color:#e0f2fe;" onclick="openWishModal('world')">🌏 寫給同學・班級・世界</button>
+    </div>
+  </section>
+
+  <!-- 上半部：學生自己寫下新年願望 -->
+  <section class="ny-board-section ny-board-upper" aria-label="上半部：我的新年願望">
+    <div class="ny-sec-head">
+      <div class="ny-sec-title">
+        <span class="ny-sec-badge badge-upper">上半部｜個人期許</span>
+        <h3>🌟 我的 2027 新年願望</h3>
+        <span class="ny-sec-count" id="nyUpperCount">0 張閃卡</span>
+      </div>
+      <button type="button" class="ny-btn ny-btn-gold" onclick="openWishModal('self')">+ 貼上我的新年願望</button>
+    </div>
+    <div class="ny-cards-grid" id="nyUpperGrid"></div>
+  </section>
+
+  <!-- 下半部：寫下對同學、班級、世界的心願 -->
+  <section class="ny-board-section ny-board-lower" aria-label="下半部：給同學班級世界的心願">
+    <div class="ny-sec-head">
+      <div class="ny-sec-title">
+        <span class="ny-sec-badge badge-lower">下半部｜溫暖祝福</span>
+        <h3>🌏 給同學・班級・世界的心願</h3>
+        <span class="ny-sec-count" id="nyLowerCount">0 張閃卡</span>
+      </div>
+      <button type="button" class="ny-btn" style="border-color:#38bdf8;color:#e0f2fe;" onclick="openWishModal('world')">+ 貼上給班級與世界的祝福</button>
+    </div>
+    <div class="ny-cards-grid" id="nyLowerGrid"></div>
+  </section>
+</main>
+
+<!-- 撰寫／編輯心願閃卡彈窗 -->
+<div class="ny-modal-backdrop" id="nyWishModal" onclick="if(event.target === this) closeWishModal()">
+  <div class="ny-modal-card" role="dialog" aria-modal="true" aria-labelledby="nyModalTitle">
+    <div class="ny-modal-head">
+      <h3 id="nyModalTitle">✨ 製作我的 2027 新年心願閃卡</h3>
+      <button type="button" class="ny-btn" onclick="closeWishModal()">關閉 ✕</button>
+    </div>
+
+    <div class="ny-zone-tabs">
+      <button type="button" class="ny-zone-tab" id="nyTabSelf" onclick="switchModalZone('self')">🌟 上半部：我的新年願望</button>
+      <button type="button" class="ny-zone-tab" id="nyTabWorld" onclick="switchModalZone('world')">🌏 下半部：給同學・班級・世界</button>
+    </div>
+
+    <div class="ny-composer-grid">
+      <div>
+        <label class="ny-picker-label">1. 選擇便利貼顏色</label>
+        <div class="ny-picker-row" id="nyColorPicker"></div>
+
+        <label class="ny-picker-label">2. 選擇便利貼形狀</label>
+        <div class="ny-picker-row" id="nyShapePicker"></div>
+
+        <label class="ny-picker-label">3. 選擇可愛小動態表情貼</label>
+        <div class="ny-picker-row" id="nyStickerPicker"></div>
+
+        <label class="ny-picker-label" id="nyWishInputLabel" for="nyWishInput">4. 寫下你的新年願望（最多 80 字）</label>
+        <textarea id="nyWishInput" class="ny-textarea" maxlength="80" placeholder="例如：希望 2027 年課業進步、每天都開開心心，也能交到更多好朋友！" oninput="onWishDraftInput(this.value)"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.76rem;color:#cbd5e1;margin-bottom:10px;">
+          <span id="nyCharCount">0 / 80 字</span>
+          <span>💡 貼上後預設以背面顯示姓名，點擊即翻面！</span>
+        </div>
+
+        <button type="button" class="ny-btn ny-btn-gold" style="width:100%;justify-content:center;padding:10px;font-size:0.95rem;" onclick="submitNewYearWish()">
+          🎆 貼上本班新年心願閃卡牆！
+        </button>
+      </div>
+
+      <div class="ny-preview-wrap">
+        <span class="ny-picker-label">即時閃卡正面預覽</span>
+        <div id="nyLivePreview"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js?v=20261230-v12"></script>
+<script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
+<script src="students-auth.js?v=20261230-v12"></script>
+<script src="sync-config.js?v=20261230-v12"></script>
+<script src="cloud-sync.js?v=20261230-v12"></script>
+<script>
+const NY_COLORS = [
+  { id: "red",      label: "喜氣紅金", swatch: "linear-gradient(135deg,#ef4444,#fda4af)" },
+  { id: "gold",     label: "璀璨金黃", swatch: "linear-gradient(135deg,#f59e0b,#fef08a)" },
+  { id: "pink",     label: "櫻花粉紅", swatch: "linear-gradient(135deg,#ec4899,#fbcfe8)" },
+  { id: "sky",      label: "晴空粉藍", swatch: "linear-gradient(135deg,#0ea5e9,#bae6fd)" },
+  { id: "mint",     label: "幸運薄荷", swatch: "linear-gradient(135deg,#10b981,#a7f3d0)" },
+  { id: "lavender", label: "夢幻紫羅蘭", swatch: "linear-gradient(135deg,#8b5cf6,#ddd6fe)" }
+];
+
+const NY_SHAPES = [
+  { id: "square",     label: "🗒️ 經典方卡" },
+  { id: "cloud",      label: "☁️ 圓潤雲朵" },
+  { id: "lantern",    label: "🏮 新年燈籠" },
+  { id: "star",       label: "⭐ 閃亮星章" },
+  { id: "heart-note", label: "💌 愛心信箋" }
+];
+
+const NY_STICKERS = [
+  { id: "firework", emoji: "🎆", anim: "st-pulse",  label: "璀璨煙火" },
+  { id: "envelope", emoji: "🧧", anim: "st-wiggle", label: "喜氣紅包" },
+  { id: "cat",      emoji: "🐱", anim: "st-bounce", label: "招財貓咪" },
+  { id: "dog",      emoji: "🐶", anim: "st-bounce", label: "旺旺柴犬" },
+  { id: "rabbit",   emoji: "🐰", anim: "st-bounce", label: "幸運小兔" },
+  { id: "panda",    emoji: "🐼", anim: "st-wiggle", label: "軟萌熊貓" },
+  { id: "unicorn",  emoji: "🦄", anim: "st-float",  label: "夢想獨角獸" },
+  { id: "star",     emoji: "🌟", anim: "st-pulse",  label: "閃耀流星" },
+  { id: "clover",   emoji: "🍀", anim: "st-spin",   label: "幸運草" },
+  { id: "ribbon",   emoji: "🎀", anim: "st-wiggle", label: "可愛蝴蝶結" },
+  { id: "rocket",   emoji: "🚀", anim: "st-float",  label: "衝向2027" },
+  { id: "sparkle",  emoji: "✨", anim: "st-pulse",  label: "閃亮星星" }
+];
+
+const BLESSINGS = [
+  "💖 心願加持 +1！",
+  "🎆 願望一定成真！",
+  "✨ 超級認同你！",
+  "🧧 2027 好運滿滿！",
+  "🌟 給你滿滿祝福！"
+];
+
+const NY_WISH_PREFIX = "ny2027_wish_";
+const NY_HEART_PREFIX = "ny2027_hearts_";
+
+let nyDraft = {
+  zone: "self",
+  color: "red",
+  shape: "square",
+  sticker: "firework",
+  text: ""
+};
+let flippedCards = new Set(); // 預設空集合 = 所有便利貼皆以背面（僅姓名）呈現！
+let allFlippedMode = false;
+let nyWs = null;
+let nyWsClass = "";
+let nyPingTimer = null;
+
+function esc(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function nyWishBoardId(cc) { return `${NY_WISH_PREFIX}${cc}`; }
+function nyHeartBoardId(cc) { return `${NY_HEART_PREFIX}${cc}`; }
+function nyWishLsKey(cc) { return `yc_ny2027_wishes_${cc}`; }
+function nyHeartLsKey(cc) { return `yc_ny2027_hearts_${cc}`; }
+
+function readNyMap(key) {
+  try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (_) { return {}; }
+}
+function writeNyMap(key, obj) {
+  try { localStorage.setItem(key, JSON.stringify(obj)); } catch (_) {}
+}
+
+function getStickerObj(id) {
+  return NY_STICKERS.find((s) => s.id === id) || NY_STICKERS[0];
+}
+
+function playCelebrationChime() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t0 = ctx.currentTime + idx * 0.055;
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.14, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + 0.28);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.3);
+    });
+  } catch (_) {}
+}
+
+function spawnHeartSurprise(x, y, showBanner = true) {
+  const layer = document.getElementById("nyBurstLayer");
+  if (!layer) return;
+  const emojis = ["💖", "❤️", "✨", "🎆", "🌟", "🎉", "🧧", "💕"];
+  for (let i = 0; i < 14; i++) {
+    const span = document.createElement("span");
+    span.className = "ny-particle";
+    span.textContent = emojis[i % emojis.length];
+    const angle = (Math.PI * 2 * i) / 14 + (Math.random() - 0.5) * 0.4;
+    const dist = 48 + Math.random() * 74;
+    span.style.left = `${x}px`;
+    span.style.top = `${y}px`;
+    span.style.setProperty("--dx", `${Math.round(Math.cos(angle) * dist)}px`);
+    span.style.setProperty("--dy", `${Math.round(Math.sin(angle) * dist - 26)}px`);
+    span.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 140)}deg`);
+    layer.appendChild(span);
+    setTimeout(() => span.remove(), 1100);
+  }
+  if (showBanner) {
+    const pop = document.createElement("div");
+    pop.className = "ny-surprise-banner";
+    pop.textContent = BLESSINGS[Math.floor(Math.random() * BLESSINGS.length)];
+    pop.style.left = `${x}px`;
+    pop.style.top = `${y - 16}px`;
+    layer.appendChild(pop);
+    setTimeout(() => pop.remove(), 1200);
+  }
+}
+
+function launchCelebrationBurst() {
+  playCelebrationChime();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  for (let i = 0; i < 4; i++) {
+    setTimeout(() => {
+      spawnHeartSurprise(w * (0.2 + Math.random() * 0.6), h * (0.22 + Math.random() * 0.42), i === 0);
+    }, i * 160);
+  }
+}
+
+function getHeartStats(classCode) {
+  const heartMap = readNyMap(nyHeartLsKey(classCode));
+  const counts = {};
+  const myLiked = new Set();
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const myId = user ? String(user.studentId) : "";
+  Object.values(heartMap).forEach((rec) => {
+    if (!rec || !rec.active || !rec.targetKey) return;
+    counts[rec.targetKey] = (counts[rec.targetKey] || 0) + 1;
+    if (myId && String(rec.likerId) === myId) {
+      myLiked.add(rec.targetKey);
+    }
+  });
+  return { counts, myLiked };
+}
+
+function toggleCardFlip(cardKey) {
+  if (flippedCards.has(cardKey)) flippedCards.delete(cardKey);
+  else flippedCards.add(cardKey);
+  const slot = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"]`);
+  if (slot) slot.classList.toggle("is-flipped", flippedCards.has(cardKey));
+}
+
+function toggleFlipAllCards() {
+  const cc = getActiveClassCode();
+  const wishes = Object.values(readNyMap(nyWishLsKey(cc)));
+  allFlippedMode = !allFlippedMode;
+  if (allFlippedMode) {
+    wishes.forEach((w) => flippedCards.add(w.voterKey));
+  } else {
+    flippedCards.clear();
+  }
+  const btn = document.getElementById("nyFlipAllBtn");
+  if (btn) btn.textContent = allFlippedMode ? "🎴 全部蓋回背面" : "🃏 全部翻開正面";
+  renderBoards();
+}
+
+async function clickWishHeart(ev, cardKey) {
+  ev.stopPropagation();
+  const user = requireVerifiedUser("為新年願望點愛心送祝福");
+  if (!user) return;
+  const cc = getActiveClassCode();
+  const key = `${user.studentId}__${cardKey}`;
+  const heartMap = readNyMap(nyHeartLsKey(cc));
+  const existing = heartMap[key];
+  const nextActive = !(existing && existing.active);
+  const record = {
+    voterKey: key,
+    name: user.name || "同學",
+    likerId: String(user.studentId),
+    likerName: user.name,
+    targetKey: cardKey,
+    active: nextActive,
+    updatedAt: Date.now()
+  };
+  heartMap[key] = record;
+  writeNyMap(nyHeartLsKey(cc), heartMap);
+
+  if (nextActive) {
+    const rect = ev.currentTarget.getBoundingClientRect();
+    spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+    playCelebrationChime();
+  }
+
+  renderBoards();
+
+  // Trigger pop animation on updated heart button
+  const btn = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"] .ny-heart-btn`);
+  if (btn && nextActive) {
+    btn.classList.add("pop-anim");
+    setTimeout(() => btn.classList.remove("pop-anim"), 500);
+  }
+
+  await sendToWorker(`/whiteboard/${encodeURIComponent(nyHeartBoardId(cc))}/vote`, "POST", record);
+}
+
+function buildFlashcardHtml(w, heartCount, isLiked) {
+  const st = getStickerObj(w.sticker);
+  const flipped = flippedCards.has(w.voterKey);
+  const displayName = w.isTeacher ? `🔐 ${w.name}` : `${w.seat}號 ${w.name}`;
+  return `
+    <div class="ny-card-slot ny-theme-${esc(w.color || "red")} ny-shape-${esc(w.shape || "square")} ${flipped ? "is-flipped" : ""}" data-card-key="${esc(w.voterKey)}">
+      <div class="ny-flip-inner" onclick="toggleCardFlip('${esc(w.voterKey)}')" role="button" tabindex="0" aria-label="${esc(displayName)}的新年心願閃卡，點擊翻面">
+        <!-- 背面：初始預設畫面，僅顯示學生姓名 -->
+        <div class="ny-face ny-face-back">
+          ${heartCount > 0 ? `<span class="ny-back-heart-peek">❤️ ${heartCount}</span>` : ""}
+          <div class="ny-back-seal">${w.zone === "world" ? "🌏" : "🏮"}</div>
+          <div class="ny-back-name">${esc(displayName)}</div>
+          <div class="ny-back-hint">✨ 點擊翻開看心願</div>
+        </div>
+
+        <!-- 正面：點擊後顯示心願、動態表情貼與認同愛心按鈕 -->
+        <div class="ny-face ny-face-front">
+          <div class="ny-front-head">
+            <span class="ny-front-who">${esc(displayName)}</span>
+            <span class="ny-sticker ${st.anim}" title="${esc(st.label)}">${st.emoji}</span>
+          </div>
+          <div class="ny-front-wish">${esc(w.text)}</div>
+          <div class="ny-front-foot">
+            <span class="ny-flip-back-cue">↺ 點卡翻回背面</span>
+            <button type="button" class="ny-heart-btn ${isLiked ? "liked" : ""}" onclick="clickWishHeart(event, '${esc(w.voterKey)}')" title="認同並點愛心送出祝福驚喜">
+              <span>${isLiked ? "❤️" : "🤍"}</span>
+              <span class="ny-heart-num">${heartCount}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderBoards() {
+  const cc = getActiveClassCode();
+  const label = getActiveClassLabel(cc);
+  const titleEl = document.getElementById("nyClassTitle");
+  if (titleEl) titleEl.textContent = `🏮 ${label} 專屬 2027 新年心願閃卡大白板`;
+
+  const wishes = Object.values(readNyMap(nyWishLsKey(cc)))
+    .filter((w) => w && w.text && w.voterKey)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+  const upper = wishes.filter((w) => w.zone !== "world");
+  const lower = wishes.filter((w) => w.zone === "world");
+  const { counts, myLiked } = getHeartStats(cc);
+
+  document.getElementById("nyUpperCount").textContent = `${upper.length} 張閃卡`;
+  document.getElementById("nyLowerCount").textContent = `${lower.length} 張閃卡`;
+
+  document.getElementById("nyUpperGrid").innerHTML = upper.length
+    ? upper.map((w) => buildFlashcardHtml(w, counts[w.voterKey] || 0, myLiked.has(w.voterKey))).join("")
+    : `<div class="ny-empty">🌟 還沒有同學貼上個人新年願望，快點右上角「+ 貼上我的新年願望」搶頭香！</div>`;
+
+  document.getElementById("nyLowerGrid").innerHTML = lower.length
+    ? lower.map((w) => buildFlashcardHtml(w, counts[w.voterKey] || 0, myLiked.has(w.voterKey))).join("")
+    : `<div class="ny-empty">🌏 快來寫下給同學、班級或全世界的 2027 溫暖祝福吧！</div>`;
+}
+
+/* Composer Modal */
+function openWishModal(zone = "self") {
+  const user = requireVerifiedUser("貼上新年心願便利貼");
+  if (!user) return;
+  switchModalZone(zone);
+  document.getElementById("nyWishModal").classList.add("open");
+}
+
+function closeWishModal() {
+  document.getElementById("nyWishModal").classList.remove("open");
+}
+
+function switchModalZone(zone) {
+  nyDraft.zone = zone === "world" ? "world" : "self";
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const cc = getActiveClassCode();
+  const map = readNyMap(nyWishLsKey(cc));
+  const myKey = user ? `${user.studentId}__${nyDraft.zone}` : "";
+  const existing = myKey ? map[myKey] : null;
+  if (existing) {
+    nyDraft.color = existing.color || nyDraft.color;
+    nyDraft.shape = existing.shape || nyDraft.shape;
+    nyDraft.sticker = existing.sticker || nyDraft.sticker;
+    nyDraft.text = existing.text || "";
+  } else {
+    nyDraft.text = "";
+    nyDraft.color = nyDraft.zone === "world" ? "sky" : "red";
+  }
+
+  document.getElementById("nyTabSelf").className = `ny-zone-tab ${nyDraft.zone === "self" ? "active-self" : ""}`;
+  document.getElementById("nyTabWorld").className = `ny-zone-tab ${nyDraft.zone === "world" ? "active-world" : ""}`;
+  const lbl = document.getElementById("nyWishInputLabel");
+  const inp = document.getElementById("nyWishInput");
+  if (lbl) lbl.textContent = nyDraft.zone === "world"
+    ? "4. 寫下對同學・班級・世界的祝福心願（最多 80 字）"
+    : "4. 寫下你自己的 2027 新年願望（最多 80 字）";
+  if (inp) {
+    inp.value = nyDraft.text;
+    inp.placeholder = nyDraft.zone === "world"
+      ? "例如：祝全班段考歐趴、每天笑聲不斷，也希望世界和平少一點紛爭！"
+      : "例如：希望 2027 年課業進步、每天早睡早起，變得更勇敢自信！";
+  }
+  renderComposerControls();
+  renderLivePreview();
+}
+
+function renderComposerControls() {
+  document.getElementById("nyColorPicker").innerHTML = NY_COLORS.map((c) => `
+    <button type="button" class="ny-color-dot ${nyDraft.color === c.id ? "selected" : ""}" style="background:${c.swatch};" title="${c.label}" onclick="pickNyColor('${c.id}')"></button>
+  `).join("");
+
+  document.getElementById("nyShapePicker").innerHTML = NY_SHAPES.map((s) => `
+    <button type="button" class="ny-opt-pill ${nyDraft.shape === s.id ? "selected" : ""}" onclick="pickNyShape('${s.id}')">${s.label}</button>
+  `).join("");
+
+  document.getElementById("nyStickerPicker").innerHTML = NY_STICKERS.map((st) => `
+    <button type="button" class="ny-sticker-btn ${nyDraft.sticker === st.id ? "selected" : ""}" title="${st.label}" onclick="pickNySticker('${st.id}')">
+      <span class="${st.anim}" style="display:inline-block;">${st.emoji}</span>
+    </button>
+  `).join("");
+}
+
+function pickNyColor(id) { nyDraft.color = id; renderComposerControls(); renderLivePreview(); }
+function pickNyShape(id) { nyDraft.shape = id; renderComposerControls(); renderLivePreview(); }
+function pickNySticker(id) { nyDraft.sticker = id; renderComposerControls(); renderLivePreview(); }
+function onWishDraftInput(val) { nyDraft.text = val; renderLivePreview(); }
+
+function renderLivePreview() {
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const who = user ? (user.isTeacher ? `🔐 ${user.name}` : `${user.seat}號 ${user.name}`) : "預覽同學";
+  const st = getStickerObj(nyDraft.sticker);
+  document.getElementById("nyCharCount").textContent = `${Array.from(nyDraft.text || "").length} / 80 字`;
+  document.getElementById("nyLivePreview").innerHTML = `
+    <div class="ny-card-slot ny-theme-${esc(nyDraft.color)} ny-shape-${esc(nyDraft.shape)} is-flipped" style="min-height:210px;">
+      <div class="ny-flip-inner" style="cursor:default;">
+        <div class="ny-face ny-face-front">
+          <div class="ny-front-head">
+            <span class="ny-front-who">${esc(who)}</span>
+            <span class="ny-sticker ${st.anim}">${st.emoji}</span>
+          </div>
+          <div class="ny-front-wish">${esc(nyDraft.text.trim() || "在左側寫下你的 2027 新年心願，這裡會即時顯示卡片效果喔！")}</div>
+          <div class="ny-front-foot">
+            <span class="ny-flip-back-cue">雙面閃卡・背面僅姓名</span>
+            <span class="ny-heart-btn liked"><span>❤️</span><span>8</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function submitNewYearWish() {
+  const user = requireVerifiedUser("貼上新年心願便利貼");
+  if (!user) return;
+  const text = (nyDraft.text || "").trim();
+  if (!text) {
+    showToast("請先寫下你的新年心願再貼上喔！");
+    document.getElementById("nyWishInput").focus();
+    return;
+  }
+  const cc = getActiveClassCode();
+  const key = `${user.studentId}__${nyDraft.zone}`;
+  const record = {
+    voterKey: key,
+    studentId: String(user.studentId),
+    seat: user.seat,
+    name: user.name,
+    isTeacher: Boolean(user.isTeacher),
+    zone: nyDraft.zone,
+    color: nyDraft.color,
+    shape: nyDraft.shape,
+    sticker: nyDraft.sticker,
+    text,
+    updatedAt: Date.now()
+  };
+
+  const map = readNyMap(nyWishLsKey(cc));
+  map[key] = record;
+  writeNyMap(nyWishLsKey(cc), map);
+
+  closeWishModal();
+  renderBoards();
+  playCelebrationChime();
+  spawnHeartSurprise(window.innerWidth / 2, window.innerHeight * 0.36, true);
+  showToast(nyDraft.zone === "world" ? "🌏 已貼上你對同學、班級與世界的新年祝福！" : "🌟 已貼上你的 2027 新年願望閃卡！");
+
+  await sendToWorker(`/whiteboard/${encodeURIComponent(nyWishBoardId(cc))}/vote`, "POST", record);
+}
+
+/* Real-time WebSocket Sync for Class New Year Board */
+function mergeNyVotes(lsKey, votesObj) {
+  if (!votesObj || typeof votesObj !== "object") return false;
+  const local = readNyMap(lsKey);
+  let changed = false;
+  Object.values(votesObj).forEach((rv) => {
+    if (!rv || !rv.voterKey) return;
+    const lv = local[rv.voterKey];
+    if (!lv || (rv.updatedAt || 0) > (lv.updatedAt || 0)) {
+      local[rv.voterKey] = rv;
+      changed = true;
+    }
+  });
+  if (changed) writeNyMap(lsKey, local);
+  return changed;
+}
+
+async function pullNyBoardsHttp(cc) {
+  const api = getCloudApiUrl();
+  if (!api || !cc) return;
+  const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
+  try {
+    const [r1, r2] = await Promise.all([
+      fetch(`${roomBase}/whiteboard/${encodeURIComponent(nyWishBoardId(cc))}`, { cache: "no-store" }),
+      fetch(`${roomBase}/whiteboard/${encodeURIComponent(nyHeartBoardId(cc))}`, { cache: "no-store" })
+    ]);
+    let changed = false;
+    if (r1.ok) {
+      const d1 = await r1.json();
+      if (mergeNyVotes(nyWishLsKey(cc), d1 && d1.votes)) changed = true;
+    }
+    if (r2.ok) {
+      const d2 = await r2.json();
+      if (mergeNyVotes(nyHeartLsKey(cc), d2 && d2.votes)) changed = true;
+    }
+    if (changed) renderBoards();
+  } catch (_) {}
+}
+
+function connectNyWs() {
+  const api = getCloudApiUrl();
+  const cc = getActiveClassCode();
+  if (!api || !cc || typeof WebSocket === "undefined") return;
+  if (nyWs && nyWs.readyState === WebSocket.OPEN && nyWsClass === cc) return;
+  if (nyWs) { try { nyWs.close(); } catch (_) {} nyWs = null; }
+  clearInterval(nyPingTimer);
+  nyWsClass = cc;
+  try {
+    const wsUrl = api.replace(/^http/i, "ws") + `/ws?room=${encodeURIComponent(getRoomId())}`;
+    const ws = new WebSocket(wsUrl);
+    nyWs = ws;
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyWishBoardId(cc) }));
+      ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyHeartBoardId(cc) }));
+      nyPingTimer = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN && !document.hidden) ws.send("ping");
+      }, 55000);
+    };
+    ws.onmessage = (evt) => {
+      if (evt.data === "pong") return;
+      let msg;
+      try { msg = JSON.parse(evt.data); } catch (_) { return; }
+      const curCc = getActiveClassCode();
+      const wbWish = nyWishBoardId(curCc);
+      const wbHeart = nyHeartBoardId(curCc);
+      let updated = false;
+      if (msg.event === "whiteboard_full" && msg.boardId === wbWish && msg.data) {
+        updated = mergeNyVotes(nyWishLsKey(curCc), msg.data.votes);
+      } else if (msg.event === "whiteboard_vote" && msg.boardId === wbWish && msg.vote) {
+        updated = mergeNyVotes(nyWishLsKey(curCc), { [msg.vote.voterKey]: msg.vote });
+      } else if (msg.event === "whiteboard_full" && msg.boardId === wbHeart && msg.data) {
+        updated = mergeNyVotes(nyHeartLsKey(curCc), msg.data.votes);
+      } else if (msg.event === "whiteboard_vote" && msg.boardId === wbHeart && msg.vote) {
+        updated = mergeNyVotes(nyHeartLsKey(curCc), { [msg.vote.voterKey]: msg.vote });
+      }
+      if (updated) renderBoards();
+    };
+    ws.onclose = () => {
+      clearInterval(nyPingTimer);
+      if (nyWs === ws) nyWs = null;
+    };
+  } catch (_) {}
+}
+
+function initAmbientSky() {
+  const sky = document.getElementById("nySkyFx");
+  if (!sky) return;
+  sky.innerHTML = Array.from({ length: 24 }, (_, i) => {
+    const left = (i * 4.3 + (i % 3) * 2) % 98;
+    const top = (i * 11.7) % 92;
+    const delay = ((i * 0.27) % 3.2).toFixed(2);
+    return `<span class="ny-star" style="left:${left}%;top:${top}%;animation-delay:${delay}s;"></span>`;
+  }).join("");
+}
+
+function syncReturnHomeLink() {
+  const p = new URLSearchParams(window.location.search);
+  const ui = p.get("ui") || "";
+  const back = document.getElementById("nyBackHomeBtn");
+  if (back) {
+    back.href = ui ? `index.html?view=home&ui=${encodeURIComponent(ui)}` : "index.html";
+  }
+}
+
+function onStudentAuthChanged() {
+  flippedCards.clear();
+  allFlippedMode = false;
+  renderBoards();
+  pullNyBoardsHttp(getActiveClassCode());
+  connectNyWs();
+}
+
+function onTeacherClassChanged() {
+  flippedCards.clear();
+  allFlippedMode = false;
+  renderBoards();
+  pullNyBoardsHttp(getActiveClassCode());
+  connectNyWs();
+}
+
+initAmbientSky();
+syncReturnHomeLink();
+initStudentAuthGate();
+renderBoards();
+if (typeof getEffectiveUser === "function" && getEffectiveUser()) {
+  pullNyBoardsHttp(getActiveClassCode());
+  connectNyWs();
+}
+</script>
+</body>
+</html>

@@ -5113,3 +5113,34 @@ body:not(.clean-ui-active) #cleanUiRoot {
   margin-bottom: 12px !important;
 }
 
+
+/* ==========================================================================
+   臨時活動：2027 新年祈願閃卡牆醒目絢麗按鈕（網頁右上角）
+   ========================================================================== */
+@keyframes nyBtnShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes nyBtnGlow {
+  0%, 100% { box-shadow: 0 0 8px rgba(245, 158, 11, 0.55), 0 0 16px rgba(225, 29, 72, 0.4); }
+  50% { box-shadow: 0 0 14px rgba(253, 224, 71, 0.85), 0 0 26px rgba(236, 72, 153, 0.65); }
+}
+
+.btn-newyear-festive {
+  background: linear-gradient(120deg, #dc2626 0%, #f59e0b 38%, #ec4899 72%, #dc2626 100%) !important;
+  background-size: 220% 220% !important;
+  color: #fffbeb !important;
+  border: 1.5px solid #fde047 !important;
+  font-weight: 900 !important;
+  text-decoration: none !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  animation: nyBtnShimmer 3.2s ease infinite, nyBtnGlow 2.2s ease-in-out infinite;
+  white-space: nowrap;
+}
+
+.btn-newyear-festive:hover {
+  transform: translateY(-1px) scale(1.04);
+  filter: brightness(1.08);
+}
