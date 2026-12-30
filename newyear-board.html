@@ -945,6 +945,60 @@
     .ny-ref-use-btn:hover {
       background: rgba(245, 158, 11, 0.4);
     }
+
+    /* 便利貼翻牌鎖定狀態（預設不可翻開，由老師控制開關） */
+    .ny-card-slot.is-locked .ny-flip-inner {
+      cursor: not-allowed;
+    }
+    .ny-card-slot.is-locked .ny-back-hint {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a;
+    }
+    .ny-card-slot.ny-lock-shake {
+      animation: nyCardLockShake 0.42s ease;
+    }
+    @keyframes nyCardLockShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-1.2deg); }
+      45% { transform: translateX(6px) rotate(1.2deg); }
+      70% { transform: translateX(-4px) rotate(-0.6deg); }
+      88% { transform: translateX(4px) rotate(0.6deg); }
+    }
+    .ny-btn-lock-off {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.35), rgba(245, 158, 11, 0.3));
+      border-color: #fbbf24 !important;
+      color: #fef08a !important;
+      font-weight: 900;
+    }
+    .ny-btn-lock-on {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.38), rgba(6, 182, 212, 0.32));
+      border-color: #34d399 !important;
+      color: #d1fae5 !important;
+      font-weight: 900;
+    }
+    .ny-lock-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+    .ny-lock-status-bar.locked {
+      background: rgba(127, 29, 29, 0.42);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      color: #fef3c7;
+    }
+    .ny-lock-status-bar.unlocked {
+      background: rgba(6, 78, 59, 0.42);
+      border: 1.5px solid rgba(52, 211, 153, 0.6);
+      color: #d1fae5;
+    }
   </style>
 </head>
 <body class="ny-page gate-locked">
@@ -1020,6 +1074,7 @@
     <div class="ny-toolbar">
       <button type="button" class="ny-btn ny-btn-gold" onclick="openWishModal('self')">✍️ 寫下新年心願</button>
       <button type="button" class="ny-btn" id="nyFlipAllBtn" onclick="toggleFlipAllCards()">🃏 全部翻開正面</button>
+      <button type="button" class="ny-btn ny-btn-lock-off" id="nyFlipLockToggleBtn" style="display:none;" onclick="toggleClassFlipLock()">🔒 尚未開放翻開（點此開放）</button>
       <button type="button" class="ny-btn" onclick="launchCelebrationBurst()">🎉 放101煙火</button>
       <button type="button" class="ny-btn" id="nyDemoToggleBtn" style="display:none;border-color:#fde047;" onclick="toggleDemoMode()">🧪 模擬已完成班級</button>
       <button type="button" class="ny-btn" id="nyStudentPreviewBtn" style="display:none;border-color:#38bdf8;" onclick="toggleStudentPreviewMode()">👁️ 學生視角預覽</button>
@@ -1064,6 +1119,12 @@
     </div>
     <div class="ny-ref-grid" id="nyRefGrid"></div>
   </section>
+
+  <!-- 便利貼翻牌鎖定狀態列（預設鎖定，由老師控制開放） -->
+  <div id="nyLockStatusBar" class="ny-lock-status-bar locked" role="status">
+    <span id="nyLockStatusText">🔒 便利貼目前尚未開放翻開，寫好心願貼上後請等待老師按「開放全班翻開」！</span>
+    <button type="button" class="ny-btn ny-btn-lock-off" id="nyLockStatusBtn" style="display:none;padding:4px 12px;font-size:0.76rem;" onclick="toggleClassFlipLock()">🔓 立即開放全班翻開</button>
+  </div>
 
   <!-- 上半部：學生自己寫下新年願望 -->
   <section class="ny-board-section ny-board-upper" aria-label="上半部：我的新年願望">
@@ -1138,12 +1199,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261230-v14"></script>
+<script src="data.js?v=20261230-v15"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261230-v14"></script>
-<script src="sync-config.js?v=20261230-v14"></script>
-<script src="cloud-sync.js?v=20261230-v14"></script>
-<script src="newyear-fx.js?v=20261230-v14"></script>
+<script src="students-auth.js?v=20261230-v15"></script>
+<script src="sync-config.js?v=20261230-v15"></script>
+<script src="cloud-sync.js?v=20261230-v15"></script>
+<script src="newyear-fx.js?v=20261230-v15"></script>
 <script>
 const NY_COLORS = [
   { id: "red",      label: "喜氣紅金", swatch: "linear-gradient(135deg,#ef4444,#fda4af)" },
@@ -1187,6 +1248,8 @@ const BLESSINGS = [
 
 const NY_WISH_PREFIX = "ny2027_wish_";
 const NY_HEART_PREFIX = "ny2027_hearts_";
+const NY_CTRL_PREFIX = "ny2027_ctrl_";
+let nyDemoFlipUnlocked = false;
 
 let nyDraft = {
   zone: "self",
@@ -1321,8 +1384,135 @@ function showToast(msg) {
 
 function nyWishBoardId(cc) { return `${NY_WISH_PREFIX}${cc}`; }
 function nyHeartBoardId(cc) { return `${NY_HEART_PREFIX}${cc}`; }
+function nyCtrlBoardId(cc) { return `${NY_CTRL_PREFIX}${cc}`; }
 function nyWishLsKey(cc) { return `yc_ny2027_wishes_${cc}`; }
 function nyHeartLsKey(cc) { return `yc_ny2027_hearts_${cc}`; }
+function nyCtrlLsKey(cc) { return `yc_ny2027_ctrl_${cc}`; }
+
+function isClassFlipUnlocked(cc) {
+  if (isDemoMode) return nyDemoFlipUnlocked;
+  const ctrlMap = readNyMap(nyCtrlLsKey(cc));
+  return Boolean(ctrlMap && ctrlMap.flip_lock && ctrlMap.flip_lock.unlocked === true);
+}
+
+function canControlFlipLock() {
+  return isTeacherViewer() || nyParams.get("demo") === "1" || nyParams.get("studentPreview") === "1";
+}
+
+function canCurrentUserFlipCards(cc) {
+  if (isClassFlipUnlocked(cc)) return true;
+  // 老師（非學生視角預覽）可先預覽翻看；學生與學生視角預覽一律須等老師開放！
+  return isTeacherViewer() && !isStudentPreview;
+}
+
+function syncFlipLockUI() {
+  const cc = getActiveClassCode();
+  const unlocked = isClassFlipUnlocked(cc);
+  const canToggle = canControlFlipLock();
+  const canFlip = canCurrentUserFlipCards(cc);
+
+  const tbBtn = document.getElementById("nyFlipLockToggleBtn");
+  if (tbBtn) {
+    tbBtn.style.display = canToggle ? "inline-flex" : "none";
+    tbBtn.className = `ny-btn ${unlocked ? "ny-btn-lock-on" : "ny-btn-lock-off"}`;
+    tbBtn.textContent = unlocked ? "🔓 已開放翻開（點此鎖定）" : "🔒 尚未開放翻開（點此開放）";
+  }
+
+  const bar = document.getElementById("nyLockStatusBar");
+  const txt = document.getElementById("nyLockStatusText");
+  const barBtn = document.getElementById("nyLockStatusBtn");
+  if (bar) {
+    bar.className = `ny-lock-status-bar ${unlocked ? "unlocked" : "locked"}`;
+  }
+  if (txt) {
+    if (unlocked) {
+      txt.textContent = "🔓 老師已開放全班翻開便利貼！點擊卡片翻面看心願，認同就點 ❤️ 愛心送祝福！";
+    } else if (isTeacherViewer() && !isStudentPreview) {
+      txt.textContent = "🔒 目前對學生「鎖定禁止翻開」（僅老師本人可預覽翻面）。準備揭曉時請按「開放全班翻開」！";
+    } else {
+      txt.textContent = "🔒 便利貼目前尚未開放翻開（預設鎖定），寫好心願貼上後請等待老師按「開放揭曉」喔！";
+    }
+  }
+  if (barBtn) {
+    barBtn.style.display = canToggle ? "inline-flex" : "none";
+    barBtn.className = `ny-btn ${unlocked ? "ny-btn-lock-on" : "ny-btn-lock-off"}`;
+    barBtn.textContent = unlocked ? "🔒 立即鎖定禁止翻開" : "🔓 立即開放全班翻開";
+  }
+
+  const flipAllBtn = document.getElementById("nyFlipAllBtn");
+  if (flipAllBtn) {
+    if (!canFlip) {
+      flipAllBtn.disabled = true;
+      flipAllBtn.style.opacity = "0.55";
+      flipAllBtn.style.cursor = "not-allowed";
+      flipAllBtn.textContent = "🔒 尚未開放翻開";
+    } else {
+      flipAllBtn.disabled = false;
+      flipAllBtn.style.opacity = "1";
+      flipAllBtn.style.cursor = "pointer";
+      flipAllBtn.textContent = allFlippedMode ? "🎴 全部蓋回背面" : "🃏 全部翻開正面";
+    }
+  }
+}
+
+async function toggleClassFlipLock() {
+  if (!canControlFlipLock()) {
+    showToast("🔐 只有老師可以切換便利貼翻開開關喔！");
+    return;
+  }
+  const cc = getActiveClassCode();
+  const nextUnlocked = !isClassFlipUnlocked(cc);
+
+  if (isDemoMode) {
+    nyDemoFlipUnlocked = nextUnlocked;
+    if (!nextUnlocked) {
+      flippedCards.clear();
+      allFlippedMode = false;
+    }
+    syncFlipLockUI();
+    renderBoards();
+    if (nextUnlocked) {
+      playCelebrationChime();
+      launchCelebrationBurst();
+      showToast("🔓 示範模式：已開放翻開便利貼！（不影響真實班級）");
+    } else {
+      showToast("🔒 示範模式：已鎖定便利貼禁止翻開！");
+    }
+    return;
+  }
+
+  if (!isTeacherViewer()) {
+    showToast("🔐 請先以「教師模式」登入後才能控制全班翻牌開關！");
+    return;
+  }
+
+  const record = {
+    voterKey: "flip_lock",
+    name: "老師控制",
+    unlocked: nextUnlocked,
+    updatedAt: Date.now()
+  };
+  const ctrlMap = readNyMap(nyCtrlLsKey(cc));
+  ctrlMap.flip_lock = record;
+  writeNyMap(nyCtrlLsKey(cc), ctrlMap);
+
+  if (!nextUnlocked) {
+    flippedCards.clear();
+    allFlippedMode = false;
+  }
+  syncFlipLockUI();
+  renderBoards();
+
+  if (nextUnlocked) {
+    playCelebrationChime();
+    launchCelebrationBurst();
+    showToast("🔓 已即時通知全班：開放翻開新年便利貼啦！");
+  } else {
+    showToast("🔒 已即時通知全班：鎖定便利貼禁止翻開！");
+  }
+
+  await sendToWorker(`/whiteboard/${encodeURIComponent(nyCtrlBoardId(cc))}/vote`, "POST", record);
+}
 
 function readNyMap(key) {
   try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch (_) { return {}; }
@@ -1425,14 +1615,28 @@ function getHeartStats(classCode) {
 }
 
 function toggleCardFlip(cardKey) {
+  const cc = getActiveClassCode();
+  const slot = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"]`);
+  if (!canCurrentUserFlipCards(cc)) {
+    if (slot) {
+      slot.classList.remove("ny-lock-shake");
+      void slot.offsetWidth;
+      slot.classList.add("ny-lock-shake");
+    }
+    showToast("🔒 便利貼尚未開放翻開，請等老師按「開放揭曉」喔！");
+    return;
+  }
   if (flippedCards.has(cardKey)) flippedCards.delete(cardKey);
   else flippedCards.add(cardKey);
-  const slot = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"]`);
   if (slot) slot.classList.toggle("is-flipped", flippedCards.has(cardKey));
 }
 
 function toggleFlipAllCards() {
   const cc = getActiveClassCode();
+  if (!canCurrentUserFlipCards(cc)) {
+    showToast("🔒 便利貼尚未開放翻開，請等老師按「開放揭曉」喔！");
+    return;
+  }
   const wishes = getActiveWishList(cc);
   allFlippedMode = !allFlippedMode;
   if (allFlippedMode) {
@@ -1440,8 +1644,7 @@ function toggleFlipAllCards() {
   } else {
     flippedCards.clear();
   }
-  const btn = document.getElementById("nyFlipAllBtn");
-  if (btn) btn.textContent = allFlippedMode ? "🎴 全部蓋回背面" : "🃏 全部翻開正面";
+  syncFlipLockUI();
   renderBoards();
 }
 
@@ -1504,19 +1707,20 @@ async function clickWishHeart(ev, cardKey) {
   await sendToWorker(`/whiteboard/${encodeURIComponent(nyHeartBoardId(cc))}/vote`, "POST", record);
 }
 
-function buildFlashcardHtml(w, heartCount, isLiked) {
+function buildFlashcardHtml(w, heartCount, isLiked, canFlip) {
   const st = getStickerObj(w.sticker);
-  const flipped = flippedCards.has(w.voterKey);
+  const flipped = canFlip && flippedCards.has(w.voterKey);
   const displayName = w.isTeacher ? `🔐 ${w.name}` : `${w.seat}號 ${w.name}`;
+  const backHint = canFlip ? "✨ 點擊翻開看心願" : "🔒 等待老師揭曉";
   return `
-    <div class="ny-card-slot ny-theme-${esc(w.color || "red")} ny-shape-${esc(w.shape || "square")} ${flipped ? "is-flipped" : ""}" data-card-key="${esc(w.voterKey)}">
-      <div class="ny-flip-inner" onclick="toggleCardFlip('${esc(w.voterKey)}')" role="button" tabindex="0" aria-label="${esc(displayName)}的新年心願閃卡，點擊翻面">
+    <div class="ny-card-slot ny-theme-${esc(w.color || "red")} ny-shape-${esc(w.shape || "square")} ${flipped ? "is-flipped" : ""} ${canFlip ? "" : "is-locked"}" data-card-key="${esc(w.voterKey)}">
+      <div class="ny-flip-inner" onclick="toggleCardFlip('${esc(w.voterKey)}')" role="button" tabindex="0" aria-label="${esc(displayName)}的新年心願閃卡，${canFlip ? "點擊翻面" : "等待老師開放翻開"}">
         <!-- 背面：初始預設畫面，僅顯示學生姓名 -->
         <div class="ny-face ny-face-back">
           ${heartCount > 0 ? `<span class="ny-back-heart-peek">❤️ ${heartCount}</span>` : ""}
-          <div class="ny-back-seal">${w.zone === "world" ? "🌏" : "🏮"}</div>
+          <div class="ny-back-seal">${canFlip ? (w.zone === "world" ? "🌏" : "🏮") : "🔒"}</div>
           <div class="ny-back-name">${esc(displayName)}</div>
-          <div class="ny-back-hint">✨ 點擊翻開看心願</div>
+          <div class="ny-back-hint">${backHint}</div>
         </div>
 
         <!-- 正面：點擊後顯示心願、動態表情貼與認同愛心按鈕 -->
@@ -1541,6 +1745,8 @@ function buildFlashcardHtml(w, heartCount, isLiked) {
 
 function renderBoards() {
   const cc = getActiveClassCode();
+  const canFlip = canCurrentUserFlipCards(cc);
+  syncFlipLockUI();
   const label = isDemoMode ? "示範已完成班級（模擬 301 班）" : getActiveClassLabel(cc);
   const titleEl = document.getElementById("nyClassTitle");
   if (titleEl) titleEl.textContent = `🏮 ${label} 專屬 2027 新年心願閃卡大白板`;
@@ -1555,11 +1761,11 @@ function renderBoards() {
   document.getElementById("nyLowerCount").textContent = `${lower.length} 張閃卡`;
 
   document.getElementById("nyUpperGrid").innerHTML = upper.length
-    ? upper.map((w) => buildFlashcardHtml(w, counts[w.voterKey] || 0, myLiked.has(w.voterKey))).join("")
+    ? upper.map((w) => buildFlashcardHtml(w, counts[w.voterKey] || 0, myLiked.has(w.voterKey), canFlip)).join("")
     : `<div class="ny-empty">🌟 還沒有同學貼上個人新年願望，快點右上角「+ 貼上我的新年願望」搶頭香！</div>`;
 
   document.getElementById("nyLowerGrid").innerHTML = lower.length
-    ? lower.map((w) => buildFlashcardHtml(w, counts[w.voterKey] || 0, myLiked.has(w.voterKey))).join("")
+    ? lower.map((w) => buildFlashcardHtml(w, counts[w.voterKey] || 0, myLiked.has(w.voterKey), canFlip)).join("")
     : `<div class="ny-empty">🌏 快來寫下給同學、班級或全世界的 2027 溫暖祝福吧！</div>`;
 }
 
@@ -1725,9 +1931,10 @@ async function pullNyBoardsHttp(cc) {
   if (!api || !cc) return;
   const roomBase = `${api}/api/room/${encodeURIComponent(getRoomId())}`;
   try {
-    const [r1, r2] = await Promise.all([
+    const [r1, r2, r3] = await Promise.all([
       fetch(`${roomBase}/whiteboard/${encodeURIComponent(nyWishBoardId(cc))}`, { cache: "no-store" }),
-      fetch(`${roomBase}/whiteboard/${encodeURIComponent(nyHeartBoardId(cc))}`, { cache: "no-store" })
+      fetch(`${roomBase}/whiteboard/${encodeURIComponent(nyHeartBoardId(cc))}`, { cache: "no-store" }),
+      fetch(`${roomBase}/whiteboard/${encodeURIComponent(nyCtrlBoardId(cc))}`, { cache: "no-store" })
     ]);
     let changed = false;
     if (r1.ok) {
@@ -1737,6 +1944,16 @@ async function pullNyBoardsHttp(cc) {
     if (r2.ok) {
       const d2 = await r2.json();
       if (mergeNyVotes(nyHeartLsKey(cc), d2 && d2.votes)) changed = true;
+    }
+    if (r3.ok) {
+      const d3 = await r3.json();
+      if (mergeNyVotes(nyCtrlLsKey(cc), d3 && d3.votes)) {
+        if (!canCurrentUserFlipCards(cc)) {
+          flippedCards.clear();
+          allFlippedMode = false;
+        }
+        changed = true;
+      }
     }
     if (changed) renderBoards();
   } catch (_) {}
@@ -1757,6 +1974,7 @@ function connectNyWs() {
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyWishBoardId(cc) }));
       ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyHeartBoardId(cc) }));
+      ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyCtrlBoardId(cc) }));
       nyPingTimer = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN && !document.hidden) ws.send("ping");
       }, 55000);
@@ -1768,6 +1986,7 @@ function connectNyWs() {
       const curCc = getActiveClassCode();
       const wbWish = nyWishBoardId(curCc);
       const wbHeart = nyHeartBoardId(curCc);
+      const wbCtrl = nyCtrlBoardId(curCc);
       let updated = false;
       if (msg.event === "whiteboard_full" && msg.boardId === wbWish && msg.data) {
         updated = mergeNyVotes(nyWishLsKey(curCc), msg.data.votes);
@@ -1777,6 +1996,28 @@ function connectNyWs() {
         updated = mergeNyVotes(nyHeartLsKey(curCc), msg.data.votes);
       } else if (msg.event === "whiteboard_vote" && msg.boardId === wbHeart && msg.vote) {
         updated = mergeNyVotes(nyHeartLsKey(curCc), { [msg.vote.voterKey]: msg.vote });
+      } else if (msg.event === "whiteboard_full" && msg.boardId === wbCtrl && msg.data) {
+        if (mergeNyVotes(nyCtrlLsKey(curCc), msg.data.votes)) {
+          if (!canCurrentUserFlipCards(curCc)) { flippedCards.clear(); allFlippedMode = false; }
+          updated = true;
+        }
+      } else if (msg.event === "whiteboard_vote" && msg.boardId === wbCtrl && msg.vote) {
+        const wasUnlocked = isClassFlipUnlocked(curCc);
+        if (mergeNyVotes(nyCtrlLsKey(curCc), { [msg.vote.voterKey]: msg.vote })) {
+          const nowUnlocked = isClassFlipUnlocked(curCc);
+          if (!nowUnlocked && !canCurrentUserFlipCards(curCc)) {
+            flippedCards.clear();
+            allFlippedMode = false;
+          }
+          if (nowUnlocked && !wasUnlocked) {
+            playCelebrationChime();
+            launchCelebrationBurst();
+            showToast("🔓 老師已開放全班翻開新年便利貼！快點卡片揭曉吧！");
+          } else if (!nowUnlocked && wasUnlocked) {
+            showToast("🔒 老師已將便利貼鎖定為背面！");
+          }
+          updated = true;
+        }
       }
       if (updated) renderBoards();
     };
