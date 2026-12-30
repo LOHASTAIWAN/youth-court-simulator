@@ -668,12 +668,237 @@
       flex-direction: column;
       gap: 8px;
     }
+
+    /* Taipei 101 Night Sky Fireworks Canvas & Silhouette */
+    #nyFireworksCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .ny-taipei101-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      width: min(560px, 92vw);
+      height: min(86vh, 760px);
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.72;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .ny-taipei101-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 26px rgba(251, 191, 36, 0.25));
+    }
+    .ny-101-glow {
+      animation: ny101Pulse 3.2s ease-in-out infinite;
+    }
+    @keyframes ny101Pulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    /* Anime Sheep Parade Meadow (bottom interactive strip) */
+    .ny-sheep-meadow {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 108px;
+      z-index: 40;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.42) 60%, rgba(20, 83, 45, 0.62) 100%);
+    }
+    .ny-sheep-actor {
+      position: absolute;
+      left: 0;
+      bottom: 8px;
+      width: 82px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: transform;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .ny-sheep-svg {
+      width: 78px;
+      height: 66px;
+      display: block;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+      animation: sheepWalkBob 0.7s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+    @keyframes sheepWalkBob {
+      0%, 100% { margin-bottom: 0; }
+      50% { margin-bottom: 5px; }
+    }
+    .ny-sheep-actor:hover .ny-sheep-svg {
+      filter: drop-shadow(0 0 12px rgba(253, 224, 71, 0.85)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+    }
+    .ny-sheep-actor.is-running-jump .ny-sheep-svg {
+      animation: sheepRunJump 0.48s cubic-bezier(0.22, 1, 0.36, 1) 3 !important;
+    }
+    @keyframes sheepRunJump {
+      0%, 100% { margin-bottom: 0; scale: 1; }
+      45% { margin-bottom: 34px; scale: 1.14 0.96; }
+      75% { margin-bottom: 8px; scale: 0.96 1.08; }
+    }
+    .sheep-leg {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: sheepLegSwing 0.55s ease-in-out infinite alternate;
+    }
+    .sheep-leg.leg-2, .sheep-leg.leg-4 {
+      animation-direction: alternate-reverse;
+    }
+    .ny-sheep-actor.is-running-jump .sheep-leg {
+      animation-duration: 0.16s !important;
+    }
+    @keyframes sheepLegSwing {
+      0% { transform: rotate(-16deg); }
+      100% { transform: rotate(16deg); }
+    }
+    .ny-sheep-name {
+      margin-top: -4px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      color: #fef9c3;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      padding: 0 7px;
+      border-radius: 999px;
+      text-shadow: 0 1px 2px #000;
+    }
+    .ny-sheep-bubble {
+      position: absolute;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.6);
+      background: #ffffff;
+      color: #991b1b;
+      border: 2px solid #f59e0b;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ny-sheep-bubble.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    .ny-main {
+      padding-bottom: 128px !important;
+    }
+    .ny-demo-banner {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.26), rgba(236, 72, 153, 0.26), rgba(139, 92, 246, 0.26));
+      border: 1.5px dashed #fde047;
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: #fef9c3;
+      font-weight: 700;
+    }
+    .ny-sheep-hint {
+      position: fixed;
+      right: 12px;
+      bottom: 92px;
+      z-index: 41;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #fef08a;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      border-radius: 999px;
+      padding: 2px 10px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="ny-page gate-locked">
 
+<canvas id="nyFireworksCanvas" aria-hidden="true"></canvas>
+<div class="ny-taipei101-wrap" aria-hidden="true">
+  <svg viewBox="0 0 400 720" class="ny-taipei101-svg" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="towerBody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#0f172a"/>
+        <stop offset="48%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#0b1120"/>
+      </linearGradient>
+      <linearGradient id="towerGold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="45%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#b45309"/>
+      </linearGradient>
+    </defs>
+    <!-- 城市夜景遠景 -->
+    <g fill="#090d1a" opacity="0.88">
+      <rect x="0" y="610" width="58" height="110"/>
+      <rect x="64" y="635" width="42" height="85"/>
+      <rect x="296" y="620" width="48" height="100"/>
+      <rect x="350" y="595" width="50" height="125"/>
+    </g>
+    <!-- 台北 101 避雷針尖塔 -->
+    <rect x="197" y="42" width="6" height="90" fill="url(#towerGold)" class="ny-101-glow"/>
+    <circle cx="200" cy="42" r="5" fill="#fef08a" class="ny-101-glow"/>
+    <polygon points="184,132 216,132 206,96 194,96" fill="url(#towerBody)" stroke="#fbbf24" stroke-width="1.6"/>
+    <!-- 101 經典八層竹節造型 -->
+    <g fill="url(#towerBody)" stroke="rgba(253,224,71,0.62)" stroke-width="1.8">
+      <polygon points="172,132 228,132 220,176 180,176"/>
+      <polygon points="168,176 232,176 222,226 178,226"/>
+      <polygon points="164,226 236,226 225,278 175,278"/>
+      <polygon points="160,278 240,278 228,332 172,332"/>
+      <polygon points="156,332 244,332 231,388 169,388"/>
+      <polygon points="152,388 248,388 234,444 166,444"/>
+      <polygon points="148,444 252,444 237,502 163,502"/>
+      <polygon points="144,502 256,502 240,560 160,560"/>
+    </g>
+    <!-- 底座 -->
+    <polygon points="122,560 278,560 296,720 104,720" fill="url(#towerBody)" stroke="rgba(251,191,36,0.5)" stroke-width="1.8"/>
+    <!-- 如意金色雲飾與燈窗 -->
+    <g fill="#fef08a" class="ny-101-glow">
+      <rect x="184" y="148" width="32" height="4" rx="2"/>
+      <rect x="180" y="196" width="40" height="4" rx="2"/>
+      <rect x="176" y="248" width="48" height="4" rx="2"/>
+      <rect x="174" y="302" width="52" height="4" rx="2"/>
+      <rect x="172" y="356" width="56" height="4" rx="2"/>
+      <rect x="168" y="412" width="64" height="4" rx="2"/>
+      <rect x="166" y="470" width="68" height="4" rx="2"/>
+      <rect x="162" y="528" width="76" height="4" rx="2"/>
+    </g>
+    <!-- 101 塔身 2027 LED 燈幕 -->
+    <text x="200" y="324" text-anchor="middle" fill="#fef08a" font-family="JetBrains Mono, monospace" font-weight="900" font-size="18" letter-spacing="2" class="ny-101-glow">2027</text>
+    <text x="200" y="378" text-anchor="middle" fill="#fda4af" font-family="Noto Sans TC, sans-serif" font-weight="900" font-size="13" letter-spacing="2">新年快樂</text>
+    <text x="200" y="434" text-anchor="middle" fill="#67e8f9" font-family="Noto Sans TC, sans-serif" font-weight="900" font-size="12" letter-spacing="2">丁未羊年</text>
+  </svg>
+</div>
+
 <div class="ny-sky-fx" id="nySkyFx" aria-hidden="true"></div>
 <div class="ny-burst-layer" id="nyBurstLayer" aria-hidden="true"></div>
+<div class="ny-sheep-hint">🐑 點擊下方可愛羊咩咩會叫＋奔跑跳躍喔！</div>
+<div class="ny-sheep-meadow" id="nySheepMeadow" aria-label="丁未羊年可愛卡通羊互動區"></div>
 
 <header class="ny-header">
   <div class="ny-header-inner">
@@ -684,14 +909,24 @@
     <div class="ny-toolbar">
       <button type="button" class="ny-btn ny-btn-gold" onclick="openWishModal('self')">✍️ 寫下新年心願</button>
       <button type="button" class="ny-btn" id="nyFlipAllBtn" onclick="toggleFlipAllCards()">🃏 全部翻開正面</button>
-      <button type="button" class="ny-btn" onclick="launchCelebrationBurst()">🎉 放煙火</button>
+      <button type="button" class="ny-btn" onclick="launchCelebrationBurst()">🎉 放101煙火</button>
+      <button type="button" class="ny-btn" id="nyDemoToggleBtn" style="display:none;border-color:#fde047;" onclick="toggleDemoMode()">🧪 模擬已完成班級</button>
+      <button type="button" class="ny-btn" id="nyStudentPreviewBtn" style="display:none;border-color:#38bdf8;" onclick="toggleStudentPreviewMode()">👁️ 學生視角預覽</button>
       <div id="studentStatusPill"></div>
+      <span id="nyPreviewStudentBadge" style="display:none;padding:3px 10px;border-radius:999px;background:rgba(56,189,248,0.22);border:1px solid #38bdf8;color:#e0f2fe;font-size:0.74rem;font-weight:800;">🎒 學生視角：示範班級 1 號同學</span>
       <button type="button" class="btn btn-sm btn-logout-prominent" onclick="logoutAndClearMyRecords(true)">登出</button>
     </div>
   </div>
 </header>
 
 <main class="ny-main">
+  <div id="nyDemoBanner" class="ny-demo-banner" style="display:none;">
+    <span id="nyDemoBannerText">🧪 目前為「模擬已完成班級（301班示範）」預覽模式：所有心願卡、愛心互動僅供預覽，不會影響真實班級雲端資料！</span>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="ny-btn" style="padding:3px 10px;font-size:0.74rem;border-color:#fde047;" onclick="toggleDemoMode()">切換真實班級牆</button>
+      <button type="button" class="ny-btn" style="padding:3px 10px;font-size:0.74rem;border-color:#38bdf8;" id="nyBannerPreviewBtn" onclick="toggleStudentPreviewMode()">切換學生／教師視角</button>
+    </div>
+  </div>
   <!-- 班級橫幅與玩法說明 -->
   <section class="ny-hero-strip">
     <div class="ny-hero-left">
@@ -777,11 +1012,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261230-v12"></script>
+<script src="data.js?v=20261230-v13"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261230-v12"></script>
-<script src="sync-config.js?v=20261230-v12"></script>
-<script src="cloud-sync.js?v=20261230-v12"></script>
+<script src="students-auth.js?v=20261230-v13"></script>
+<script src="sync-config.js?v=20261230-v13"></script>
+<script src="cloud-sync.js?v=20261230-v13"></script>
+<script src="newyear-fx.js?v=20261230-v13"></script>
 <script>
 const NY_COLORS = [
   { id: "red",      label: "喜氣紅金", swatch: "linear-gradient(135deg,#ef4444,#fda4af)" },
@@ -838,6 +1074,111 @@ let allFlippedMode = false;
 let nyWs = null;
 let nyWsClass = "";
 let nyPingTimer = null;
+const nyParams = new URLSearchParams(window.location.search);
+let isDemoMode = nyParams.get("demo") === "1";
+let isStudentPreview = nyParams.get("studentPreview") === "1";
+let demoWishesMap = {};
+let demoHeartAdds = {};
+let demoMyLiked = new Set();
+let nyFireworks = null;
+let nySheep = null;
+
+function initDemoData() {
+  demoWishesMap = {};
+  const list = Array.isArray(window.NY_DEMO_WISHES) ? window.NY_DEMO_WISHES : [];
+  list.forEach((w) => {
+    if (w && w.voterKey) demoWishesMap[w.voterKey] = { ...w };
+  });
+}
+
+function isTeacherViewer() {
+  if (typeof isTeacherLoggedIn === "function" && isTeacherLoggedIn()) return true;
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  return Boolean(user && user.isTeacher);
+}
+
+function getPreviewSafeUser() {
+  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  if (user) return user;
+  if (isDemoMode || isStudentPreview) {
+    return {
+      studentId: "DEMO-301-01",
+      classCode: "301",
+      seat: "1",
+      name: "示範同學",
+      isTeacher: false,
+      isDemoPreview: true
+    };
+  }
+  return null;
+}
+
+function syncModeToolbarUI() {
+  const teacher = isTeacherViewer() || nyParams.get("studentPreview") === "1" || nyParams.get("demo") === "1";
+  const demoBtn = document.getElementById("nyDemoToggleBtn");
+  const prevBtn = document.getElementById("nyStudentPreviewBtn");
+  const badge = document.getElementById("nyPreviewStudentBadge");
+  const statusPill = document.getElementById("studentStatusPill");
+  const banner = document.getElementById("nyDemoBanner");
+  const bannerText = document.getElementById("nyDemoBannerText");
+  const bannerPrevBtn = document.getElementById("nyBannerPreviewBtn");
+
+  if (demoBtn) {
+    demoBtn.style.display = teacher ? "inline-flex" : "none";
+    demoBtn.textContent = isDemoMode ? "🔙 返回真實班級牆" : "🧪 模擬已完成班級";
+  }
+  if (prevBtn) {
+    prevBtn.style.display = teacher ? "inline-flex" : "none";
+    prevBtn.textContent = isStudentPreview ? "🔐 切換回教師視角" : "👁️ 學生視角預覽";
+  }
+  if (badge) badge.style.display = isStudentPreview ? "inline-flex" : "none";
+  if (statusPill) statusPill.style.display = isStudentPreview ? "none" : "";
+  if (banner) {
+    banner.style.display = (isDemoMode || isStudentPreview) ? "flex" : "none";
+    if (bannerText) {
+      if (isDemoMode && isStudentPreview) {
+        bannerText.textContent = "👁️ 學生視角預覽 × 模擬已完成班級（301班示範 16 張閃卡）：此處互動僅在本地預覽，不會更動真實班級雲端資料！";
+      } else if (isDemoMode) {
+        bannerText.textContent = "🧪 目前為「模擬已完成班級（301班示範）」預覽模式：所有心願卡、愛心互動僅供預覽，不會影響真實班級雲端資料！";
+      } else {
+        bannerText.textContent = "👁️ 目前為「學生視角預覽」：顯示學生實際看到的新年閃卡大白板版面。";
+      }
+    }
+    if (bannerPrevBtn) {
+      bannerPrevBtn.textContent = isStudentPreview ? "🔐 切換回教師視角" : "👁️ 切換學生視角";
+    }
+  }
+}
+
+function toggleDemoMode() {
+  isDemoMode = !isDemoMode;
+  if (isDemoMode && !Object.keys(demoWishesMap).length) initDemoData();
+  flippedCards.clear();
+  allFlippedMode = false;
+  const flipBtn = document.getElementById("nyFlipAllBtn");
+  if (flipBtn) flipBtn.textContent = "🃏 全部翻開正面";
+  syncModeToolbarUI();
+  renderBoards();
+  showToast(isDemoMode ? "🧪 已切換至「模擬已完成班級（16張閃卡）」預覽！" : "🔙 已切回真實班級新年牆");
+  if (!isDemoMode && typeof getEffectiveUser === "function" && getEffectiveUser()) {
+    pullNyBoardsHttp(getActiveClassCode());
+    connectNyWs();
+  }
+}
+
+function toggleStudentPreviewMode() {
+  isStudentPreview = !isStudentPreview;
+  syncModeToolbarUI();
+  renderBoards();
+  showToast(isStudentPreview ? "👁️ 已切換為「學生視角預覽」" : "🔐 已切換回「教師視角」");
+}
+
+function getActiveWishList(cc) {
+  const source = isDemoMode ? demoWishesMap : readNyMap(nyWishLsKey(cc));
+  return Object.values(source)
+    .filter((w) => w && w.text && w.voterKey)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
 
 function esc(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -920,6 +1261,9 @@ function spawnHeartSurprise(x, y, showBanner = true) {
 
 function launchCelebrationBurst() {
   playCelebrationChime();
+  if (nyFireworks && typeof nyFireworks.triggerFinaleSalvo === "function") {
+    nyFireworks.triggerFinaleSalvo();
+  }
   const w = window.innerWidth;
   const h = window.innerHeight;
   for (let i = 0; i < 4; i++) {
@@ -930,6 +1274,14 @@ function launchCelebrationBurst() {
 }
 
 function getHeartStats(classCode) {
+  if (isDemoMode) {
+    const counts = {};
+    Object.values(demoWishesMap).forEach((w) => {
+      if (!w || !w.voterKey) return;
+      counts[w.voterKey] = (w.baseHearts || 0) + (demoHeartAdds[w.voterKey] || 0);
+    });
+    return { counts, myLiked: new Set(demoMyLiked) };
+  }
   const heartMap = readNyMap(nyHeartLsKey(classCode));
   const counts = {};
   const myLiked = new Set();
@@ -954,7 +1306,7 @@ function toggleCardFlip(cardKey) {
 
 function toggleFlipAllCards() {
   const cc = getActiveClassCode();
-  const wishes = Object.values(readNyMap(nyWishLsKey(cc)));
+  const wishes = getActiveWishList(cc);
   allFlippedMode = !allFlippedMode;
   if (allFlippedMode) {
     wishes.forEach((w) => flippedCards.add(w.voterKey));
@@ -968,6 +1320,26 @@ function toggleFlipAllCards() {
 
 async function clickWishHeart(ev, cardKey) {
   ev.stopPropagation();
+  if (isDemoMode) {
+    const nextActive = !demoMyLiked.has(cardKey);
+    if (nextActive) {
+      demoMyLiked.add(cardKey);
+      demoHeartAdds[cardKey] = (demoHeartAdds[cardKey] || 0) + 1;
+      const rect = ev.currentTarget.getBoundingClientRect();
+      spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+      playCelebrationChime();
+    } else {
+      demoMyLiked.delete(cardKey);
+      demoHeartAdds[cardKey] = Math.max(0, (demoHeartAdds[cardKey] || 0) - 1);
+    }
+    renderBoards();
+    const btn = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"] .ny-heart-btn`);
+    if (btn && nextActive) {
+      btn.classList.add("pop-anim");
+      setTimeout(() => btn.classList.remove("pop-anim"), 500);
+    }
+    return;
+  }
   const user = requireVerifiedUser("為新年願望點愛心送祝福");
   if (!user) return;
   const cc = getActiveClassCode();
@@ -1042,13 +1414,11 @@ function buildFlashcardHtml(w, heartCount, isLiked) {
 
 function renderBoards() {
   const cc = getActiveClassCode();
-  const label = getActiveClassLabel(cc);
+  const label = isDemoMode ? "示範已完成班級（模擬 301 班）" : getActiveClassLabel(cc);
   const titleEl = document.getElementById("nyClassTitle");
   if (titleEl) titleEl.textContent = `🏮 ${label} 專屬 2027 新年心願閃卡大白板`;
 
-  const wishes = Object.values(readNyMap(nyWishLsKey(cc)))
-    .filter((w) => w && w.text && w.voterKey)
-    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const wishes = getActiveWishList(cc);
 
   const upper = wishes.filter((w) => w.zone !== "world");
   const lower = wishes.filter((w) => w.zone === "world");
@@ -1068,7 +1438,7 @@ function renderBoards() {
 
 /* Composer Modal */
 function openWishModal(zone = "self") {
-  const user = requireVerifiedUser("貼上新年心願便利貼");
+  const user = isDemoMode ? getPreviewSafeUser() : requireVerifiedUser("貼上新年心願便利貼");
   if (!user) return;
   switchModalZone(zone);
   document.getElementById("nyWishModal").classList.add("open");
@@ -1080,9 +1450,9 @@ function closeWishModal() {
 
 function switchModalZone(zone) {
   nyDraft.zone = zone === "world" ? "world" : "self";
-  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const user = getPreviewSafeUser();
   const cc = getActiveClassCode();
-  const map = readNyMap(nyWishLsKey(cc));
+  const map = isDemoMode ? demoWishesMap : readNyMap(nyWishLsKey(cc));
   const myKey = user ? `${user.studentId}__${nyDraft.zone}` : "";
   const existing = myKey ? map[myKey] : null;
   if (existing) {
@@ -1134,7 +1504,7 @@ function pickNySticker(id) { nyDraft.sticker = id; renderComposerControls(); ren
 function onWishDraftInput(val) { nyDraft.text = val; renderLivePreview(); }
 
 function renderLivePreview() {
-  const user = typeof getEffectiveUser === "function" ? getEffectiveUser() : null;
+  const user = getPreviewSafeUser();
   const who = user ? (user.isTeacher ? `🔐 ${user.name}` : `${user.seat}號 ${user.name}`) : "預覽同學";
   const st = getStickerObj(nyDraft.sticker);
   document.getElementById("nyCharCount").textContent = `${Array.from(nyDraft.text || "").length} / 80 字`;
@@ -1158,7 +1528,7 @@ function renderLivePreview() {
 }
 
 async function submitNewYearWish() {
-  const user = requireVerifiedUser("貼上新年心願便利貼");
+  const user = isDemoMode ? getPreviewSafeUser() : requireVerifiedUser("貼上新年心願便利貼");
   if (!user) return;
   const text = (nyDraft.text || "").trim();
   if (!text) {
@@ -1179,8 +1549,19 @@ async function submitNewYearWish() {
     shape: nyDraft.shape,
     sticker: nyDraft.sticker,
     text,
+    baseHearts: isDemoMode ? 1 : 0,
     updatedAt: Date.now()
   };
+
+  if (isDemoMode) {
+    demoWishesMap[key] = record;
+    closeWishModal();
+    renderBoards();
+    playCelebrationChime();
+    spawnHeartSurprise(window.innerWidth / 2, window.innerHeight * 0.36, true);
+    showToast("🧪 已加入示範牆本地預覽（不會影響真實班級雲端資料）");
+    return;
+  }
 
   const map = readNyMap(nyWishLsKey(cc));
   map[key] = record;
@@ -1299,29 +1680,60 @@ function syncReturnHomeLink() {
   }
 }
 
+function unlockPreviewGate() {
+  if (!(isDemoMode || isStudentPreview)) return;
+  document.body.classList.remove("gate-locked");
+  ["studentAuthGate", "studentGateOverlay"].forEach((id) => {
+    const gate = document.getElementById(id);
+    if (gate) {
+      gate.classList.remove("open");
+      gate.style.display = "none";
+    }
+  });
+}
+
 function onStudentAuthChanged() {
   flippedCards.clear();
   allFlippedMode = false;
+  syncModeToolbarUI();
   renderBoards();
-  pullNyBoardsHttp(getActiveClassCode());
-  connectNyWs();
+  if (!isDemoMode) {
+    pullNyBoardsHttp(getActiveClassCode());
+    connectNyWs();
+  }
 }
 
 function onTeacherClassChanged() {
   flippedCards.clear();
   allFlippedMode = false;
+  syncModeToolbarUI();
   renderBoards();
+  if (!isDemoMode) {
+    pullNyBoardsHttp(getActiveClassCode());
+    connectNyWs();
+  }
+}
+
+if (isDemoMode) initDemoData();
+initAmbientSky();
+syncReturnHomeLink();
+initStudentAuthGate();
+if (isDemoMode || isStudentPreview) unlockPreviewGate();
+syncModeToolbarUI();
+renderBoards();
+
+if (!isDemoMode && typeof getEffectiveUser === "function" && getEffectiveUser()) {
   pullNyBoardsHttp(getActiveClassCode());
   connectNyWs();
 }
 
-initAmbientSky();
-syncReturnHomeLink();
-initStudentAuthGate();
-renderBoards();
-if (typeof getEffectiveUser === "function" && getEffectiveUser()) {
-  pullNyBoardsHttp(getActiveClassCode());
-  connectNyWs();
+if (typeof window.Taipei101Fireworks === "function") {
+  nyFireworks = new window.Taipei101Fireworks("nyFireworksCanvas");
+  nyFireworks.start();
+}
+if (typeof window.AnimeSheepParade === "function") {
+  nySheep = new window.AnimeSheepParade("nySheepMeadow");
+  nySheep.init();
 }
 </script>
 </body>
