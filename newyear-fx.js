@@ -240,112 +240,94 @@ class Taipei101Fireworks {
 }
 
 /* ==========================================================================
-   2. 農曆丁未羊年：6 隻超萌卡通動漫造型羊（漫步畫面・點擊叫聲・奔跑跳躍）
+   2. 農曆丁未羊年：6 隻日漫精品原畫角色羊（真實去背 PNG・個性台詞・咩叫＋跳躍）
    ========================================================================== */
 const NY_SHEEP_CAST = [
   {
-    id: "fubao", name: "福寶", wool: "#fffdf7", face: "#ffe4c4", ear: "#fecaca",
-    accent: "#ef4444", horn: "#f59e0b", hat: "bell",
-    pitch: 560, quote: "咩～2027 新年快樂！"
+    id: "mege",
+    name: "會考戰神・咩哥",
+    shortName: "咩哥",
+    img: "assets/sheep/mege.png",
+    badgeBg: "linear-gradient(135deg,#dc2626,#f59e0b)",
+    glow: "rgba(239,68,68,0.65)",
+    pitch: 420,
+    quotes: [
+      "咩～這次會考 A++ 穩了啦！",
+      "少滑半小時短影音，多背十個單字！",
+      "必勝頭帶一綁，誰敢搶我第一志願？"
+    ]
   },
   {
-    id: "taotao", name: "桃桃", wool: "#fce7f3", face: "#ffe4e6", ear: "#f9a8d4",
-    accent: "#ec4899", horn: "#fbbf24", hat: "ribbon",
-    pitch: 690, quote: "咩呀～祝你天天開心！"
+    id: "zhenmei",
+    name: "珍奶狂熱・珍咩",
+    shortName: "珍咩",
+    img: "assets/sheep/zhenmei.png",
+    badgeBg: "linear-gradient(135deg,#ec4899,#f472b6)",
+    glow: "rgba(236,72,153,0.65)",
+    pitch: 660,
+    quotes: [
+      "咩～微糖去冰才叫真的人生！",
+      "新年願望：喝十杯珍奶都不會胖！",
+      "這杯黑糖波霸好喝到咩咩叫～"
+    ]
   },
   {
-    id: "ashuai", name: "阿帥", wool: "#e0f2fe", face: "#fde68a", ear: "#93c5fd",
-    accent: "#0284c7", horn: "#fbbf24", hat: "sunglasses",
-    pitch: 440, quote: "咩酷～段考一定歐趴！"
+    id: "hanmei",
+    name: "睡神學霸・鼾咩",
+    shortName: "鼾咩",
+    img: "assets/sheep/hanmei.png",
+    badgeBg: "linear-gradient(135deg,#0891b2,#38bdf8)",
+    glow: "rgba(56,189,248,0.65)",
+    pitch: 485,
+    quotes: [
+      "咩…再睡五分鐘我就起床複習…",
+      "我沒有打瞌睡，我是在夢裡算數學！",
+      "早睡早起？嗯…明天一定開始！"
+    ]
   },
   {
-    id: "jinwang", name: "金旺", wool: "#fef9c3", face: "#ffedd5", ear: "#fde047",
-    accent: "#d97706", horn: "#f59e0b", hat: "ingot",
-    pitch: 510, quote: "咩發～紅包拿來好運旺！"
+    id: "guanmei",
+    name: "三分球王・灌咩",
+    shortName: "灌咩",
+    img: "assets/sheep/guanmei.png",
+    badgeBg: "linear-gradient(135deg,#ea580c,#fbbf24)",
+    glow: "rgba(249,115,22,0.7)",
+    pitch: 510,
+    quotes: [
+      "咩！關鍵絕殺，帥到沒朋友！",
+      "操場跑三圈？對本羊小菜一碟！",
+      "兄弟，下課球場 3 打 3 見！"
+    ]
   },
   {
-    id: "xingchen", name: "星辰", wool: "#ede9fe", face: "#fae8ff", ear: "#c4b5fd",
-    accent: "#7c3aed", horn: "#facc15", hat: "crown",
-    pitch: 640, quote: "咩閃～願望一定成真！"
+    id: "shanmei",
+    name: "電競歐皇・閃咩",
+    shortName: "閃咩",
+    img: "assets/sheep/shanmei.png",
+    badgeBg: "linear-gradient(135deg,#7c3aed,#06b6d4)",
+    glow: "rgba(139,92,246,0.72)",
+    pitch: 575,
+    quotes: [
+      "咩～2027 十連抽必出金卡 SSR！",
+      "隊友穩住別衝，這場本羊來 Carry！",
+      "新年運氣 Buff 直接幫你疊滿 999%！"
+    ]
   },
   {
-    id: "xiaohong", name: "小紅", wool: "#fff1f2", face: "#ffe4c4", ear: "#fda4af",
-    accent: "#dc2626", horn: "#fbbf24", hat: "lion",
-    pitch: 590, quote: "咩哈哈～我們班最棒！"
+    id: "mianmian",
+    name: "社恐暖包・綿綿",
+    shortName: "綿綿",
+    img: "assets/sheep/mianmian.png",
+    badgeBg: "linear-gradient(135deg,#a855f7,#f472b6)",
+    glow: "rgba(192,132,252,0.65)",
+    pitch: 695,
+    quotes: [
+      "咩…祝你每天都遇見很溫柔的人",
+      "偷偷幫你點顆愛心也是滿滿祝福喔",
+      "其實你已經超級努力、超級棒了！"
+    ]
   }
 ];
-
-function buildAnimeSheepSvg(s) {
-  let accessory = "";
-  if (s.hat === "bell") {
-    accessory = `<path d="M26 42 Q40 49 54 42" stroke="#dc2626" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <circle cx="40" cy="48" r="5" fill="#fbbf24" stroke="#92400e" stroke-width="1.4"/>`;
-  } else if (s.hat === "ribbon") {
-    accessory = `<g transform="translate(24,10)">
-      <path d="M0 6 L-7 1 L-7 11 Z M0 6 L7 1 L7 11 Z" fill="#ec4899" stroke="#9d174d" stroke-width="1"/>
-      <circle cx="0" cy="6" r="2.8" fill="#fef08a"/>
-    </g>`;
-  } else if (s.hat === "sunglasses") {
-    accessory = `<rect x="27" y="26" width="11" height="7" rx="2.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
-      <rect x="42" y="26" width="11" height="7" rx="2.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
-      <line x1="38" y1="29" x2="42" y2="29" stroke="#38bdf8" stroke-width="1.6"/>
-      <path d="M29 28 L33 28" stroke="#bae6fd" stroke-width="1.2" stroke-linecap="round"/>
-      <path d="M44 28 L48 28" stroke="#bae6fd" stroke-width="1.2" stroke-linecap="round"/>`;
-  } else if (s.hat === "ingot") {
-    accessory = `<path d="M28 16 Q40 8 52 16 L49 21 Q40 16 31 21 Z" fill="#fbbf24" stroke="#92400e" stroke-width="1.4"/>
-      <ellipse cx="40" cy="14" rx="5.5" ry="3.5" fill="#fef08a" stroke="#d97706" stroke-width="1"/>`;
-  } else if (s.hat === "crown") {
-    accessory = `<path d="M31 19 L33 10 L38 15 L40 8 L42 15 L47 10 L49 19 Z" fill="#fde047" stroke="#b45309" stroke-width="1.3" stroke-linejoin="round"/>`;
-  } else if (s.hat === "lion") {
-    accessory = `<path d="M18 35 Q40 22 62 35 L60 44 Q40 36 20 44 Z" fill="#dc2626" opacity="0.92"/>
-      <path d="M20 42 Q40 34 60 42" stroke="#fde047" stroke-width="2" fill="none" stroke-dasharray="3 2"/>`;
-  }
-
-  const eyes = s.hat === "sunglasses"
-    ? ""
-    : `<circle cx="33" cy="29" r="3.4" fill="#1e293b"/><circle cx="34.2" cy="27.8" r="1.2" fill="#fff"/>
-       <circle cx="47" cy="29" r="3.4" fill="#1e293b"/><circle cx="48.2" cy="27.8" r="1.2" fill="#fff"/>`;
-
-  return `
-    <svg viewBox="0 0 80 68" class="ny-sheep-svg" aria-hidden="true">
-      <!-- 可愛小腿（跑步會擺動） -->
-      <rect class="sheep-leg leg-1" x="23" y="48" width="6" height="14" rx="3" fill="#475569"/>
-      <rect class="sheep-leg leg-2" x="34" y="49" width="6" height="13" rx="3" fill="#334155"/>
-      <rect class="sheep-leg leg-3" x="45" y="49" width="6" height="13" rx="3" fill="#475569"/>
-      <rect class="sheep-leg leg-4" x="55" y="48" width="6" height="14" rx="3" fill="#334155"/>
-      <!-- 蓬鬆雲朵身體 -->
-      <g fill="${s.wool}" stroke="${s.accent}" stroke-width="1.8">
-        <circle cx="24" cy="38" r="12"/>
-        <circle cx="38" cy="34" r="14"/>
-        <circle cx="52" cy="36" r="13"/>
-        <circle cx="62" cy="41" r="9"/>
-        <circle cx="44" cy="44" r="12"/>
-        <circle cx="30" cy="45" r="11"/>
-      </g>
-      <!-- 小尾巴 -->
-      <circle cx="69" cy="40" r="5" fill="${s.wool}" stroke="${s.accent}" stroke-width="1.4"/>
-      <!-- 金色彎角 -->
-      <path d="M27 21 Q20 13 24 9 Q29 9 31 17" fill="none" stroke="${s.horn}" stroke-width="4" stroke-linecap="round"/>
-      <path d="M53 21 Q60 13 56 9 Q51 9 49 17" fill="none" stroke="${s.horn}" stroke-width="4" stroke-linecap="round"/>
-      <!-- 耳朵 -->
-      <ellipse cx="22" cy="27" rx="7" ry="4" transform="rotate(-22 22 27)" fill="${s.ear}" stroke="${s.accent}" stroke-width="1.4"/>
-      <ellipse cx="58" cy="27" rx="7" ry="4" transform="rotate(22 58 27)" fill="${s.ear}" stroke="${s.accent}" stroke-width="1.4"/>
-      <!-- 臉蛋 -->
-      <ellipse cx="40" cy="30" rx="15" ry="13" fill="${s.face}" stroke="${s.accent}" stroke-width="1.6"/>
-      <!-- 頭頂小毛球 -->
-      <circle cx="34" cy="18" r="5.5" fill="${s.wool}" stroke="${s.accent}" stroke-width="1.4"/>
-      <circle cx="41" cy="16" r="6" fill="${s.wool}" stroke="${s.accent}" stroke-width="1.4"/>
-      <circle cx="47" cy="19" r="5" fill="${s.wool}" stroke="${s.accent}" stroke-width="1.4"/>
-      <!-- 動漫腮紅 -->
-      <ellipse cx="29" cy="33.5" rx="3.4" ry="2" fill="#fb7185" opacity="0.52"/>
-      <ellipse cx="51" cy="33.5" rx="3.4" ry="2" fill="#fb7185" opacity="0.52"/>
-      ${eyes}
-      <!-- 微笑嘴巴 -->
-      <path d="M36 35 Q40 39 44 35" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round"/>
-      ${accessory}
-    </svg>
-  `;
-}
 
 function playSheepBaaSound(baseFreq = 540) {
   try {
@@ -354,7 +336,7 @@ function playSheepBaaSound(baseFreq = 540) {
     const ctx = new AC();
     const now = ctx.currentTime;
 
-    // 主音源 + 羊叫顫音 LFO（超級像可愛卡通羊「咩～～」）
+    // 主音源 + 羊叫顫音 LFO（可愛卡通羊「咩～～」）
     const osc = ctx.createOscillator();
     const lfo = ctx.createOscillator();
     const lfoGain = ctx.createGain();
@@ -362,24 +344,23 @@ function playSheepBaaSound(baseFreq = 540) {
     const gain = ctx.createGain();
 
     osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(baseFreq * 1.16, now);
+    osc.frequency.setValueAtTime(baseFreq * 1.18, now);
     osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.96, now + 0.14);
-    osc.frequency.linearRampToValueAtTime(baseFreq * 0.88, now + 0.44);
+    osc.frequency.linearRampToValueAtTime(baseFreq * 0.87, now + 0.45);
 
-    // 7.5Hz 可愛顫音
     lfo.type = "sine";
-    lfo.frequency.setValueAtTime(9.5, now);
-    lfoGain.gain.setValueAtTime(24, now);
+    lfo.frequency.setValueAtTime(10.2, now);
+    lfoGain.gain.setValueAtTime(26, now);
     lfo.connect(lfoGain);
     lfoGain.connect(osc.frequency);
 
     filter.type = "bandpass";
-    filter.frequency.setValueAtTime(baseFreq * 2.1, now);
-    filter.Q.setValueAtTime(2.6, now);
+    filter.frequency.setValueAtTime(baseFreq * 2.05, now);
+    filter.Q.setValueAtTime(2.5, now);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.04);
-    gain.gain.setValueAtTime(0.18, now + 0.24);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.035);
+    gain.gain.setValueAtTime(0.18, now + 0.25);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
 
     osc.connect(filter);
@@ -404,10 +385,12 @@ class AnimeSheepParade {
     if (!this.mount) return;
     const w = window.innerWidth;
     this.mount.innerHTML = NY_SHEEP_CAST.map((s, idx) => `
-      <button type="button" class="ny-sheep-actor" id="sheep_${s.id}" data-sheep-idx="${idx}" title="點我聽 ${s.name} 咩咩叫＋奔跑跳躍！">
-        <span class="ny-sheep-bubble" id="sheepBubble_${s.id}">${s.quote}</span>
-        ${buildAnimeSheepSvg(s)}
-        <span class="ny-sheep-name">${s.name}</span>
+      <button type="button" class="ny-sheep-actor" id="sheep_${s.id}" data-sheep-idx="${idx}" title="點我聽「${s.name}」咩咩叫＋奔跑跳躍！" style="--sheep-glow:${s.glow};">
+        <span class="ny-sheep-bubble" id="sheepBubble_${s.id}">${s.quotes[0]}</span>
+        <div class="ny-sheep-sprite-wrap">
+          <img src="${s.img}?v=20261230-v14" alt="${s.name}" class="ny-sheep-img" draggable="false" />
+        </div>
+        <span class="ny-sheep-name" style="background:${s.badgeBg};">${s.name}</span>
       </button>
     `).join("");
 
@@ -415,22 +398,24 @@ class AnimeSheepParade {
       const el = document.getElementById(`sheep_${s.id}`);
       const bubble = document.getElementById(`sheepBubble_${s.id}`);
       const dir = idx % 2 === 0 ? 1 : -1;
-      const startX = (w / NY_SHEEP_CAST.length) * idx + 20;
+      const startX = (w / NY_SHEEP_CAST.length) * idx + 18;
       const actor = {
         meta: s,
         el,
         bubble,
-        x: Math.min(Math.max(12, startX), Math.max(40, w - 95)),
+        quoteIdx: 0,
+        x: Math.min(Math.max(12, startX), Math.max(40, w - 130)),
         dir,
-        speed: 0.42 + (idx % 3) * 0.14,
+        speed: 0.45 + (idx % 3) * 0.16,
         boostTimer: 0,
         bubbleTimer: null,
-        baseBottom: idx % 2 === 0 ? 6 : 16
+        phase: idx * 1.1,
+        baseBottom: idx % 2 === 0 ? 4 : 12
       };
       el.style.bottom = `${actor.baseBottom}px`;
       el.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        this.onSheepClick(actor, ev);
+        this.onSheepClick(actor);
       });
       return actor;
     });
@@ -438,9 +423,9 @@ class AnimeSheepParade {
     this.running = true;
     const step = () => {
       if (!this.running) return;
-      const maxX = Math.max(80, window.innerWidth - 92);
+      const maxX = Math.max(100, window.innerWidth - 122);
       for (const a of this.actors) {
-        const boostMul = a.boostTimer > 0 ? 4.4 : 1;
+        const boostMul = a.boostTimer > 0 ? 4.2 : 1;
         if (a.boostTimer > 0) {
           a.boostTimer--;
           if (a.boostTimer === 0) a.el.classList.remove("is-running-jump");
@@ -453,38 +438,46 @@ class AnimeSheepParade {
           a.x = 6;
           a.dir = 1;
         }
-        // 注意：SVG 預設面向左邊，dir=1 往右走時需水平翻轉 (-1)
-        const flip = a.dir === 1 ? -1 : 1;
-        a.el.style.transform = `translate3d(${a.x.toFixed(1)}px, 0, 0)`;
-        const svg = a.el.querySelector(".ny-sheep-svg");
-        if (svg) svg.style.transform = `scaleX(${flip})`;
+        a.phase += 0.08 * boostMul;
+        // 輕微可愛左右搖擺走路感
+        const bobY = a.boostTimer > 0 ? 0 : Math.abs(Math.sin(a.phase)) * -5.5;
+        const tilt = a.boostTimer > 0 ? 0 : Math.sin(a.phase) * 3.8;
+        // 6 張去背原畫 PNG 預設皆面向右邊，dir=-1 往左走時水平翻轉 (-1)
+        const flip = a.dir === -1 ? -1 : 1;
+        a.el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${bobY.toFixed(1)}px, 0)`;
+        const img = a.el.querySelector(".ny-sheep-img");
+        if (img) img.style.transform = `scaleX(${flip}) rotate(${tilt.toFixed(1)}deg)`;
       }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
 
-  onSheepClick(actor, ev) {
+  onSheepClick(actor) {
     playSheepBaaSound(actor.meta.pitch);
-    actor.boostTimer = 95; // 約 1.6 秒奔跑跳躍爆發！
+    actor.boostTimer = 95;
     actor.el.classList.remove("is-running-jump");
     void actor.el.offsetWidth;
     actor.el.classList.add("is-running-jump");
 
-    // 每次點擊切換不同方向或加速向前跳
-    if (Math.random() < 0.4) actor.dir *= -1;
+    if (Math.random() < 0.42) actor.dir *= -1;
 
-    // 可愛對話泡泡
+    // 輪播個性台詞，每次點擊都像不同彩蛋！
+    const qs = actor.meta.quotes || [];
+    if (qs.length) {
+      actor.bubble.textContent = qs[actor.quoteIdx % qs.length];
+      actor.quoteIdx++;
+    }
+
     clearTimeout(actor.bubbleTimer);
     actor.bubble.classList.add("show");
     actor.bubbleTimer = setTimeout(() => {
       actor.bubble.classList.remove("show");
-    }, 1800);
+    }, 2400);
 
-    // 觸發小星星愛心驚喜粒子
     if (typeof spawnHeartSurprise === "function") {
       const r = actor.el.getBoundingClientRect();
-      spawnHeartSurprise(r.left + r.width / 2, r.top + 14, false);
+      spawnHeartSurprise(r.left + r.width / 2, r.top + 18, false);
     }
   }
 }
@@ -492,3 +485,5 @@ class AnimeSheepParade {
 window.Taipei101Fireworks = Taipei101Fireworks;
 window.AnimeSheepParade = AnimeSheepParade;
 window.NY_DEMO_WISHES = NY_DEMO_WISHES;
+window.NY_SHEEP_CAST = NY_SHEEP_CAST;
+

@@ -709,16 +709,16 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 108px;
+      height: 152px;
       z-index: 40;
       pointer-events: none;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.42) 60%, rgba(20, 83, 45, 0.62) 100%);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.36) 58%, rgba(20, 83, 45, 0.56) 100%);
     }
     .ny-sheep-actor {
       position: absolute;
       left: 0;
-      bottom: 8px;
-      width: 82px;
+      bottom: 6px;
+      width: 118px;
       border: none;
       background: transparent;
       padding: 0;
@@ -731,79 +731,85 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
-    .ny-sheep-svg {
-      width: 78px;
-      height: 66px;
+    .ny-sheep-sprite-wrap {
+      width: 114px;
+      height: 112px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .ny-sheep-img {
+      max-width: 114px;
+      max-height: 112px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
       display: block;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
-      animation: sheepWalkBob 0.7s ease-in-out infinite;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
       transform-origin: center bottom;
+      transition: filter 0.2s ease;
+      pointer-events: none;
     }
-    @keyframes sheepWalkBob {
-      0%, 100% { margin-bottom: 0; }
-      50% { margin-bottom: 5px; }
+    .ny-sheep-actor:hover .ny-sheep-img {
+      filter: drop-shadow(0 0 14px var(--sheep-glow, rgba(253, 224, 71, 0.9))) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
     }
-    .ny-sheep-actor:hover .ny-sheep-svg {
-      filter: drop-shadow(0 0 12px rgba(253, 224, 71, 0.85)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
-    }
-    .ny-sheep-actor.is-running-jump .ny-sheep-svg {
+    .ny-sheep-actor.is-running-jump .ny-sheep-sprite-wrap {
       animation: sheepRunJump 0.48s cubic-bezier(0.22, 1, 0.36, 1) 3 !important;
     }
     @keyframes sheepRunJump {
-      0%, 100% { margin-bottom: 0; scale: 1; }
-      45% { margin-bottom: 34px; scale: 1.14 0.96; }
-      75% { margin-bottom: 8px; scale: 0.96 1.08; }
-    }
-    .sheep-leg {
-      transform-box: fill-box;
-      transform-origin: top center;
-      animation: sheepLegSwing 0.55s ease-in-out infinite alternate;
-    }
-    .sheep-leg.leg-2, .sheep-leg.leg-4 {
-      animation-direction: alternate-reverse;
-    }
-    .ny-sheep-actor.is-running-jump .sheep-leg {
-      animation-duration: 0.16s !important;
-    }
-    @keyframes sheepLegSwing {
-      0% { transform: rotate(-16deg); }
-      100% { transform: rotate(16deg); }
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      42% { transform: translateY(-42px) scale(1.12, 0.95); }
+      74% { transform: translateY(-10px) scale(0.95, 1.09); }
     }
     .ny-sheep-name {
-      margin-top: -4px;
-      font-size: 0.66rem;
+      margin-top: 1px;
+      font-size: 0.67rem;
       font-weight: 900;
-      color: #fef9c3;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(253, 224, 71, 0.45);
-      padding: 0 7px;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      padding: 1px 8px;
       border-radius: 999px;
-      text-shadow: 0 1px 2px #000;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
     }
     .ny-sheep-bubble {
       position: absolute;
-      bottom: 80px;
+      bottom: 132px;
       left: 50%;
-      transform: translateX(-50%) scale(0.6);
-      background: #ffffff;
-      color: #991b1b;
+      transform: translateX(-50%) scale(0.65);
+      background: #fffbeb;
+      color: #7c2d12;
       border: 2px solid #f59e0b;
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 0.72rem;
+      border-radius: 14px;
+      padding: 5px 11px;
+      font-size: 0.74rem;
       font-weight: 900;
       white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 50;
+    }
+    .ny-sheep-bubble::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -7px;
+      transform: translateX(-50%) rotate(45deg);
+      width: 10px;
+      height: 10px;
+      background: #fffbeb;
+      border-right: 2px solid #f59e0b;
+      border-bottom: 2px solid #f59e0b;
     }
     .ny-sheep-bubble.show {
       opacity: 1;
       transform: translateX(-50%) scale(1);
     }
     .ny-main {
-      padding-bottom: 128px !important;
+      padding-bottom: 172px !important;
     }
     .ny-demo-banner {
       background: linear-gradient(90deg, rgba(245, 158, 11, 0.26), rgba(236, 72, 153, 0.26), rgba(139, 92, 246, 0.26));
@@ -823,16 +829,121 @@
     .ny-sheep-hint {
       position: fixed;
       right: 12px;
-      bottom: 92px;
+      bottom: 144px;
       z-index: 41;
       font-size: 0.7rem;
       font-weight: 800;
       color: #fef08a;
-      background: rgba(15, 23, 42, 0.68);
-      border: 1px solid rgba(253, 224, 71, 0.45);
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(253, 224, 71, 0.55);
       border-radius: 999px;
       padding: 2px 10px;
       pointer-events: none;
+    }
+
+    /* 上方示範參考區（讓學生知道怎麼寫新年願望與祝福） */
+    .ny-ref-section {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.82), rgba(49, 46, 129, 0.68));
+      border: 1.5px solid rgba(253, 224, 71, 0.45);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    .ny-ref-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ny-ref-title {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ny-ref-title h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      color: #fef08a;
+      font-weight: 900;
+    }
+    .ny-ref-sub {
+      font-size: 0.76rem;
+      color: #e2e8f0;
+    }
+    .ny-ref-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 9px;
+      margin-top: 10px;
+    }
+    .ny-ref-grid.collapsed {
+      display: none;
+    }
+    .ny-ref-card {
+      position: relative;
+      border-radius: 13px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .ny-ref-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(253, 224, 71, 0.7);
+    }
+    .ny-ref-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+    }
+    .ny-ref-tag.self {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .ny-ref-tag.world {
+      background: rgba(56, 189, 248, 0.22);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .ny-ref-text {
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: #f8fafc;
+      flex: 1;
+    }
+    .ny-ref-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+    }
+    .ny-ref-use-btn {
+      border: 1px solid rgba(253, 224, 71, 0.55);
+      background: rgba(245, 158, 11, 0.2);
+      color: #fef08a;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ny-ref-use-btn:hover {
+      background: rgba(245, 158, 11, 0.4);
     }
   </style>
 </head>
@@ -897,8 +1008,8 @@
 
 <div class="ny-sky-fx" id="nySkyFx" aria-hidden="true"></div>
 <div class="ny-burst-layer" id="nyBurstLayer" aria-hidden="true"></div>
-<div class="ny-sheep-hint">🐑 點擊下方可愛羊咩咩會叫＋奔跑跳躍喔！</div>
-<div class="ny-sheep-meadow" id="nySheepMeadow" aria-label="丁未羊年可愛卡通羊互動區"></div>
+<div class="ny-sheep-hint">🐑 點擊下方 6 隻羊角色會「咩叫＋說台詞＋跳躍奔跑」喔！</div>
+<div class="ny-sheep-meadow" id="nySheepMeadow" aria-label="丁未羊年日漫造型羊互動區"></div>
 
 <header class="ny-header">
   <div class="ny-header-inner">
@@ -937,6 +1048,21 @@
       <button type="button" class="ny-btn ny-btn-gold" onclick="openWishModal('self')">🌟 寫我的新年願望</button>
       <button type="button" class="ny-btn" style="border-color:#38bdf8;color:#e0f2fe;" onclick="openWishModal('world')">🌏 寫給同學・班級・世界</button>
     </div>
+  </section>
+
+  <!-- 置頂示範參考區：讓學生一進來就看到怎麼寫新年願望與祝福 -->
+  <section class="ny-ref-section" id="nyRefSection" aria-label="新年願望與祝福撰寫示範區">
+    <div class="ny-ref-head">
+      <div class="ny-ref-title">
+        <h3>💡 寫不出來嗎？先看看示範範例怎麼寫！</h3>
+        <span class="ny-ref-sub">點「用這句改寫」可直接帶入靈感，也可以點右方看完整模擬班級牆！</span>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="ny-btn" style="padding:3px 10px;font-size:0.74rem;border-color:#fde047;" onclick="toggleRefCollapse()" id="nyRefToggleBtn">收合範例 ▲</button>
+        <a href="newyear-board.html?demo=1&studentPreview=1" target="_blank" rel="noopener" class="ny-btn" style="padding:3px 10px;font-size:0.74rem;border-color:#38bdf8;color:#e0f2fe;text-decoration:none;">👀 全頁看模擬完成班級</a>
+      </div>
+    </div>
+    <div class="ny-ref-grid" id="nyRefGrid"></div>
   </section>
 
   <!-- 上半部：學生自己寫下新年願望 -->
@@ -1012,12 +1138,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261230-v13"></script>
+<script src="data.js?v=20261230-v14"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261230-v13"></script>
-<script src="sync-config.js?v=20261230-v13"></script>
-<script src="cloud-sync.js?v=20261230-v13"></script>
-<script src="newyear-fx.js?v=20261230-v13"></script>
+<script src="students-auth.js?v=20261230-v14"></script>
+<script src="sync-config.js?v=20261230-v14"></script>
+<script src="cloud-sync.js?v=20261230-v14"></script>
+<script src="newyear-fx.js?v=20261230-v14"></script>
 <script>
 const NY_COLORS = [
   { id: "red",      label: "喜氣紅金", swatch: "linear-gradient(135deg,#ef4444,#fda4af)" },
@@ -1158,6 +1284,7 @@ function toggleDemoMode() {
   const flipBtn = document.getElementById("nyFlipAllBtn");
   if (flipBtn) flipBtn.textContent = "🃏 全部翻開正面";
   syncModeToolbarUI();
+  renderRefExamples();
   renderBoards();
   showToast(isDemoMode ? "🧪 已切換至「模擬已完成班級（16張閃卡）」預覽！" : "🔙 已切回真實班級新年牆");
   if (!isDemoMode && typeof getEffectiveUser === "function" && getEffectiveUser()) {
@@ -1714,12 +1841,69 @@ function onTeacherClassChanged() {
   }
 }
 
+let nyRefList = [];
+let nyRefCollapsed = false;
+
+function renderRefExamples() {
+  const sec = document.getElementById("nyRefSection");
+  const grid = document.getElementById("nyRefGrid");
+  if (!sec || !grid) return;
+  // 若目前已經在「模擬完成班級」全頁模式，就不重複顯示精簡範例區
+  sec.style.display = isDemoMode ? "none" : "block";
+  const allDemo = Array.isArray(window.NY_DEMO_WISHES) ? window.NY_DEMO_WISHES : [];
+  const selfPicks = allDemo.filter((w) => w.zone === "self").slice(0, 3);
+  const worldPicks = allDemo.filter((w) => w.zone === "world").slice(0, 3);
+  nyRefList = [...selfPicks, ...worldPicks];
+  grid.classList.toggle("collapsed", nyRefCollapsed);
+  grid.innerHTML = nyRefList.map((w, idx) => {
+    const st = getStickerObj(w.sticker);
+    const isWorld = w.zone === "world";
+    return `
+      <div class="ny-ref-card">
+        <span class="ny-ref-tag ${isWorld ? "world" : "self"}">${isWorld ? "🌏 給同學・班級・世界" : "🌟 我的新年願望"}</span>
+        <div class="ny-ref-text">${st.emoji} ${esc(w.text)}</div>
+        <div class="ny-ref-foot">
+          <span>示範：${esc(w.seat)}號 ${esc(w.name)}</span>
+          <button type="button" class="ny-ref-use-btn" onclick="applyRefExample(${idx})">💡 用這句改寫</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function toggleRefCollapse() {
+  nyRefCollapsed = !nyRefCollapsed;
+  const grid = document.getElementById("nyRefGrid");
+  const btn = document.getElementById("nyRefToggleBtn");
+  if (grid) grid.classList.toggle("collapsed", nyRefCollapsed);
+  if (btn) btn.textContent = nyRefCollapsed ? "展開範例 ▼" : "收合範例 ▲";
+}
+
+function applyRefExample(idx) {
+  const sample = nyRefList[idx];
+  if (!sample) return;
+  const user = isDemoMode ? getPreviewSafeUser() : requireVerifiedUser("套用靈感貼上新年心願便利貼");
+  if (!user) return;
+  switchModalZone(sample.zone);
+  nyDraft.color = sample.color || nyDraft.color;
+  nyDraft.shape = sample.shape || nyDraft.shape;
+  nyDraft.sticker = sample.sticker || nyDraft.sticker;
+  nyDraft.text = sample.text || "";
+  const inp = document.getElementById("nyWishInput");
+  if (inp) inp.value = nyDraft.text;
+  renderComposerControls();
+  renderLivePreview();
+  document.getElementById("nyWishModal").classList.add("open");
+  showToast("💡 已帶入示範靈感，可以改成你自己的話再貼上喔！");
+}
+
 if (isDemoMode) initDemoData();
 initAmbientSky();
 syncReturnHomeLink();
 initStudentAuthGate();
 if (isDemoMode || isStudentPreview) unlockPreviewGate();
 syncModeToolbarUI();
+renderRefExamples();
 renderBoards();
 
 if (!isDemoMode && typeof getEffectiveUser === "function" && getEffectiveUser()) {
