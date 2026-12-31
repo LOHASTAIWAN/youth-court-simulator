@@ -532,7 +532,8 @@ function exportAuditDoc() {
           </tr>
         `).join("")}
       </table>
-    </body></html>`;
+      <script src="https://lohastaiwan.github.io/hub-return.js" defer></script>
+</body></html>`;
   const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
