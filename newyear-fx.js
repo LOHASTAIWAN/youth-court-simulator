@@ -240,19 +240,21 @@ class Taipei101Fireworks {
 }
 
 /* ==========================================================================
-   2. 農曆丁未羊年：6 隻日漫精品原畫角色羊（真實去背 PNG・個性台詞・咩叫＋跳躍）
+   2. 農曆丁未羊年：6 隻日漫精品原畫角色羊（會眨眼・生動表情・6 種不同搞笑真羊叫聲）
    ========================================================================== */
 const NY_SHEEP_CAST = [
   {
     id: "mege",
     name: "會考戰神・咩哥",
-    shortName: "咩哥",
     img: "assets/sheep/mege.png",
     badgeBg: "linear-gradient(135deg,#dc2626,#f59e0b)",
-    glow: "rgba(239,68,68,0.65)",
-    pitch: 420,
+    voice: "scream_goat",
+    emote: "⚡必勝!",
+    blinkType: "glint",
+    blinkDur: 3.4,
+    blinkDelay: 0.4,
     quotes: [
-      "咩～這次會考 A++ 穩了啦！",
+      "咩——啊！！這次會考 A++ 穩了啦！",
       "少滑半小時短影音，多背十個單字！",
       "必勝頭帶一綁，誰敢搶我第一志願？"
     ]
@@ -260,13 +262,20 @@ const NY_SHEEP_CAST = [
   {
     id: "zhenmei",
     name: "珍奶狂熱・珍咩",
-    shortName: "珍咩",
     img: "assets/sheep/zhenmei.png",
     badgeBg: "linear-gradient(135deg,#ec4899,#f472b6)",
-    glow: "rgba(236,72,153,0.65)",
-    pitch: 660,
+    voice: "baby_lamb",
+    emote: "🧋✨",
+    blinkType: "eyes",
+    skin: "#fff1e0",
+    eyes: [
+      { cx: 40, cy: 35, rx: 6.2, ry: 5.5 },
+      { cx: 61, cy: 32, rx: 5.5, ry: 5.2 }
+    ],
+    blinkDur: 3.1,
+    blinkDelay: 1.1,
     quotes: [
-      "咩～微糖去冰才叫真的人生！",
+      "咩～咩呀♪ 微糖去冰才叫真的人生！",
       "新年願望：喝十杯珍奶都不會胖！",
       "這杯黑糖波霸好喝到咩咩叫～"
     ]
@@ -274,13 +283,20 @@ const NY_SHEEP_CAST = [
   {
     id: "hanmei",
     name: "睡神學霸・鼾咩",
-    shortName: "鼾咩",
     img: "assets/sheep/hanmei.png",
     badgeBg: "linear-gradient(135deg,#0891b2,#38bdf8)",
-    glow: "rgba(56,189,248,0.65)",
-    pitch: 485,
+    voice: "yawn_goat",
+    emote: "💤Zzz",
+    blinkType: "eyes",
+    skin: "#fff1e0",
+    eyes: [
+      { cx: 50, cy: 36, rx: 6.0, ry: 3.2 },
+      { cx: 75, cy: 36, rx: 5.2, ry: 3.2 }
+    ],
+    blinkDur: 4.5,
+    blinkDelay: 0.8,
     quotes: [
-      "咩…再睡五分鐘我就起床複習…",
+      "呼～咩～～再睡五分鐘我就起床複習…",
       "我沒有打瞌睡，我是在夢裡算數學！",
       "早睡早起？嗯…明天一定開始！"
     ]
@@ -288,13 +304,20 @@ const NY_SHEEP_CAST = [
   {
     id: "guanmei",
     name: "三分球王・灌咩",
-    shortName: "灌咩",
     img: "assets/sheep/guanmei.png",
     badgeBg: "linear-gradient(135deg,#ea580c,#fbbf24)",
-    glow: "rgba(249,115,22,0.7)",
-    pitch: 510,
+    voice: "hype_triple",
+    emote: "🔥🏀",
+    blinkType: "eyes",
+    skin: "#fff0de",
+    eyes: [
+      { cx: 33, cy: 32.5, rx: 6.2, ry: 5.6 },
+      { cx: 54.5, cy: 31.5, rx: 5.2, ry: 5.4 }
+    ],
+    blinkDur: 2.8,
+    blinkDelay: 1.7,
     quotes: [
-      "咩！關鍵絕殺，帥到沒朋友！",
+      "咩！咩！咩！！關鍵絕殺帥到沒朋友！",
       "操場跑三圈？對本羊小菜一碟！",
       "兄弟，下課球場 3 打 3 見！"
     ]
@@ -302,13 +325,19 @@ const NY_SHEEP_CAST = [
   {
     id: "shanmei",
     name: "電競歐皇・閃咩",
-    shortName: "閃咩",
     img: "assets/sheep/shanmei.png",
     badgeBg: "linear-gradient(135deg,#7c3aed,#06b6d4)",
-    glow: "rgba(139,92,246,0.72)",
-    pitch: 575,
+    voice: "vibrato_gamer",
+    emote: "✨SSR!",
+    blinkType: "eyes",
+    skin: "#fff0e2",
+    eyes: [
+      { cx: 49, cy: 37.5, rx: 6.2, ry: 5.0 }
+    ],
+    blinkDur: 3.3,
+    blinkDelay: 2.2,
     quotes: [
-      "咩～2027 十連抽必出金卡 SSR！",
+      "咩哈哈哈哈～2027 十連抽必出金卡 SSR！",
       "隊友穩住別衝，這場本羊來 Carry！",
       "新年運氣 Buff 直接幫你疊滿 999%！"
     ]
@@ -316,62 +345,219 @@ const NY_SHEEP_CAST = [
   {
     id: "mianmian",
     name: "社恐暖包・綿綿",
-    shortName: "綿綿",
     img: "assets/sheep/mianmian.png",
     badgeBg: "linear-gradient(135deg,#a855f7,#f472b6)",
-    glow: "rgba(192,132,252,0.65)",
-    pitch: 695,
+    voice: "shy_bleat",
+    emote: "💕羞",
+    blinkType: "eyes",
+    skin: "#fff0e0",
+    eyes: [
+      { cx: 48, cy: 43, rx: 6.2, ry: 4.5 },
+      { cx: 72.5, cy: 43, rx: 5.8, ry: 4.4 }
+    ],
+    blinkDur: 3.9,
+    blinkDelay: 1.5,
     quotes: [
-      "咩…祝你每天都遇見很溫柔的人",
+      "咩…♡ 祝你每天都遇見很溫柔的人",
       "偷偷幫你點顆愛心也是滿滿祝福喔",
       "其實你已經超級努力、超級棒了！"
     ]
   }
 ];
 
-function playSheepBaaSound(baseFreq = 540) {
+/* 共用單一 AudioContext（避免平板連續點擊建立過多 AudioContext 導致無聲或卡頓） */
+let nySharedAudioCtx = null;
+function getSheepAudioCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!nySharedAudioCtx) nySharedAudioCtx = new AC();
+  if (nySharedAudioCtx.state === "suspended") nySharedAudioCtx.resume().catch(() => {});
+  return nySharedAudioCtx;
+}
+
+/* 三共振峰真羊聲道合成器（F1/F2/F3 口腔鼻腔共振 ＋ 聲帶顫音 ＋ 氣音噪音） */
+function synthGoatSyllable(ctx, startTime, cfg) {
+  const dur = cfg.dur || 0.45;
+  const fStart = cfg.fStart || 260;
+  const fMid = cfg.fMid || fStart * 1.12;
+  const fEnd = cfg.fEnd || fStart * 0.88;
+  const vibHz = cfg.vibHz || 12;
+  const vibDepth = cfg.vibDepth || 18;
+  const tremDepth = cfg.tremDepth || 0.32;
+  const vol = cfg.vol || 0.34;
+  const formants = cfg.formants || [
+    { f: 720, q: 4.2, g: 1.0 },
+    { f: 1850, q: 5.5, g: 0.72 },
+    { f: 2950, q: 6.0, g: 0.35 }
+  ];
+
+  // 1. 聲帶脈衝源（雙振盪器微失諧模擬真實喉音厚度）
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  osc1.type = "sawtooth";
+  osc2.type = "triangle";
+
+  osc1.frequency.setValueAtTime(fStart, startTime);
+  osc1.frequency.linearRampToValueAtTime(fMid, startTime + dur * 0.32);
+  osc1.frequency.exponentialRampToValueAtTime(Math.max(80, fEnd), startTime + dur);
+
+  osc2.frequency.setValueAtTime(fStart * 1.007, startTime);
+  osc2.frequency.linearRampToValueAtTime(fMid * 1.007, startTime + dur * 0.32);
+  osc2.frequency.exponentialRampToValueAtTime(Math.max(80, fEnd * 1.007), startTime + dur);
+
+  // 2. 山羊招牌喉部顫音（同時調變音高與音量，這就是「咩～」真羊味的靈魂！）
+  const vib = ctx.createOscillator();
+  const vibFreqGain = ctx.createGain();
+  vib.type = "sine";
+  vib.frequency.setValueAtTime(vibHz, startTime);
+  vibFreqGain.gain.setValueAtTime(vibDepth, startTime);
+  vib.connect(vibFreqGain);
+  vibFreqGain.connect(osc1.frequency);
+  vibFreqGain.connect(osc2.frequency);
+
+  // 3. 氣音白噪音（模擬真羊噴氣鼻息）
+  const noiseLen = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+  const nd = noiseBuf.getChannelData(0);
+  for (let i = 0; i < noiseLen; i++) nd[i] = (Math.random() * 2 - 1) * (cfg.breath || 0.12);
+  const noise = ctx.createBufferSource();
+  noise.buffer = noiseBuf;
+
+  const sourceBus = ctx.createGain();
+  sourceBus.gain.value = 0.85;
+  osc1.connect(sourceBus);
+  osc2.connect(sourceBus);
+  noise.connect(sourceBus);
+
+  // 4. 三組並聯聲道共振峰濾波器（口腔 + 鼻腔「咩」音色）
+  const master = ctx.createGain();
+  master.gain.setValueAtTime(0.0001, startTime);
+  master.gain.linearRampToValueAtTime(vol, startTime + 0.035);
+  master.gain.setValueAtTime(vol * 0.92, startTime + dur * 0.65);
+  master.gain.exponentialRampToValueAtTime(0.0008, startTime + dur);
+
+  // 音量顫音（AM tremolo）強化真實山羊「咩-咩-咩」抖動感
+  const trem = ctx.createOscillator();
+  const tremGain = ctx.createGain();
+  trem.type = "sine";
+  trem.frequency.setValueAtTime(vibHz, startTime);
+  tremGain.gain.setValueAtTime(vol * tremDepth, startTime);
+  trem.connect(tremGain);
+  tremGain.connect(master.gain);
+
+  formants.forEach((fm) => {
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(fm.f, startTime);
+    bp.Q.setValueAtTime(fm.q, startTime);
+    const fg = ctx.createGain();
+    fg.gain.value = fm.g;
+    sourceBus.connect(bp);
+    bp.connect(fg);
+    fg.connect(master);
+  });
+
+  master.connect(ctx.destination);
+
+  osc1.start(startTime);
+  osc2.start(startTime);
+  noise.start(startTime);
+  vib.start(startTime);
+  trem.start(startTime);
+
+  const stopAt = startTime + dur + 0.04;
+  osc1.stop(stopAt);
+  osc2.stop(stopAt);
+  noise.stop(stopAt);
+  vib.stop(stopAt);
+  trem.stop(stopAt);
+}
+
+function playSheepFunnyVoice(voiceType) {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    const now = ctx.currentTime;
+    const ctx = getSheepAudioCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.01;
 
-    // 主音源 + 羊叫顫音 LFO（可愛卡通羊「咩～～」）
-    const osc = ctx.createOscillator();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(baseFreq * 1.18, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.96, now + 0.14);
-    osc.frequency.linearRampToValueAtTime(baseFreq * 0.87, now + 0.45);
-
-    lfo.type = "sine";
-    lfo.frequency.setValueAtTime(10.2, now);
-    lfoGain.gain.setValueAtTime(26, now);
-    lfo.connect(lfoGain);
-    lfoGain.connect(osc.frequency);
-
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(baseFreq * 2.05, now);
-    filter.Q.setValueAtTime(2.5, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.035);
-    gain.gain.setValueAtTime(0.18, now + 0.25);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.48);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    lfo.start(now);
-    osc.stop(now + 0.5);
-    lfo.stop(now + 0.5);
+    if (voiceType === "scream_goat") {
+      // 會考戰神・咩哥：經典網路迷因「崩潰尖叫山羊」！先低沉起音再瞬間破音尖叫！
+      synthGoatSyllable(ctx, t, {
+        dur: 0.2, fStart: 210, fMid: 260, fEnd: 310, vibHz: 11, vibDepth: 12, breath: 0.14, vol: 0.32
+      });
+      synthGoatSyllable(ctx, t + 0.18, {
+        dur: 0.68, fStart: 420, fMid: 540, fEnd: 465, vibHz: 16.5, vibDepth: 34, tremDepth: 0.42, breath: 0.22, vol: 0.38,
+        formants: [{ f: 880, q: 3.8, g: 1.0 }, { f: 2150, q: 5.0, g: 0.85 }, { f: 3200, q: 5.5, g: 0.45 }]
+      });
+    } else if (voiceType === "baby_lamb") {
+      // 珍奶狂熱・珍咩：超奶萌小羊雙連叫「咩～咩呀♪」
+      synthGoatSyllable(ctx, t, {
+        dur: 0.24, fStart: 470, fMid: 530, fEnd: 495, vibHz: 10, vibDepth: 16, breath: 0.08, vol: 0.32,
+        formants: [{ f: 920, q: 4.5, g: 1.0 }, { f: 2300, q: 5.5, g: 0.75 }, { f: 3400, q: 6.0, g: 0.35 }]
+      });
+      synthGoatSyllable(ctx, t + 0.28, {
+        dur: 0.36, fStart: 510, fMid: 600, fEnd: 560, vibHz: 11.5, vibDepth: 20, breath: 0.08, vol: 0.34,
+        formants: [{ f: 960, q: 4.5, g: 1.0 }, { f: 2400, q: 5.5, g: 0.78 }, { f: 3450, q: 6.0, g: 0.35 }]
+      });
+    } else if (voiceType === "yawn_goat") {
+      // 睡神學霸・鼾咩：打哈欠慢半拍老羊「呼～咩～～～呃...」
+      synthGoatSyllable(ctx, t, {
+        dur: 0.85, fStart: 245, fMid: 210, fEnd: 140, vibHz: 6.2, vibDepth: 14, tremDepth: 0.28, breath: 0.25, vol: 0.36,
+        formants: [{ f: 560, q: 3.6, g: 1.0 }, { f: 1420, q: 4.8, g: 0.65 }, { f: 2500, q: 5.5, g: 0.25 }]
+      });
+    } else if (voiceType === "hype_triple") {
+      // 三分球王・灌咩：熱血三連發快嘴羊「咩！咩！咩——！！」
+      [0, 0.19, 0.38].forEach((offset, idx) => {
+        synthGoatSyllable(ctx, t + offset, {
+          dur: idx === 2 ? 0.36 : 0.15,
+          fStart: 310 + idx * 55,
+          fMid: 365 + idx * 65,
+          fEnd: 330 + idx * 45,
+          vibHz: 13 + idx * 2,
+          vibDepth: 20 + idx * 4,
+          breath: 0.15,
+          vol: 0.34
+        });
+      });
+    } else if (voiceType === "vibrato_gamer") {
+      // 電競歐皇・閃咩：魔性超快抖音羊「咩哈哈哈哈～」
+      synthGoatSyllable(ctx, t, {
+        dur: 0.62, fStart: 340, fMid: 430, fEnd: 510, vibHz: 19.5, vibDepth: 36, tremDepth: 0.48, breath: 0.14, vol: 0.35,
+        formants: [{ f: 820, q: 4.0, g: 1.0 }, { f: 2050, q: 5.2, g: 0.8 }, { f: 3100, q: 5.8, g: 0.4 }]
+      });
+    } else {
+      // 社恐暖包・綿綿：害羞氣音軟萌小綿羊「咩...♡」
+      synthGoatSyllable(ctx, t, {
+        dur: 0.42, fStart: 520, fMid: 480, fEnd: 420, vibHz: 8.5, vibDepth: 12, tremDepth: 0.22, breath: 0.2, vol: 0.28,
+        formants: [{ f: 900, q: 4.8, g: 0.95 }, { f: 2250, q: 5.5, g: 0.68 }, { f: 3300, q: 6.0, g: 0.3 }]
+      });
+    }
   } catch (_) {}
+}
+
+function buildSheepBlinkOverlay(s) {
+  if (s.blinkType === "glint") {
+    // 咩哥墨鏡酷炫反光眨眼閃芒
+    return `
+      <svg class="ny-sheep-blink-svg ny-sheep-glint" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"
+           style="animation-duration:${s.blinkDur}s;animation-delay:${s.blinkDelay}s;">
+        <polygon points="44,27 50,27 46,37 40,37" fill="#ffffff" opacity="0.88"/>
+        <polygon points="64,27 69,27 65,36 60,36" fill="#ffffff" opacity="0.88"/>
+      </svg>
+    `;
+  }
+  const eyes = Array.isArray(s.eyes) ? s.eyes : [];
+  const skin = s.skin || "#fff0de";
+  const marks = eyes.map((e) => `
+    <ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="${skin}"/>
+    <path d="M${(e.cx - e.rx * 0.85).toFixed(1)} ${(e.cy + 0.5).toFixed(1)} Q${e.cx} ${(e.cy + e.ry * 0.72).toFixed(1)} ${(e.cx + e.rx * 0.85).toFixed(1)} ${(e.cy + 0.5).toFixed(1)}"
+          fill="none" stroke="#4a2c1d" stroke-width="2.1" stroke-linecap="round"/>
+  `).join("");
+  return `
+    <svg class="ny-sheep-blink-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"
+         style="animation-duration:${s.blinkDur}s;animation-delay:${s.blinkDelay}s;">
+      ${marks}
+    </svg>
+  `;
 }
 
 class AnimeSheepParade {
@@ -385,10 +571,14 @@ class AnimeSheepParade {
     if (!this.mount) return;
     const w = window.innerWidth;
     this.mount.innerHTML = NY_SHEEP_CAST.map((s, idx) => `
-      <button type="button" class="ny-sheep-actor" id="sheep_${s.id}" data-sheep-idx="${idx}" title="點我聽「${s.name}」咩咩叫＋奔跑跳躍！" style="--sheep-glow:${s.glow};">
+      <button type="button" class="ny-sheep-actor" id="sheep_${s.id}" data-sheep-idx="${idx}" title="點我聽「${s.name}」搞笑真羊叫＋奔跑跳躍！">
         <span class="ny-sheep-bubble" id="sheepBubble_${s.id}">${s.quotes[0]}</span>
+        <span class="ny-sheep-emote" id="sheepEmote_${s.id}">${s.emote}</span>
         <div class="ny-sheep-sprite-wrap">
-          <img src="${s.img}?v=20261230-v14" alt="${s.name}" class="ny-sheep-img" draggable="false" />
+          <div class="ny-sheep-body">
+            <img src="${s.img}?v=20261230-v20" alt="${s.name}" class="ny-sheep-img" draggable="false" />
+            ${buildSheepBlinkOverlay(s)}
+          </div>
         </div>
         <span class="ny-sheep-name" style="background:${s.badgeBg};">${s.name}</span>
       </button>
@@ -397,13 +587,15 @@ class AnimeSheepParade {
     this.actors = NY_SHEEP_CAST.map((s, idx) => {
       const el = document.getElementById(`sheep_${s.id}`);
       const bubble = document.getElementById(`sheepBubble_${s.id}`);
+      const emoteEl = document.getElementById(`sheepEmote_${s.id}`);
       const dir = idx % 2 === 0 ? 1 : -1;
       const startX = (w / NY_SHEEP_CAST.length) * idx + 18;
       const actor = {
         meta: s,
         el,
-        img: el ? el.querySelector(".ny-sheep-img") : null,
+        body: el ? el.querySelector(".ny-sheep-body") : null,
         bubble,
+        emoteEl,
         quoteIdx: 0,
         x: Math.min(Math.max(12, startX), Math.max(40, w - 130)),
         dir,
@@ -427,7 +619,6 @@ class AnimeSheepParade {
       if (!this.running) return;
       requestAnimationFrame(step);
       if (document.hidden) return;
-      // 節流至 30fps，零 querySelector，只更新 GPU transform！
       if (now - this.lastStep < 33) return;
       this.lastStep = now;
       const maxX = Math.max(100, window.innerWidth - 122);
@@ -448,24 +639,25 @@ class AnimeSheepParade {
         a.phase += 0.16 * boostMul;
         const bobY = a.boostTimer > 0 ? 0 : Math.abs(Math.sin(a.phase)) * -5.2;
         const tilt = a.boostTimer > 0 ? 0 : Math.sin(a.phase) * 3.4;
+        // 輕微呼吸伸縮感讓角色更生動活潑！
+        const sqY = a.boostTimer > 0 ? 1 : (1 + Math.sin(a.phase * 2) * 0.032);
         const flip = a.dir === -1 ? -1 : 1;
         a.el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${bobY.toFixed(1)}px, 0)`;
-        if (a.img) a.img.style.transform = `scaleX(${flip}) rotate(${tilt.toFixed(1)}deg)`;
+        if (a.body) a.body.style.transform = `scaleX(${flip}) scaleY(${sqY.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
       }
     };
     requestAnimationFrame(step);
   }
 
   onSheepClick(actor) {
-    playSheepBaaSound(actor.meta.pitch);
-    actor.boostTimer = 48; // 30fps 約 1.6 秒奔跑跳躍
+    playSheepFunnyVoice(actor.meta.voice);
+    actor.boostTimer = 48;
     actor.el.classList.remove("is-running-jump");
     void actor.el.offsetWidth;
     actor.el.classList.add("is-running-jump");
 
     if (Math.random() < 0.42) actor.dir *= -1;
 
-    // 輪播個性台詞，每次點擊都像不同彩蛋！
     const qs = actor.meta.quotes || [];
     if (qs.length) {
       actor.bubble.textContent = qs[actor.quoteIdx % qs.length];
@@ -474,8 +666,10 @@ class AnimeSheepParade {
 
     clearTimeout(actor.bubbleTimer);
     actor.bubble.classList.add("show");
+    if (actor.emoteEl) actor.emoteEl.classList.add("show");
     actor.bubbleTimer = setTimeout(() => {
       actor.bubble.classList.remove("show");
+      if (actor.emoteEl) actor.emoteEl.classList.remove("show");
     }, 2400);
 
     if (typeof spawnHeartSurprise === "function") {
@@ -489,4 +683,5 @@ window.Taipei101Fireworks = Taipei101Fireworks;
 window.AnimeSheepParade = AnimeSheepParade;
 window.NY_DEMO_WISHES = NY_DEMO_WISHES;
 window.NY_SHEEP_CAST = NY_SHEEP_CAST;
+window.playSheepFunnyVoice = playSheepFunnyVoice;
 
