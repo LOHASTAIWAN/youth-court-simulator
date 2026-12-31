@@ -1298,6 +1298,90 @@
       background: rgba(34, 211, 238, 0.24);
       color: #ffffff;
     }
+
+    /* 老師打開卡片：全班共讀放大檢視彈窗（再點一次恢復原狀） */
+    .ny-spotlight-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 11, 25, 0.84);
+      backdrop-filter: blur(10px);
+      z-index: 420;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    .ny-spotlight-backdrop.open {
+      display: grid;
+      animation: nySpotFade 0.22s ease;
+    }
+    @keyframes nySpotFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .ny-spotlight-stage {
+      width: min(560px, 92vw);
+      animation: nySpotPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes nySpotPop {
+      0% { opacity: 0; transform: scale(0.72) translateY(18px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .ny-spotlight-stage .ny-card-slot {
+      min-height: 360px;
+      cursor: zoom-out;
+    }
+    .ny-spotlight-stage .ny-flip-inner {
+      min-height: 360px;
+      cursor: zoom-out;
+    }
+    .ny-spotlight-stage .ny-face {
+      padding: 26px 28px 22px;
+      border-width: 4px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 42px rgba(253, 224, 71, 0.32);
+    }
+    .ny-spotlight-stage .ny-front-head {
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .ny-spotlight-stage .ny-front-who {
+      font-size: 1.38rem;
+      font-family: "Noto Serif TC", serif;
+    }
+    .ny-spotlight-stage .ny-sticker-wrap,
+    .ny-spotlight-stage .ny-sticker-img {
+      width: 84px;
+      height: 84px;
+    }
+    .ny-spotlight-stage .ny-front-to-pill {
+      font-size: 1.02rem;
+      padding: 3px 14px;
+      margin-bottom: 10px;
+    }
+    .ny-spotlight-stage .ny-front-wish {
+      font-size: clamp(1.32rem, 2.5vw, 1.78rem);
+      line-height: 1.66;
+      margin-bottom: 18px;
+    }
+    .ny-spotlight-stage .ny-flip-back-cue {
+      font-size: 0.92rem;
+      opacity: 0.88;
+      color: var(--card-ink);
+    }
+    .ny-spotlight-stage .ny-heart-btn {
+      font-size: 1.15rem;
+      padding: 6px 18px;
+      gap: 6px;
+    }
+    .ny-spotlight-tip {
+      text-align: center;
+      margin-top: 12px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #fef08a;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="ny-page gate-locked">
@@ -1521,14 +1605,19 @@
   </div>
 </div>
 
+<!-- 老師打開卡片自動放大全班共讀檢視彈窗（再點一次恢復原狀） -->
+<div class="ny-spotlight-backdrop" id="nySpotlightModal" role="dialog" aria-modal="true" aria-label="全班共讀放大檢視卡片" onclick="closeCardSpotlight()">
+  <div class="ny-spotlight-stage" id="nySpotlightStage"></div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261230-v17"></script>
+<script src="data.js?v=20261230-v18"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261230-v17"></script>
-<script src="sync-config.js?v=20261230-v17"></script>
-<script src="cloud-sync.js?v=20261230-v17"></script>
-<script src="newyear-fx.js?v=20261230-v17"></script>
+<script src="students-auth.js?v=20261230-v18"></script>
+<script src="sync-config.js?v=20261230-v18"></script>
+<script src="cloud-sync.js?v=20261230-v18"></script>
+<script src="newyear-fx.js?v=20261230-v18"></script>
 <script>
 const NY_COLORS = [
   { id: "red",      label: "喜氣紅金", swatch: "linear-gradient(135deg,#ef4444,#fda4af)" },
@@ -2022,6 +2111,81 @@ function getHeartStats(classCode) {
   return { counts, myLiked };
 }
 
+let spotlightCardKey = "";
+
+function isTeacherZoomActive() {
+  return (isTeacherViewer() || isDemoMode) && !isStudentPreview;
+}
+
+function renderSpotlightIfOpen() {
+  if (!spotlightCardKey) return;
+  const modal = document.getElementById("nySpotlightModal");
+  const stage = document.getElementById("nySpotlightStage");
+  if (!modal || !stage || !modal.classList.contains("open")) return;
+  const cc = getActiveClassCode();
+  const wishes = getActiveWishList(cc);
+  const w = wishes.find((item) => item.voterKey === spotlightCardKey);
+  if (!w) {
+    closeCardSpotlight();
+    return;
+  }
+  const { counts, myLiked } = getHeartStats(cc);
+  const heartCount = counts[w.voterKey] || 0;
+  const isLiked = myLiked.has(w.voterKey);
+  const st = getStickerObj(w.sticker);
+  const shape = normalizeShape(w.shape);
+  const backColor = normalizeBackColor(w.backColor, w.color);
+  const backPattern = normalizeBackPattern(w.backPattern);
+  const displayName = w.isTeacher ? `🔐 ${w.name}` : `${w.seat}號 ${w.name}`;
+  const toClean = (w.zone === "world" && w.toTarget) ? String(w.toTarget).trim() : "";
+  const frontToHtml = toClean
+    ? `<div class="ny-front-to-pill">💌 To: ${esc(toClean)}</div>`
+    : "";
+
+  stage.innerHTML = `
+    <div class="ny-card-slot ny-theme-${esc(w.color || "red")} ny-back-${esc(backColor)} ny-pat-${esc(backPattern)} ny-shape-${esc(shape)} is-flipped" data-spotlight-key="${esc(w.voterKey)}">
+      <div class="ny-flip-inner" onclick="event.stopPropagation(); closeCardSpotlight();" role="button" tabindex="0" aria-label="再點一次卡片恢復原狀">
+        <div class="ny-face ny-face-front">
+          <div class="ny-front-head">
+            <span class="ny-front-who">${esc(displayName)}</span>
+            <span class="ny-sticker-wrap" title="${esc(st.label)}">
+              <img src="${st.img}?v=20261230-v18" alt="${esc(st.label)}" class="ny-sticker-img ${st.anim}" draggable="false" />
+            </span>
+          </div>
+          ${frontToHtml}
+          <div class="ny-front-wish">${esc(w.text)}</div>
+          <div class="ny-front-foot">
+            <span class="ny-flip-back-cue">✨ 再點一次卡片恢復原狀</span>
+            <button type="button" class="ny-heart-btn ${isLiked ? "liked" : ""}" onclick="clickWishHeart(event, '${esc(w.voterKey)}')" title="${isLiked ? "已按讚認同（每張每人限 1 次）" : "認同並點愛心送出祝福驚喜（每張每人限 1 次）"}">
+              <span>${isLiked ? "❤️" : "🤍"}</span>
+              <span class="ny-heart-num">${heartCount}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="ny-spotlight-tip">🔍 全班共讀放大檢視中 — 再點一次卡片或空白處即可恢復原狀</div>
+  `;
+}
+
+function openCardSpotlight(cardKey) {
+  spotlightCardKey = cardKey;
+  const modal = document.getElementById("nySpotlightModal");
+  if (!modal) return;
+  modal.classList.add("open");
+  renderSpotlightIfOpen();
+}
+
+function closeCardSpotlight() {
+  spotlightCardKey = "";
+  const modal = document.getElementById("nySpotlightModal");
+  if (modal) modal.classList.remove("open");
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && spotlightCardKey) closeCardSpotlight();
+});
+
 function toggleCardFlip(cardKey) {
   const cc = getActiveClassCode();
   const slot = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"]`);
@@ -2034,6 +2198,15 @@ function toggleCardFlip(cardKey) {
     showToast("🔒 便利貼尚未開放翻開，請等老師按「開放揭曉」喔！");
     return;
   }
+
+  // 老師模式打開卡片時：自動翻開並放大至全班共讀焦點檢視，再點一次即恢復原狀！
+  if (isTeacherZoomActive()) {
+    flippedCards.add(cardKey);
+    if (slot) slot.classList.add("is-flipped");
+    openCardSpotlight(cardKey);
+    return;
+  }
+
   if (flippedCards.has(cardKey)) flippedCards.delete(cardKey);
   else flippedCards.add(cardKey);
   if (slot) slot.classList.toggle("is-flipped", flippedCards.has(cardKey));
@@ -2059,20 +2232,19 @@ function toggleFlipAllCards() {
 async function clickWishHeart(ev, cardKey) {
   ev.stopPropagation();
   if (isDemoMode) {
-    const nextActive = !demoMyLiked.has(cardKey);
-    if (nextActive) {
-      demoMyLiked.add(cardKey);
-      demoHeartAdds[cardKey] = (demoHeartAdds[cardKey] || 0) + 1;
-      const rect = ev.currentTarget.getBoundingClientRect();
-      spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
-      playCelebrationChime();
-    } else {
-      demoMyLiked.delete(cardKey);
-      demoHeartAdds[cardKey] = Math.max(0, (demoHeartAdds[cardKey] || 0) - 1);
+    if (demoMyLiked.has(cardKey)) {
+      showToast("❤️ 你已經為這張卡片按過讚囉（每張每人限按 1 次）！");
+      return;
     }
+    demoMyLiked.add(cardKey);
+    demoHeartAdds[cardKey] = (demoHeartAdds[cardKey] || 0) + 1;
+    const rect = ev.currentTarget.getBoundingClientRect();
+    spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+    playCelebrationChime();
     renderBoards();
+    renderSpotlightIfOpen();
     const btn = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"] .ny-heart-btn`);
-    if (btn && nextActive) {
+    if (btn) {
       btn.classList.add("pop-anim");
       setTimeout(() => btn.classList.remove("pop-anim"), 500);
     }
@@ -2084,30 +2256,33 @@ async function clickWishHeart(ev, cardKey) {
   const key = `${user.studentId}__${cardKey}`;
   const heartMap = readNyMap(nyHeartLsKey(cc));
   const existing = heartMap[key];
-  const nextActive = !(existing && existing.active);
+  // 每張卡片每人嚴格只限按讚 1 次（不可重複累加或取消刷讚）
+  if (existing && existing.active) {
+    showToast("❤️ 你已經為這張卡片按過讚囉（每張每人限按 1 次）！");
+    return;
+  }
   const record = {
     voterKey: key,
     name: user.name || "同學",
     likerId: String(user.studentId),
     likerName: user.name,
     targetKey: cardKey,
-    active: nextActive,
+    active: true,
     updatedAt: Date.now()
   };
   heartMap[key] = record;
   writeNyMap(nyHeartLsKey(cc), heartMap);
 
-  if (nextActive) {
-    const rect = ev.currentTarget.getBoundingClientRect();
-    spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
-    playCelebrationChime();
-  }
+  const rect = ev.currentTarget.getBoundingClientRect();
+  spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+  playCelebrationChime();
 
   renderBoards();
+  renderSpotlightIfOpen();
 
   // Trigger pop animation on updated heart button
   const btn = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"] .ny-heart-btn`);
-  if (btn && nextActive) {
+  if (btn) {
     btn.classList.add("pop-anim");
     setTimeout(() => btn.classList.remove("pop-anim"), 500);
   }
@@ -2194,6 +2369,8 @@ function renderBoards() {
   document.getElementById("nyLowerGrid").innerHTML = lower.length
     ? lower.map((w) => buildFlashcardHtml(w, counts[w.voterKey] || 0, myLiked.has(w.voterKey), canFlip)).join("")
     : `<div class="ny-empty">🌏 快來寫下給同學、班級或全世界的 2027 溫暖祝福吧（每人最多可貼 3 張）！</div>`;
+
+  renderSpotlightIfOpen();
 }
 
 /* Composer Modal */
