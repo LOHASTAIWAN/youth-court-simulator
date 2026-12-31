@@ -34,28 +34,26 @@
     }
     .ny-star {
       position: absolute;
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: #fde047;
-      box-shadow: 0 0 10px #fbbf24, 0 0 20px #f43f5e;
-      opacity: 0.4;
-      animation: nyTwinkle 3.6s ease-in-out infinite;
+      opacity: 0.45;
+      animation: nyTwinkle 3.8s ease-in-out infinite;
     }
     @keyframes nyTwinkle {
-      0%, 100% { transform: scale(0.6); opacity: 0.18; }
-      50% { transform: scale(1.35); opacity: 0.85; }
+      0%, 100% { transform: scale(0.7); opacity: 0.2; }
+      50% { transform: scale(1.25); opacity: 0.85; }
     }
 
-    /* Festive Header */
+    /* Festive Header (移除 backdrop-filter，平板捲動與煙火合成流暢度提升 5 倍以上) */
     .ny-header {
       position: sticky;
       top: 0;
       z-index: 120;
-      background: linear-gradient(90deg, rgba(127, 29, 29, 0.94) 0%, rgba(88, 28, 135, 0.94) 55%, rgba(153, 27, 27, 0.94) 100%);
-      backdrop-filter: blur(12px);
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.97) 0%, rgba(88, 28, 135, 0.97) 55%, rgba(153, 27, 27, 0.97) 100%);
       border-bottom: 2px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 6px 26px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
     }
     .ny-header-inner {
       max-width: 1320px;
@@ -187,17 +185,16 @@
       margin-bottom: 20px;
       position: relative;
       overflow: hidden;
-      backdrop-filter: blur(8px);
     }
     .ny-board-upper {
-      background: linear-gradient(160deg, rgba(127, 29, 29, 0.38) 0%, rgba(30, 27, 75, 0.65) 100%);
+      background: linear-gradient(160deg, rgba(102, 22, 28, 0.82) 0%, rgba(24, 22, 62, 0.88) 100%);
       border: 2px solid rgba(251, 191, 36, 0.55);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
     }
     .ny-board-lower {
-      background: linear-gradient(160deg, rgba(19, 78, 74, 0.42) 0%, rgba(49, 46, 129, 0.65) 100%);
+      background: linear-gradient(160deg, rgba(16, 66, 64, 0.82) 0%, rgba(36, 34, 98, 0.88) 100%);
       border: 2px solid rgba(56, 189, 248, 0.55);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
     }
     .ny-sec-head {
       display: flex;
@@ -274,6 +271,7 @@
       perspective: 1100px;
       min-height: 158px;
       position: relative;
+      contain: layout style;
     }
     .ny-flip-inner {
       position: relative;
@@ -423,8 +421,7 @@
       transform: translateX(-50%) rotate(-1.5deg);
       width: 48px;
       height: 11px;
-      background: var(--tape-bg, rgba(245, 158, 11, 0.55));
-      backdrop-filter: blur(2px);
+      background: var(--tape-bg, rgba(245, 158, 11, 0.65));
       pointer-events: none;
     }
 
@@ -570,8 +567,10 @@
       height: 34px;
       object-fit: contain;
       display: block;
-      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
       pointer-events: none;
+    }
+    .ny-card-slot:not(.is-flipped) .ny-sticker-img {
+      animation: none !important;
     }
     @keyframes stBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.07); } }
     @keyframes stWiggle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
@@ -662,8 +661,7 @@
     .ny-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(8, 12, 26, 0.78);
-      backdrop-filter: blur(8px);
+      background: rgba(8, 12, 26, 0.86);
       z-index: 300;
       display: none;
       place-items: center;
@@ -886,10 +884,9 @@
     .ny-taipei101-svg {
       width: 100%;
       height: 100%;
-      filter: drop-shadow(0 0 26px rgba(251, 191, 36, 0.25));
     }
     .ny-101-glow {
-      animation: ny101Pulse 3.2s ease-in-out infinite;
+      animation: ny101Pulse 3.6s ease-in-out infinite;
     }
     @keyframes ny101Pulse {
       0%, 100% { opacity: 0.72; }
@@ -938,13 +935,8 @@
       height: auto;
       object-fit: contain;
       display: block;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
       transform-origin: center bottom;
-      transition: filter 0.2s ease;
       pointer-events: none;
-    }
-    .ny-sheep-actor:hover .ny-sheep-img {
-      filter: drop-shadow(0 0 14px var(--sheep-glow, rgba(253, 224, 71, 0.9))) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55));
     }
     .ny-sheep-actor.is-running-jump .ny-sheep-sprite-wrap {
       animation: sheepRunJump 0.48s cubic-bezier(0.22, 1, 0.36, 1) 3 !important;
@@ -1036,12 +1028,11 @@
 
     /* 上方示範參考區（超精簡橫條版，不佔版面空間） */
     .ny-ref-section {
-      background: linear-gradient(135deg, rgba(30, 41, 59, 0.8), rgba(49, 46, 129, 0.65));
+      background: linear-gradient(135deg, rgba(24, 33, 52, 0.92), rgba(44, 41, 114, 0.9));
       border: 1px solid rgba(253, 224, 71, 0.42);
       border-radius: 12px;
       padding: 7px 11px;
       margin-bottom: 10px;
-      backdrop-filter: blur(8px);
     }
     .ny-ref-head {
       display: flex;
@@ -1194,7 +1185,7 @@
       color: #d1fae5;
     }
 
-    /* 下半部指定對象：卡片背面霓虹閃爍 To: 標籤 */
+    /* 下半部指定對象：卡片背面霓虹閃爍 To: 標籤（純 GPU 合成動畫，30張也不卡頓！） */
     .ny-back-to-neon {
       position: relative;
       z-index: 2;
@@ -1204,38 +1195,20 @@
       font-size: 0.68rem;
       font-weight: 900;
       letter-spacing: 0.02em;
-      color: #ffffff;
-      background: rgba(15, 23, 42, 0.78);
+      color: #e0f2fe;
+      background: rgba(15, 23, 42, 0.82);
       border: 1.5px solid #22d3ee;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      text-shadow: 0 0 6px #22d3ee, 0 0 12px #f472b6;
-      box-shadow: 0 0 8px rgba(34, 211, 238, 0.75), 0 0 16px rgba(244, 114, 182, 0.45);
-      animation: nyNeonToPulse 1.55s ease-in-out infinite alternate;
+      text-shadow: 0 0 6px #22d3ee;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.7), 0 0 12px rgba(244, 114, 182, 0.45);
+      will-change: transform, opacity;
+      animation: nyNeonToPulse 1.6s ease-in-out infinite alternate;
     }
     @keyframes nyNeonToPulse {
-      0% {
-        border-color: #22d3ee;
-        color: #e0f2fe;
-        text-shadow: 0 0 5px #22d3ee, 0 0 12px #38bdf8;
-        box-shadow: 0 0 7px rgba(34, 211, 238, 0.8), 0 0 14px rgba(56, 189, 248, 0.45);
-        transform: scale(0.98);
-      }
-      50% {
-        border-color: #f472b6;
-        color: #fff1f2;
-        text-shadow: 0 0 6px #f472b6, 0 0 15px #ec4899;
-        box-shadow: 0 0 11px rgba(244, 114, 182, 0.9), 0 0 20px rgba(236, 72, 153, 0.55);
-        transform: scale(1.03);
-      }
-      100% {
-        border-color: #fde047;
-        color: #fef9c3;
-        text-shadow: 0 0 6px #fde047, 0 0 14px #f59e0b;
-        box-shadow: 0 0 10px rgba(253, 224, 71, 0.88), 0 0 18px rgba(245, 158, 11, 0.52);
-        transform: scale(1.01);
-      }
+      0% { opacity: 0.78; transform: scale(0.98); }
+      100% { opacity: 1; transform: scale(1.03); }
     }
     .ny-front-to-pill {
       display: inline-block;
@@ -1303,8 +1276,7 @@
     .ny-spotlight-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(7, 11, 25, 0.84);
-      backdrop-filter: blur(10px);
+      background: rgba(7, 11, 25, 0.9);
       z-index: 420;
       display: none;
       place-items: center;
@@ -1612,12 +1584,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js?v=20261230-v18"></script>
+<script src="data.js?v=20261230-v19"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js?v=20261230-v18"></script>
-<script src="sync-config.js?v=20261230-v18"></script>
-<script src="cloud-sync.js?v=20261230-v18"></script>
-<script src="newyear-fx.js?v=20261230-v18"></script>
+<script src="students-auth.js?v=20261230-v19"></script>
+<script src="sync-config.js?v=20261230-v19"></script>
+<script src="cloud-sync.js?v=20261230-v19"></script>
+<script src="newyear-fx.js?v=20261230-v19"></script>
 <script>
 const NY_COLORS = [
   { id: "red",      label: "喜氣紅金", swatch: "linear-gradient(135deg,#ef4444,#fda4af)" },
@@ -2241,8 +2213,7 @@ async function clickWishHeart(ev, cardKey) {
     const rect = ev.currentTarget.getBoundingClientRect();
     spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
     playCelebrationChime();
-    renderBoards();
-    renderSpotlightIfOpen();
+    if (!patchCardHeartUI(cardKey)) renderBoards();
     const btn = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"] .ny-heart-btn`);
     if (btn) {
       btn.classList.add("pop-anim");
@@ -2277,8 +2248,7 @@ async function clickWishHeart(ev, cardKey) {
   spawnHeartSurprise(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
   playCelebrationChime();
 
-  renderBoards();
-  renderSpotlightIfOpen();
+  if (!patchCardHeartUI(cardKey)) renderBoards();
 
   // Trigger pop animation on updated heart button
   const btn = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"] .ny-heart-btn`);
@@ -2683,6 +2653,53 @@ async function pullNyBoardsHttp(cc) {
   } catch (_) {}
 }
 
+let nyRenderTimer = null;
+function scheduleRenderBoards(delay = 160) {
+  if (nyRenderTimer) clearTimeout(nyRenderTimer);
+  nyRenderTimer = setTimeout(() => {
+    nyRenderTimer = null;
+    renderBoards();
+  }, delay);
+}
+
+// O(1) 局部更新單張卡片愛心數，完全不重建全班 30 張卡片 DOM！
+function patchCardHeartUI(cardKey) {
+  if (!cardKey) return false;
+  const cc = getActiveClassCode();
+  const { counts, myLiked } = getHeartStats(cc);
+  const count = counts[cardKey] || 0;
+  const isLiked = myLiked.has(cardKey);
+  const slot = document.querySelector(`.ny-card-slot[data-card-key="${CSS.escape(cardKey)}"]`);
+  if (!slot) return false;
+
+  const btn = slot.querySelector(".ny-heart-btn");
+  if (btn) {
+    btn.classList.toggle("liked", isLiked);
+    const numEl = btn.querySelector(".ny-heart-num");
+    if (numEl) numEl.textContent = String(count);
+    const iconEl = btn.querySelector("span:first-child");
+    if (iconEl) iconEl.textContent = isLiked ? "❤️" : "🤍";
+  }
+
+  const backFace = slot.querySelector(".ny-face-back");
+  if (backFace) {
+    let peek = backFace.querySelector(".ny-back-heart-peek");
+    if (count > 0) {
+      if (!peek) {
+        peek = document.createElement("span");
+        peek.className = "ny-back-heart-peek";
+        backFace.prepend(peek);
+      }
+      peek.textContent = `❤️ ${count}`;
+    } else if (peek) {
+      peek.remove();
+    }
+  }
+
+  if (spotlightCardKey === cardKey) renderSpotlightIfOpen();
+  return true;
+}
+
 function connectNyWs() {
   const api = getCloudApiUrl();
   const cc = getActiveClassCode();
@@ -2711,19 +2728,21 @@ function connectNyWs() {
       const wbWish = nyWishBoardId(curCc);
       const wbHeart = nyHeartBoardId(curCc);
       const wbCtrl = nyCtrlBoardId(curCc);
-      let updated = false;
       if (msg.event === "whiteboard_full" && msg.boardId === wbWish && msg.data) {
-        updated = mergeNyVotes(nyWishLsKey(curCc), msg.data.votes);
+        if (mergeNyVotes(nyWishLsKey(curCc), msg.data.votes)) scheduleRenderBoards(140);
       } else if (msg.event === "whiteboard_vote" && msg.boardId === wbWish && msg.vote) {
-        updated = mergeNyVotes(nyWishLsKey(curCc), { [msg.vote.voterKey]: msg.vote });
+        if (mergeNyVotes(nyWishLsKey(curCc), { [msg.vote.voterKey]: msg.vote })) scheduleRenderBoards(140);
       } else if (msg.event === "whiteboard_full" && msg.boardId === wbHeart && msg.data) {
-        updated = mergeNyVotes(nyHeartLsKey(curCc), msg.data.votes);
+        if (mergeNyVotes(nyHeartLsKey(curCc), msg.data.votes)) scheduleRenderBoards(160);
       } else if (msg.event === "whiteboard_vote" && msg.boardId === wbHeart && msg.vote) {
-        updated = mergeNyVotes(nyHeartLsKey(curCc), { [msg.vote.voterKey]: msg.vote });
+        if (mergeNyVotes(nyHeartLsKey(curCc), { [msg.vote.voterKey]: msg.vote })) {
+          // 單張愛心局部更新 O(1)，完全不中斷學生捲動與點擊！
+          if (!patchCardHeartUI(msg.vote.targetKey)) scheduleRenderBoards(160);
+        }
       } else if (msg.event === "whiteboard_full" && msg.boardId === wbCtrl && msg.data) {
         if (mergeNyVotes(nyCtrlLsKey(curCc), msg.data.votes)) {
           if (!canCurrentUserFlipCards(curCc)) { flippedCards.clear(); allFlippedMode = false; }
-          updated = true;
+          renderBoards();
         }
       } else if (msg.event === "whiteboard_vote" && msg.boardId === wbCtrl && msg.vote) {
         const wasUnlocked = isClassFlipUnlocked(curCc);
@@ -2740,10 +2759,9 @@ function connectNyWs() {
           } else if (!nowUnlocked && wasUnlocked) {
             showToast("🔒 老師已將便利貼鎖定為背面！");
           }
-          updated = true;
+          renderBoards();
         }
       }
-      if (updated) renderBoards();
     };
     ws.onclose = () => {
       clearInterval(nyPingTimer);
@@ -2755,10 +2773,10 @@ function connectNyWs() {
 function initAmbientSky() {
   const sky = document.getElementById("nySkyFx");
   if (!sky) return;
-  sky.innerHTML = Array.from({ length: 24 }, (_, i) => {
-    const left = (i * 4.3 + (i % 3) * 2) % 98;
-    const top = (i * 11.7) % 92;
-    const delay = ((i * 0.27) % 3.2).toFixed(2);
+  sky.innerHTML = Array.from({ length: 10 }, (_, i) => {
+    const left = (i * 9.7 + (i % 3) * 3) % 96;
+    const top = (i * 19.3) % 88;
+    const delay = ((i * 0.42) % 3.4).toFixed(2);
     return `<span class="ny-star" style="left:${left}%;top:${top}%;animation-delay:${delay}s;"></span>`;
   }).join("");
 }

@@ -68,14 +68,14 @@ class Taipei101Fireworks {
 
   resize() {
     if (!this.canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 使用 dpr=1 降低平板 GPU 像素填充率 75%，煙火光暈效果依然柔美！
     this.w = window.innerWidth;
     this.h = window.innerHeight;
-    this.canvas.width = Math.floor(this.w * dpr);
-    this.canvas.height = Math.floor(this.h * dpr);
+    this.canvas.width = Math.max(1, Math.floor(this.w));
+    this.canvas.height = Math.max(1, Math.floor(this.h));
     this.canvas.style.width = `${this.w}px`;
     this.canvas.style.height = `${this.h}px`;
-    if (this.ctx) this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (this.ctx) this.ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
   getTowerCenter() {
@@ -83,32 +83,31 @@ class Taipei101Fireworks {
   }
 
   launchFromTower(mode = "auto") {
+    if (this.rockets.length >= 4) return;
     const { x: cx } = this.getTowerCenter();
     const palette = this.palettes[Math.floor(Math.random() * this.palettes.length)];
     let sx, sy, tx, ty;
 
     if (mode === "spire" || Math.random() < 0.45) {
-      // Taipei 101 塔尖高空金色主花朵
       sx = cx + (Math.random() - 0.5) * 18;
       sy = this.h * 0.34;
       tx = cx + (Math.random() - 0.5) * Math.min(180, this.w * 0.18);
       ty = this.h * (0.10 + Math.random() * 0.14);
     } else if (mode === "wings") {
-      // 101 雙翼竹節對稱齊放
       const dir = Math.random() < 0.5 ? -1 : 1;
       sx = cx + dir * (36 + Math.random() * 14);
       sy = this.h * (0.42 + Math.random() * 0.12);
-      tx = cx + dir * (90 + Math.random() * Math.min(260, this.w * 0.25));
+      tx = cx + dir * (90 + Math.random() * Math.min(240, this.w * 0.24));
       ty = this.h * (0.16 + Math.random() * 0.22);
     } else {
-      // 夜空環繞璀璨煙火
       sx = this.w * (0.12 + Math.random() * 0.76);
       sy = this.h * 0.88;
       tx = this.w * (0.10 + Math.random() * 0.80);
       ty = this.h * (0.10 + Math.random() * 0.34);
     }
 
-    const frames = 28 + Math.floor(Math.random() * 14);
+    // 30fps 下 18–26 格即完成流暢升空
+    const frames = 18 + Math.floor(Math.random() * 8);
     this.rockets.push({
       x: sx, y: sy,
       vx: (tx - sx) / frames,
@@ -120,68 +119,66 @@ class Taipei101Fireworks {
   }
 
   explode(x, y, palette, isGrand = false) {
-    const count = isGrand ? 78 : 48;
-    const isWillow = Math.random() < 0.38;
+    // 嚴格粒子上限 150，確保平板連續狂點放煙火也絕不卡頓！
+    if (this.particles.length > 150) {
+      this.particles.splice(0, this.particles.length - 110);
+    }
+    const count = isGrand ? 40 : 24;
+    const isWillow = Math.random() < 0.35;
     const isRing = !isWillow && Math.random() < 0.35;
     for (let i = 0; i < count; i++) {
       const angle = isRing
         ? (Math.PI * 2 * i) / count
         : Math.random() * Math.PI * 2;
       const speed = isRing
-        ? (isGrand ? 4.4 : 3.2) + Math.random() * 0.5
-        : (1.0 + Math.random() * (isGrand ? 5.2 : 3.6));
+        ? (isGrand ? 5.6 : 4.2) + Math.random() * 0.6
+        : (1.4 + Math.random() * (isGrand ? 6.6 : 4.6));
       const color = palette[i % palette.length];
       this.particles.push({
         x, y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         alpha: 1,
-        decay: isWillow ? (0.008 + Math.random() * 0.006) : (0.012 + Math.random() * 0.012),
-        gravity: isWillow ? 0.055 : 0.038,
-        drag: 0.984,
-        size: (isGrand ? 2.6 : 2.1) + Math.random() * 1.4,
+        decay: isWillow ? (0.018 + Math.random() * 0.012) : (0.025 + Math.random() * 0.02),
+        gravity: isWillow ? 0.11 : 0.075,
+        drag: 0.965,
+        size: (isGrand ? 2.8 : 2.3) + Math.random() * 1.4,
         color,
-        twinkle: Math.random() < 0.45
+        twinkle: Math.random() < 0.35
       });
     }
-    // 中心閃亮光暈核心
-    this.particles.push({
-      x, y, vx: 0, vy: 0, alpha: 0.95, decay: 0.06,
-      gravity: 0, drag: 1, size: isGrand ? 28 : 18, color: "#fef9c3", isFlash: true
-    });
   }
 
   triggerFinaleSalvo() {
     const { x: cx } = this.getTowerCenter();
-    // 101 塔尖黃金瀑布 + 左右雙翼齊射
-    this.explode(cx, this.h * 0.14, this.palettes[0], true);
+    this.explode(cx, this.h * 0.15, this.palettes[0], true);
     [-1, 1].forEach((dir, idx) => {
       setTimeout(() => {
-        this.explode(cx + dir * Math.min(220, this.w * 0.19), this.h * 0.22, this.palettes[1 + idx], true);
-      }, 150);
-      setTimeout(() => {
-        this.explode(cx + dir * Math.min(340, this.w * 0.31), this.h * 0.28, this.palettes[3 + idx], true);
-      }, 320);
+        this.explode(cx + dir * Math.min(220, this.w * 0.19), this.h * 0.23, this.palettes[1 + idx], true);
+      }, 170);
     });
     setTimeout(() => {
       this.launchFromTower("wings");
-      this.launchFromTower("spire");
-    }, 480);
+    }, 420);
   }
 
   start() {
     if (!this.ctx || this.running) return;
     this.running = true;
+    this.lastFrame = 0;
     this.triggerFinaleSalvo();
     const tick = (now) => {
       if (!this.running) return;
-      if (now - this.lastLaunch > 1150) {
+      requestAnimationFrame(tick);
+      if (document.hidden) return;
+      // 節流至流暢 30fps（每 33ms 繪製一次），大幅節省平板 GPU！
+      if (now - this.lastFrame < 33) return;
+      this.lastFrame = now;
+      if (now - this.lastLaunch > 1750) {
         this.lastLaunch = now;
         this.launchFromTower();
-        if (Math.random() < 0.45) this.launchFromTower("wings");
       }
       this.updateAndDraw();
-      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
@@ -189,7 +186,7 @@ class Taipei101Fireworks {
   updateAndDraw() {
     const ctx = this.ctx;
     ctx.globalCompositeOperation = "destination-out";
-    ctx.fillStyle = "rgba(0, 0, 0, 0.18)";
+    ctx.fillStyle = "rgba(0, 0, 0, 0.26)";
     ctx.fillRect(0, 0, this.w, this.h);
     ctx.globalCompositeOperation = "lighter";
 
@@ -197,7 +194,7 @@ class Taipei101Fireworks {
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
       r.trail.push({ x: r.x, y: r.y });
-      if (r.trail.length > 6) r.trail.shift();
+      if (r.trail.length > 4) r.trail.shift();
       r.x += r.vx;
       r.y += r.vy;
       r.life--;
@@ -212,7 +209,7 @@ class Taipei101Fireworks {
       }
 
       if (r.life <= 0) {
-        this.explode(r.x, r.y, r.palette, Math.random() < 0.25);
+        this.explode(r.x, r.y, r.palette, Math.random() < 0.22);
         this.rockets.splice(i, 1);
       }
     }
@@ -226,23 +223,12 @@ class Taipei101Fireworks {
       pt.vy = pt.vy * pt.drag + pt.gravity;
       pt.alpha -= pt.decay;
 
-      if (pt.alpha <= 0.02) {
+      if (pt.alpha <= 0.03) {
         this.particles.splice(i, 1);
         continue;
       }
 
-      if (pt.isFlash) {
-        const g = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, pt.size);
-        g.addColorStop(0, `rgba(255,251,235,${pt.alpha * 0.65})`);
-        g.addColorStop(1, "rgba(255,251,235,0)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-        ctx.fill();
-        continue;
-      }
-
-      const twinkleMul = pt.twinkle && Math.random() < 0.35 ? 0.35 : 1;
+      const twinkleMul = pt.twinkle && Math.random() < 0.3 ? 0.4 : 1;
       ctx.globalAlpha = Math.max(0, pt.alpha * twinkleMul);
       ctx.fillStyle = pt.color;
       ctx.beginPath();
@@ -416,11 +402,12 @@ class AnimeSheepParade {
       const actor = {
         meta: s,
         el,
+        img: el ? el.querySelector(".ny-sheep-img") : null,
         bubble,
         quoteIdx: 0,
         x: Math.min(Math.max(12, startX), Math.max(40, w - 130)),
         dir,
-        speed: 0.45 + (idx % 3) * 0.16,
+        speed: 0.9 + (idx % 3) * 0.3,
         boostTimer: 0,
         bubbleTimer: null,
         phase: idx * 1.1,
@@ -435,11 +422,17 @@ class AnimeSheepParade {
     });
 
     this.running = true;
-    const step = () => {
+    this.lastStep = 0;
+    const step = (now) => {
       if (!this.running) return;
+      requestAnimationFrame(step);
+      if (document.hidden) return;
+      // 節流至 30fps，零 querySelector，只更新 GPU transform！
+      if (now - this.lastStep < 33) return;
+      this.lastStep = now;
       const maxX = Math.max(100, window.innerWidth - 122);
       for (const a of this.actors) {
-        const boostMul = a.boostTimer > 0 ? 4.2 : 1;
+        const boostMul = a.boostTimer > 0 ? 3.8 : 1;
         if (a.boostTimer > 0) {
           a.boostTimer--;
           if (a.boostTimer === 0) a.el.classList.remove("is-running-jump");
@@ -452,24 +445,20 @@ class AnimeSheepParade {
           a.x = 6;
           a.dir = 1;
         }
-        a.phase += 0.08 * boostMul;
-        // 輕微可愛左右搖擺走路感
-        const bobY = a.boostTimer > 0 ? 0 : Math.abs(Math.sin(a.phase)) * -5.5;
-        const tilt = a.boostTimer > 0 ? 0 : Math.sin(a.phase) * 3.8;
-        // 6 張去背原畫 PNG 預設皆面向右邊，dir=-1 往左走時水平翻轉 (-1)
+        a.phase += 0.16 * boostMul;
+        const bobY = a.boostTimer > 0 ? 0 : Math.abs(Math.sin(a.phase)) * -5.2;
+        const tilt = a.boostTimer > 0 ? 0 : Math.sin(a.phase) * 3.4;
         const flip = a.dir === -1 ? -1 : 1;
         a.el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${bobY.toFixed(1)}px, 0)`;
-        const img = a.el.querySelector(".ny-sheep-img");
-        if (img) img.style.transform = `scaleX(${flip}) rotate(${tilt.toFixed(1)}deg)`;
+        if (a.img) a.img.style.transform = `scaleX(${flip}) rotate(${tilt.toFixed(1)}deg)`;
       }
-      requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   }
 
   onSheepClick(actor) {
     playSheepBaaSound(actor.meta.pitch);
-    actor.boostTimer = 95;
+    actor.boostTimer = 48; // 30fps 約 1.6 秒奔跑跳躍
     actor.el.classList.remove("is-running-jump");
     void actor.el.offsetWidth;
     actor.el.classList.add("is-running-jump");
