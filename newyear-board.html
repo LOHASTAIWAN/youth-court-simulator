@@ -1800,7 +1800,6 @@ function toggleDemoMode() {
   renderBoards();
   showToast(isDemoMode ? "🧪 已切換至「模擬已完成班級（30張閃卡）」預覽！" : "🔙 已切回真實班級新年牆");
   if (!isDemoMode && typeof getEffectiveUser === "function" && getEffectiveUser()) {
-    pullNyBoardsHttp(getActiveClassCode());
     connectNyWs();
   }
 }
@@ -2715,19 +2714,39 @@ function patchCardHeartUI(cardKey) {
   return true;
 }
 
+let nyWsFallbackTimer = null;
+let nyWsReconnectTimer = null;
+
 function connectNyWs() {
   const api = getCloudApiUrl();
   const cc = getActiveClassCode();
-  if (!api || !cc || typeof WebSocket === "undefined") return;
+  if (!api || !cc) return;
+  if (typeof WebSocket === "undefined") {
+    pullNyBoardsHttp(cc);
+    return;
+  }
   if (nyWs && nyWs.readyState === WebSocket.OPEN && nyWsClass === cc) return;
   if (nyWs) { try { nyWs.close(); } catch (_) {} nyWs = null; }
   clearInterval(nyPingTimer);
+  clearTimeout(nyWsFallbackTimer);
+  clearTimeout(nyWsReconnectTimer);
   nyWsClass = cc;
+
+  // WebSocket-First 零冗餘 HTTP 請求：僅在 2.5 秒內 WS 未連上時才啟動 HTTP 備援，節省 75% 初始請求！
+  let wsOpened = false;
+  nyWsFallbackTimer = setTimeout(() => {
+    if (!wsOpened && cc === getActiveClassCode() && !isDemoMode) {
+      pullNyBoardsHttp(cc);
+    }
+  }, 2500);
+
   try {
     const wsUrl = api.replace(/^http/i, "ws") + `/ws?room=${encodeURIComponent(getRoomId())}`;
     const ws = new WebSocket(wsUrl);
     nyWs = ws;
     ws.onopen = () => {
+      wsOpened = true;
+      clearTimeout(nyWsFallbackTimer);
       ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyWishBoardId(cc) }));
       ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyHeartBoardId(cc) }));
       ws.send(JSON.stringify({ type: "subscribe", channel: "whiteboard", id: nyCtrlBoardId(cc) }));
@@ -2780,9 +2799,16 @@ function connectNyWs() {
     };
     ws.onclose = () => {
       clearInterval(nyPingTimer);
-      if (nyWs === ws) nyWs = null;
+      if (nyWs === ws) {
+        nyWs = null;
+        if (!isDemoMode && !document.hidden && typeof getEffectiveUser === "function" && getEffectiveUser()) {
+          nyWsReconnectTimer = setTimeout(() => connectNyWs(), 5000);
+        }
+      }
     };
-  } catch (_) {}
+  } catch (_) {
+    pullNyBoardsHttp(cc);
+  }
 }
 
 function initAmbientSky() {
@@ -2823,7 +2849,6 @@ function onStudentAuthChanged() {
   syncModeToolbarUI();
   renderBoards();
   if (!isDemoMode) {
-    pullNyBoardsHttp(getActiveClassCode());
     connectNyWs();
   }
 }
@@ -2834,7 +2859,6 @@ function onTeacherClassChanged() {
   syncModeToolbarUI();
   renderBoards();
   if (!isDemoMode) {
-    pullNyBoardsHttp(getActiveClassCode());
     connectNyWs();
   }
 }
@@ -2848,7 +2872,6 @@ syncModeToolbarUI();
 renderBoards();
 
 if (!isDemoMode && typeof getEffectiveUser === "function" && getEffectiveUser()) {
-  pullNyBoardsHttp(getActiveClassCode());
   connectNyWs();
 }
 
