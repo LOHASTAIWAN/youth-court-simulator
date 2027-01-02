@@ -197,7 +197,7 @@ function logoutAndClearMyRecords(askConfirm = true) {
   if (typeof showToast === "function") showToast("已登出並清除個人登入資料（您的串文與投票紀錄已安全留存）！");
 }
 
-const TEACHER_PASS_HASH = "4cfd9d60e534cc2e69b0c245"; // Fallback hash if offline
+const TEACHER_PASS_HASH = "d5c5cc4f727653784c15deb9"; // Fallback hash if offline
 
 function isTeacherUser() {
   if (window.CYHS_TEACHER_AUTH && window.CYHS_TEACHER_AUTH.isLoggedIn()) return true;
