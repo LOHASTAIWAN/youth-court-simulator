@@ -1866,6 +1866,130 @@ async function fetchTeacherAuditData(classCode, caseId, topicKey) {
   return { classCode, caseId, topicKey: tk, students, votes, posts, verdict };
 }
 
+function formatAuditTimeRange(firstMs, lastMs) {
+  const f = Number(firstMs) || 0;
+  const l = Number(lastMs) || 0;
+  if (!f && !l) return "有紀錄（時間未載）";
+  const a = f || l;
+  const b = l || f;
+  const d1 = new Date(a);
+  const d2 = new Date(b);
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+  const md = (d) => `${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+  const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (ymd(d1) === ymd(d2)) {
+    return hm(d1) === hm(d2) ? `${ymd(d1)} ${hm(d1)}` : `${ymd(d1)} ${hm(d1)} – ${hm(d2)}`;
+  }
+  return `${ymd(d1)} ${hm(d1)} ～ ${md(d2)} ${hm(d2)}`;
+}
+
+/* ==========================================================================
+   教師專用班級已討論案件總覽掃描 API（列出本班已討論過的案件、時間、人數與角色分佈）
+   ========================================================================== */
+async function fetchClassDiscussedCasesOverview(classCode, topics, options = {}) {
+  const list = Array.isArray(topics) ? topics : [];
+  const api = getCloudApiUrl();
+  const roomBase = api ? `${api}/api/room/${encodeURIComponent(getRoomId())}` : "";
+  const skipRemote = Boolean(options.localOnly) || !roomBase;
+  const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+  const batchSize = 6;
+  let completed = 0;
+
+  if (!skipRemote && list.length) {
+    for (let i = 0; i < list.length; i += batchSize) {
+      const batch = list.slice(i, i + batchSize);
+      await Promise.all(batch.map(async (topic) => {
+        const cid = topic.id;
+        const boardId = makeBoardId(classCode, cid);
+        const tTopicId = makeTopicId(classCode, cid, "threads");
+        try {
+          const [wbRes, tRes] = await Promise.all([
+            fetch(`${roomBase}/whiteboard/${encodeURIComponent(boardId)}`, { cache: "no-store" }),
+            fetch(`${roomBase}/threads/${encodeURIComponent(tTopicId)}`, { cache: "no-store" })
+          ]);
+          if (wbRes && wbRes.ok) mergeRemoteWhiteboard(classCode, cid, await wbRes.json());
+          if (tRes && tRes.ok) mergeRemoteThreads(classCode, cid, "threads", await tRes.json());
+        } catch (_) {}
+        completed++;
+        if (onProgress) onProgress(completed, list.length);
+      }));
+    }
+  }
+
+  const byId = {};
+  const discussed = [];
+
+  list.forEach((topic) => {
+    const cid = topic.id;
+    const votes = getClassVotes(classCode, cid);
+    const posts = getClassPosts(classCode, cid, "threads");
+
+    const allStudents = new Set();
+    const voteStudents = new Set();
+    const postStudents = new Set();
+    const roleCounts = { perpetrator: 0, victim: 0, lawyer: 0, passerby: 0, troll: 0 };
+    const timestamps = [];
+    const pushTs = (val) => {
+      const n = Number(val);
+      if (Number.isFinite(n) && n > 1577836800000) timestamps.push(n);
+    };
+
+    votes.forEach((v) => {
+      const sid = String(v.studentId || v.voterKey || "").trim();
+      if (sid) {
+        allStudents.add(sid);
+        voteStudents.add(sid);
+      }
+      pushTs(v.createdAt);
+      pushTs(v.updatedAt);
+      if (Array.isArray(v.history)) v.history.forEach((h) => pushTs(h.at));
+    });
+
+    posts.forEach((p) => {
+      const sid = String(p.studentId || "").trim();
+      if (sid) {
+        allStudents.add(sid);
+        postStudents.add(sid);
+      }
+      const rid = p.roleId || "passerby";
+      if (Object.prototype.hasOwnProperty.call(roleCounts, rid)) roleCounts[rid]++;
+      pushTs(p.createdAt);
+      pushTs(p.updatedAt);
+      if (Array.isArray(p.history)) p.history.forEach((h) => pushTs(h.createdAt));
+    });
+
+    const firstTimeMs = timestamps.length ? Math.min(...timestamps) : 0;
+    const lastTimeMs = timestamps.length ? Math.max(...timestamps) : 0;
+    const item = {
+      id: cid,
+      label: topic.label || cid,
+      studentCount: allStudents.size,
+      voteStudentCount: voteStudents.size,
+      postStudentCount: postStudents.size,
+      voteCount: votes.length,
+      postCount: posts.length,
+      roleCounts,
+      firstTimeMs,
+      lastTimeMs,
+      timeRangeStr: formatAuditTimeRange(firstTimeMs, lastTimeMs),
+      hasData: allStudents.size > 0 || votes.length > 0 || posts.length > 0
+    };
+    byId[cid] = item;
+    if (item.hasData) discussed.push(item);
+  });
+
+  discussed.sort((a, b) => (b.lastTimeMs - a.lastTimeMs) || (b.studentCount - a.studentCount));
+
+  return {
+    classCode,
+    scannedAt: Date.now(),
+    totalTopics: list.length,
+    discussed,
+    byId
+  };
+}
+
 /* ==========================================================================
    v8.0 WebSocket-First「零 HTTP 輪詢」省流即時同步引擎
    - 徹底解決 Cloudflare Workers 免費方案每日 10 萬次請求上限警示（節省 97%+ 流量）：

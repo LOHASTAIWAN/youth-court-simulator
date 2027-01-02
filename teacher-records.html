@@ -124,10 +124,156 @@
       text-align: center;
       box-shadow: var(--shadow-md);
     }
+
+    /* 本班已討論過的案件總覽清單（案件 × 時間 × 人數） */
+    .discussed-overview-panel {
+      background: var(--surface);
+      border: 1.5px solid var(--border-strong);
+      border-left: 5px solid var(--brass);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .discussed-overview-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .discussed-overview-head h3 {
+      font-family: var(--font-serif);
+      font-size: 1.04rem;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .discussed-table-wrap {
+      overflow-x: auto;
+    }
+    .discussed-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    .discussed-table th {
+      text-align: left;
+      padding: 7px 10px;
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+      font-weight: 800;
+      font-size: 0.78rem;
+      border-bottom: 1.5px solid var(--border);
+      white-space: nowrap;
+    }
+    .discussed-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .discussed-row {
+      cursor: pointer;
+      transition: background 0.14s ease;
+    }
+    .discussed-row:hover {
+      background: var(--bg-subtle);
+    }
+    .discussed-row.is-active {
+      background: rgba(180, 83, 9, 0.10);
+    }
+    .discussed-row.is-active td:first-child {
+      border-left: 3px solid var(--crimson);
+    }
+    .time-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      white-space: nowrap;
+    }
+    .count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--crimson);
+      background: rgba(185, 28, 28, 0.08);
+      border: 1px solid rgba(185, 28, 28, 0.28);
+      border-radius: 999px;
+      padding: 2px 10px;
+      white-space: nowrap;
+    }
+    .sub-stat-text {
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+
+    /* 角色篩選列 */
+    .role-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .role-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--ink);
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .role-pill-btn:hover {
+      border-color: var(--brass);
+      transform: translateY(-1px);
+    }
+    .role-pill-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    }
+    .role-pill-count {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+    .audit-block.role-matched {
+      border: 2px solid var(--crimson);
+      background: rgba(185, 28, 28, 0.04);
+    }
+    .audit-block.role-dimmed {
+      opacity: 0.45;
+    }
+
     @media print {
       .site-header, .audit-controls, .toast { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
-      .student-audit-card { break-inside: avoid; box-shadow: none !important; }
+      .student-audit-card, .discussed-overview-panel { break-inside: avoid; box-shadow: none !important; }
     }
   </style>
 </head>
@@ -158,12 +304,12 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="data.js"></script>
+<script src="data.js?v=20270102-v1"></script>
 <script src="https://lohastaiwan.github.io/cyhs-teacher-auth/teacher-auth.js"></script>
-<script src="students-auth.js"></script>
-<script src="sync-config.js"></script>
-<script src="cloud-sync.js"></script>
-<script src="social-sim.js"></script>
+<script src="students-auth.js?v=20270102-v1"></script>
+<script src="sync-config.js?v=20270102-v1"></script>
+<script src="cloud-sync.js?v=20270102-v1"></script>
+<script src="social-sim.js?v=20270102-v1"></script>
 <script>
 const AUDIT_TOPICS = [
   ...CASES_DATA.map((c) => ({ id: c.id, label: `#${c.seq} 案號 ${c.id}｜${c.title}` })),
@@ -174,14 +320,29 @@ const AUDIT_TOPICS = [
   { id: "age18-s4", label: "🚧 18歲故事4｜KTV慶生酒駕與群毆助陣" }
 ];
 
+const AUDIT_ROLES = typeof SOCIAL_SIM_ROLES !== "undefined"
+  ? SOCIAL_SIM_ROLES
+  : [
+      { id: "perpetrator", name: "加害者（及家屬）", avatar: "加" },
+      { id: "victim", name: "被害人家屬", avatar: "被" },
+      { id: "lawyer", name: "辯護律師", avatar: "律" },
+      { id: "passerby", name: "路人甲", avatar: "路" },
+      { id: "troll", name: "正義魔人", avatar: "魔" }
+    ];
+
 const urlParams = new URLSearchParams(window.location.search);
 let auditClassCode = urlParams.get("class") || getActiveClassCode() || "301";
 if (!CLASS_OPTIONS.some((c) => c.code === auditClassCode)) auditClassCode = "301";
-let auditCaseId = urlParams.get("case") || "0-1";
-if (!AUDIT_TOPICS.some((t) => t.id === auditCaseId)) auditCaseId = "0-1";
+let hasExplicitCaseParam = Boolean(urlParams.get("case"));
+let auditCaseId = urlParams.get("case") || "6-1";
+if (!AUDIT_TOPICS.some((t) => t.id === auditCaseId)) auditCaseId = "6-1";
 let auditFilter = "all"; // all | edited | unedited
+let auditRoleFilter = "all"; // all | perpetrator | victim | lawyer | passerby | troll
 let auditQuery = "";
 let latestAuditData = null;
+const classOverviewCache = {};
+let isScanningOverview = false;
+let scanProgressText = "";
 
 function escapeHtml(str) {
   return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -197,6 +358,42 @@ function showToast(msg) {
 
 function roleLabel(roleId) {
   return typeof getSimRole === "function" ? getSimRole(roleId).name : (roleId || "路人甲");
+}
+
+function slotMatchesRole(slotPost, roleId) {
+  if (!slotPost) return false;
+  if (!roleId || roleId === "all") return true;
+  if (slotPost.roleId === roleId) return true;
+  if (Array.isArray(slotPost.history) && slotPost.history.some((h) => h.roleId === roleId)) return true;
+  return false;
+}
+
+function studentMatchesRole(st, roleId) {
+  if (!roleId || roleId === "all") return true;
+  return [st.slot1, st.slot2, st.slot3, st.slot4].some((s) => slotMatchesRole(s, roleId));
+}
+
+function computeRoleStats(students) {
+  const stats = {};
+  AUDIT_ROLES.forEach((r) => { stats[r.id] = { students: 0, posts: 0 }; });
+  (students || []).forEach((st) => {
+    const slots = [st.slot1, st.slot2, st.slot3, st.slot4].filter(Boolean);
+    const seenRoles = new Set();
+    slots.forEach((s) => {
+      const rid = s.roleId || "passerby";
+      if (stats[rid]) {
+        stats[rid].posts++;
+        seenRoles.add(rid);
+      }
+      if (Array.isArray(s.history)) {
+        s.history.forEach((h) => {
+          if (h.roleId && stats[h.roleId]) seenRoles.add(h.roleId);
+        });
+      }
+    });
+    seenRoles.forEach((rid) => { if (stats[rid]) stats[rid].students++; });
+  });
+  return stats;
 }
 
 function unlockAuditAsTeacher(e) {
@@ -222,7 +419,7 @@ function unlockAuditAsTeacher(e) {
     lastActiveAt: Date.now()
   });
   renderStudentPill();
-  loadAuditAndRender();
+  loadAuditAndRender(true);
 }
 
 function renderLockedScreen() {
@@ -231,7 +428,7 @@ function renderLockedScreen() {
       <div style="font-size:2.4rem;margin-bottom:8px;">🔐</div>
       <h2 style="font-family:var(--font-serif);font-size:1.35rem;margin-bottom:8px;">教師管理者專屬權限</h2>
       <p style="font-size:0.9rem;color:var(--ink-secondary);line-height:1.7;margin-bottom:18px;">
-        本頁可檢視 <strong>中一 101–111 與 中三 301–312 共 23 班</strong>每位學生的 Threads 留言與白板投票完整歷程（<strong>含未修改原稿與歷次修改紀錄</strong>），僅限教師管理者密碼解鎖。
+        本頁可檢視 <strong>中一 101–111 與 中三 301–312 共 23 班</strong>已討論過的案件（含討論時間與參與人數），以及每位學生的 Threads 角色留言與白板投票完整歷程（<strong>含未修改原稿</strong>），僅限教師管理者密碼解鎖。
       </p>
       <form onsubmit="unlockAuditAsTeacher(event)" style="display:flex;gap:8px;justify-content:center;">
         <input type="password" id="auditTeacherPw" class="composer-input" placeholder="請輸入統一教師密碼" required />
@@ -241,33 +438,95 @@ function renderLockedScreen() {
   `;
 }
 
-async function loadAuditAndRender() {
+async function ensureClassOverview(classCode, forceRefresh = false) {
+  if (!forceRefresh && classOverviewCache[classCode]) {
+    return classOverviewCache[classCode];
+  }
+  if (typeof fetchClassDiscussedCasesOverview !== "function") return null;
+
+  // 先用本機快取快速建立初始視圖，再背景掃描雲端全部案件
+  if (!classOverviewCache[classCode]) {
+    classOverviewCache[classCode] = await fetchClassDiscussedCasesOverview(classCode, AUDIT_TOPICS, { localOnly: true });
+  }
+  isScanningOverview = true;
+  scanProgressText = `0 / ${AUDIT_TOPICS.length}`;
+  renderAuditUI();
+
+  const remoteOverview = await fetchClassDiscussedCasesOverview(classCode, AUDIT_TOPICS, {
+    localOnly: false,
+    onProgress: (done, total) => {
+      if (classCode !== auditClassCode) return;
+      scanProgressText = `${done} / ${total}`;
+      const badge = document.getElementById("overviewScanBadge");
+      if (badge) badge.textContent = `⏳ 掃描本班雲端案件進度：${scanProgressText}`;
+    }
+  });
+  classOverviewCache[classCode] = remoteOverview;
+  if (classCode === auditClassCode) {
+    isScanningOverview = false;
+    scanProgressText = "";
+  }
+  return remoteOverview;
+}
+
+async function loadAuditAndRender(forceOverviewRefresh = false) {
   if (!isTeacherUser()) {
     renderLockedScreen();
     return;
   }
+  const targetClass = auditClassCode;
   const main = document.getElementById("auditMain");
-  if (!latestAuditData) {
-    main.innerHTML = `<div class="empty-state" style="padding:40px;">⏳ 正在從 Cloudflare 雲端資料庫載入 ${escapeHtml(getActiveClassLabel(auditClassCode))} 的完整紀錄（含未修改原稿）...</div>`;
+  if (!latestAuditData && !classOverviewCache[targetClass]) {
+    main.innerHTML = `<div class="empty-state" style="padding:40px;">⏳ 正在從 Cloudflare 雲端資料庫掃描 ${escapeHtml(getActiveClassLabel(targetClass))} 已討論過的案件與學生完整紀錄...</div>`;
   }
+
+  // 1. 先取得/掃描本班已討論過的案件清單（時間、人數）
+  const overview = await ensureClassOverview(targetClass, forceOverviewRefresh);
+  if (targetClass !== auditClassCode) return;
+
+  // 若未指定特定案號（或切換班級後目前案號無紀錄），自動選取本班最近討論過的第一案
+  if (overview && overview.discussed.length > 0 && !hasExplicitCaseParam) {
+    const curInfo = overview.byId[auditCaseId];
+    if (!curInfo || !curInfo.hasData) {
+      auditCaseId = overview.discussed[0].id;
+    }
+  }
+
+  // 2. 載入目前選定案件的詳細學生紀錄（含合議庭裁定）
   latestAuditData = await fetchTeacherAuditData(auditClassCode, auditCaseId, auditCaseId);
+  if (targetClass !== auditClassCode) return;
+
+  // 同步更新該案在 overview 中的最新統計
+  if (classOverviewCache[auditClassCode] && typeof fetchClassDiscussedCasesOverview === "function") {
+    const refreshedLocal = await fetchClassDiscussedCasesOverview(auditClassCode, AUDIT_TOPICS, { localOnly: true });
+    classOverviewCache[auditClassCode] = refreshedLocal;
+  }
   renderAuditUI();
 }
 
 function changeAuditClass(code) {
   auditClassCode = code;
+  hasExplicitCaseParam = false; // 切換班級時自動跳至該班最近討論過的案件
+  auditRoleFilter = "all";
   setTeacherViewClass(code);
   renderStudentPill();
-  loadAuditAndRender();
+  loadAuditAndRender(false);
 }
 
 function changeAuditCase(id) {
   auditCaseId = id;
-  loadAuditAndRender();
+  hasExplicitCaseParam = true;
+  auditRoleFilter = "all";
+  loadAuditAndRender(false);
 }
 
 function setAuditFilter(f) {
   auditFilter = f;
+  renderAuditUI();
+}
+
+function setAuditRoleFilter(roleId) {
+  auditRoleFilter = roleId || "all";
   renderAuditUI();
 }
 
@@ -316,17 +575,84 @@ function getFilteredStudents() {
     const hasEdit = Boolean((st.vote && st.vote.edited) || slots.some((s) => s.edited));
     if (auditFilter === "edited" && !hasEdit) return false;
     if (auditFilter === "unedited" && hasEdit) return false;
+    if (auditRoleFilter !== "all" && !studentMatchesRole(st, auditRoleFilter)) return false;
     if (auditQuery) {
-      const hay = `${st.seat} ${st.name} ${st.studentId} ${st.vote ? st.vote.reason : ""} ${slots.map((s) => s.text).join(" ")}`.toLowerCase();
+      const hay = `${st.seat} ${st.name} ${st.studentId} ${st.vote ? st.vote.reason : ""} ${slots.map((s) => `${roleLabel(s.roleId)} ${s.text}`).join(" ")}`.toLowerCase();
       if (!hay.includes(auditQuery.toLowerCase())) return false;
     }
     return true;
   });
 }
 
+function renderDiscussedOverviewSection(classLabel, overview) {
+  const discussed = overview && Array.isArray(overview.discussed) ? overview.discussed : [];
+  const scanBadgeHtml = isScanningOverview
+    ? `<span id="overviewScanBadge" class="badge badge-brass">⏳ 掃描本班雲端案件進度：${escapeHtml(scanProgressText)}</span>`
+    : `<span id="overviewScanBadge" class="badge age-minor">✅ 已掃描全站 ${AUDIT_TOPICS.length} 案（共 ${discussed.length} 案有討論紀錄）</span>`;
+
+  return `
+    <section class="discussed-overview-panel" id="discussedOverviewPanel" aria-label="本班已討論過的案件清單">
+      <div class="discussed-overview-head">
+        <h3>
+          📌 ${escapeHtml(classLabel)} 已討論過的案件清單
+          ${scanBadgeHtml}
+        </h3>
+        <button type="button" class="btn btn-sm" onclick="loadAuditAndRender(true)" title="重新掃描本班所有案件的雲端討論紀錄">🔄 重新掃描本班案件</button>
+      </div>
+      ${discussed.length === 0 ? `
+        <div style="font-size:0.86rem;color:var(--ink-muted);padding:10px 4px;">
+          ${isScanningOverview
+            ? "⏳ 正在讀取本班各案件的雲端留言與白板投票紀錄，請稍候..."
+            : `目前「<strong>${escapeHtml(classLabel)}</strong>」在雲端資料庫中尚無已討論的案件紀錄（您仍可於下方下拉選單切換檢視任何案件）。`}
+        </div>
+      ` : `
+        <div class="discussed-table-wrap">
+          <table class="discussed-table">
+            <thead>
+              <tr>
+                <th>已討論案件（點擊切換檢視）</th>
+                <th>討論時間（起迄）</th>
+                <th>參與人數與紀錄明細</th>
+                <th style="text-align:right;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${discussed.map((item) => {
+                const isAct = item.id === auditCaseId;
+                return `
+                  <tr class="discussed-row ${isAct ? "is-active" : ""}" data-discussed-case="${escapeHtml(item.id)}" onclick="changeAuditCase('${escapeHtml(item.id)}')">
+                    <td>
+                      <div style="font-weight:800;color:var(--ink);">
+                        ${isAct ? `<span class="badge age-adult" style="margin-right:6px;">檢視中</span>` : ""}
+                        ${escapeHtml(item.label)}
+                      </div>
+                    </td>
+                    <td><span class="time-pill">🕒 ${escapeHtml(item.timeRangeStr)}</span></td>
+                    <td>
+                      <span class="count-pill">👥 ${item.studentCount} 人</span>
+                      <span class="sub-stat-text">🌀 Threads ${item.postStudentCount}人(${item.postCount}則) · 🗳️ 白板 ${item.voteStudentCount}人</span>
+                    </td>
+                    <td style="text-align:right;">
+                      <button type="button" class="btn btn-sm ${isAct ? "btn-primary" : ""}" onclick="event.stopPropagation(); changeAuditCase('${escapeHtml(item.id)}')">
+                        ${isAct ? "目前檢視" : "檢視明細 →"}
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `}
+    </section>
+  `;
+}
+
 function renderAuditUI() {
   if (!isTeacherUser()) { renderLockedScreen(); return; }
   const data = latestAuditData || { students: [], votes: [], posts: [], verdict: null };
+  const overview = classOverviewCache[auditClassCode] || null;
+  const discussedIds = new Set((overview && overview.discussed ? overview.discussed : []).map((x) => x.id));
   const classLabel = getActiveClassLabel(auditClassCode);
   const topicObj = AUDIT_TOPICS.find((t) => t.id === auditCaseId) || AUDIT_TOPICS[0];
 
@@ -335,17 +661,26 @@ function renderAuditUI() {
   const totalRawRevs = data.votes.reduce((a, v) => a + (v.history ? v.history.length : 1), 0)
     + data.posts.reduce((a, p) => a + (p.history ? p.history.length : 1), 0);
 
+  const roleStats = computeRoleStats(data.students);
   const filtered = getFilteredStudents();
+
+  const discussedTopics = AUDIT_TOPICS.filter((t) => discussedIds.has(t.id));
+  const otherTopics = AUDIT_TOPICS.filter((t) => !discussedIds.has(t.id));
+  const renderTopicOpt = (t) => {
+    const info = overview && overview.byId ? overview.byId[t.id] : null;
+    const suffix = info && info.hasData ? ` 【已討論 · ${info.studentCount}人】` : "";
+    return `<option value="${t.id}" ${t.id === auditCaseId ? "selected" : ""}>${escapeHtml(t.label + suffix)}</option>`;
+  };
 
   document.getElementById("auditMain").innerHTML = `
     <section class="audit-controls">
       <div class="audit-row" style="justify-content:space-between;">
         <div>
           <h2 style="font-family:var(--font-serif);font-size:1.32rem;">📋 教師管理者｜各班學生留言與投票完整稽核總表（含未修改原稿）</h2>
-          <p style="font-size:0.84rem;color:var(--ink-muted);">系統自動保存每位學生最多 4 個角色的「未修改原稿」與每一次修改紀錄，可供評量思辨歷程與課堂回顧。</p>
+          <p style="font-size:0.84rem;color:var(--ink-muted);">先總覽本班已討論過的案件、時間與人數，再依角色與關鍵字檢視每位學生最多 4 個角色的「未修改原稿」與歷次修改紀錄。</p>
         </div>
         <div class="audit-row">
-          <button type="button" class="btn btn-primary btn-sm" onclick="loadAuditAndRender()">🔄 重新整理雲端資料</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="loadAuditAndRender(true)">🔄 重新整理雲端資料</button>
           <button type="button" class="btn btn-sage btn-sm" onclick="exportAuditCSV()">📊 匯出 CSV (Excel)</button>
           <button type="button" class="btn btn-sm" onclick="exportAuditDoc()">📝 匯出 Word / Docs</button>
           <button type="button" class="btn btn-sm" onclick="window.print()">🖨️ 列印／PDF</button>
@@ -364,8 +699,15 @@ function renderAuditUI() {
         </select>
 
         <label style="font-weight:800;font-size:0.86rem;">選擇案件：</label>
-        <select class="btn" onchange="changeAuditCase(this.value)" aria-label="選擇稽核案件" style="max-width:380px;">
-          ${AUDIT_TOPICS.map((t) => `<option value="${t.id}" ${t.id === auditCaseId ? "selected" : ""}>${escapeHtml(t.label)}</option>`).join("")}
+        <select class="btn" onchange="changeAuditCase(this.value)" aria-label="選擇稽核案件" style="max-width:420px;">
+          ${discussedTopics.length ? `
+            <optgroup label="✅ 本班已討論過的案件（${discussedTopics.length} 案）">
+              ${discussedTopics.map(renderTopicOpt).join("")}
+            </optgroup>
+            <optgroup label="📂 尚未有紀錄的案件">
+              ${otherTopics.map(renderTopicOpt).join("")}
+            </optgroup>
+          ` : AUDIT_TOPICS.map(renderTopicOpt).join("")}
         </select>
 
         <input type="search" class="search-input" style="min-width:190px;" placeholder="搜尋座號、姓名或關鍵字..." value="${escapeHtml(auditQuery)}" oninput="auditQuery = this.value; renderAuditUI();" />
@@ -378,11 +720,31 @@ function renderAuditUI() {
           <button type="button" class="${auditFilter === "unedited" ? "active" : ""}" onclick="setAuditFilter('unedited')">🟢 僅看未修改原稿</button>
         </div>
       </div>
+
+      <div class="role-filter-bar" id="auditRoleFilterBar" aria-label="依扮演角色篩選">
+        <span style="font-weight:800;font-size:0.84rem;color:var(--ink-secondary);margin-right:2px;">🎭 角色篩選：</span>
+        <button type="button" class="role-pill-btn ${auditRoleFilter === "all" ? "active" : ""}" data-role-filter="all" onclick="setAuditRoleFilter('all')">
+          全部角色 <span class="role-pill-count">(${data.posts.length}則)</span>
+        </button>
+        ${AUDIT_ROLES.map((r) => {
+          const st = roleStats[r.id] || { students: 0, posts: 0 };
+          return `
+            <button type="button" class="role-pill-btn ${auditRoleFilter === r.id ? "active" : ""}" data-role-filter="${escapeHtml(r.id)}" onclick="setAuditRoleFilter('${escapeHtml(r.id)}')">
+              <span>${escapeHtml(r.avatar)}</span>
+              <span>${escapeHtml(r.name)}</span>
+              <span class="role-pill-count">(${st.students}人/${st.posts}則)</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
     </section>
+
+    ${renderDiscussedOverviewSection(classLabel, overview)}
 
     <section class="audit-kpi-grid">
       <div class="audit-kpi"><span>目前檢視班級</span><strong style="font-size:1.1rem;">${escapeHtml(classLabel)}</strong></div>
-      <div class="audit-kpi"><span>已參與學生人數</span><strong>${data.students.length} 人</strong></div>
+      <div class="audit-kpi"><span>本班已討論案件數</span><strong>${overview ? overview.discussed.length : 0} 案</strong></div>
+      <div class="audit-kpi"><span>本案已參與人數</span><strong>${data.students.length} 人</strong></div>
       <div class="audit-kpi"><span>白板投票人數（含修改）</span><strong>${data.votes.length} 票 <small style="font-size:0.78rem;color:var(--amber);">(${editedVotes}人曾改)</small></strong></div>
       <div class="audit-kpi"><span>Threads 角色留言（含修改）</span><strong>${data.posts.length} 則 <small style="font-size:0.78rem;color:var(--amber);">(${editedPosts}則曾改)</small></strong></div>
       <div class="audit-kpi"><span>完整歷程總版本數</span><strong>${totalRawRevs} 版</strong></div>
@@ -411,10 +773,19 @@ function renderAuditUI() {
       `;
     })()}
 
+    ${auditRoleFilter !== "all" ? `
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 14px;margin-bottom:14px;border-radius:10px;background:rgba(185,28,28,0.08);border:1.5px solid rgba(185,28,28,0.3);">
+        <span style="font-weight:800;font-size:0.88rem;color:var(--crimson);">
+          🎭 目前已篩選角色：「${escapeHtml(roleLabel(auditRoleFilter))}」—— 符合學生共 ${filtered.length} 人（紅框標示該角色留言）
+        </span>
+        <button type="button" class="btn btn-sm" onclick="setAuditRoleFilter('all')">✕ 顯示全部角色</button>
+      </div>
+    ` : ""}
+
     <section>
       ${filtered.length === 0 ? `
         <div class="empty-state" style="padding:36px;">
-          目前「<strong>${escapeHtml(classLabel)}</strong>」在「<strong>${escapeHtml(topicObj.label)}</strong>」尚無符合條件的學生留言或投票紀錄。
+          目前「<strong>${escapeHtml(classLabel)}</strong>」在「<strong>${escapeHtml(topicObj.label)}</strong>」${auditRoleFilter !== "all" ? `且扮演「<strong>${escapeHtml(roleLabel(auditRoleFilter))}</strong>」` : ""}尚無符合條件的學生留言或投票紀錄。
         </div>
       ` : filtered.map((st) => {
         const slotList = [st.slot1, st.slot2, st.slot3, st.slot4];
@@ -435,7 +806,7 @@ function renderAuditUI() {
             </div>
 
             <div class="student-audit-grid">
-              <div class="audit-block">
+              <div class="audit-block ${auditRoleFilter !== "all" ? "role-dimmed" : ""}">
                 <div class="audit-block-title">
                   <span>🗳️ 白板投票（限 1 票）</span>
                   <span style="font-size:0.75rem;color:var(--ink-muted);">${st.vote ? `共 ${st.vote.revisionCount} 版` : "未投"}</span>
@@ -443,15 +814,19 @@ function renderAuditUI() {
                 ${renderVoteRevisions(st.vote)}
               </div>
 
-              ${slotList.map((sp, i) => `
-                <div class="audit-block">
-                  <div class="audit-block-title">
-                    <span>🌀 Threads 第 ${i + 1} 角色留言</span>
-                    <span style="font-size:0.75rem;color:var(--ink-muted);">${sp ? `共 ${sp.revisionCount} 版` : "未發"}</span>
+              ${slotList.map((sp, i) => {
+                const isMatch = auditRoleFilter !== "all" && slotMatchesRole(sp, auditRoleFilter);
+                const isDim = auditRoleFilter !== "all" && !isMatch;
+                return `
+                  <div class="audit-block ${isMatch ? "role-matched" : ""} ${isDim ? "role-dimmed" : ""}">
+                    <div class="audit-block-title">
+                      <span>🌀 Threads 第 ${i + 1} 角色留言${isMatch ? " ★" : ""}</span>
+                      <span style="font-size:0.75rem;color:var(--ink-muted);">${sp ? `共 ${sp.revisionCount} 版` : "未發"}</span>
+                    </div>
+                    ${renderPostRevisions(sp, i + 1)}
                   </div>
-                  ${renderPostRevisions(sp, i + 1)}
-                </div>
-              `).join("")}
+                `;
+              }).join("")}
             </div>
           </article>
         `;
@@ -465,13 +840,13 @@ function csvCell(v) {
 }
 
 function exportAuditCSV() {
-  const data = latestAuditData;
-  if (!data || !data.students.length) { showToast("目前無資料可匯出！"); return; }
+  const list = getFilteredStudents();
+  if (!list.length) { showToast("目前篩選結果無資料可匯出！"); return; }
   const rows = [
     ["班級", "座號", "姓名", "學號", "項目類型", "版次", "是否為未修改原稿", "時間", "立場/扮演角色", "合議庭裁定主文", "附帶修復條件", "內容/理由"]
   ];
-  data.students.forEach((st) => {
-    if (st.vote) {
+  list.forEach((st) => {
+    if (st.vote && auditRoleFilter === "all") {
       st.vote.history.forEach((h) => {
         const conds = Array.isArray(h.conditions) ? h.conditions.join("、") : "";
         rows.push([st.classCode, st.seat, st.name, st.studentId, "白板投票", `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.timeStr, `${h.guilty ? "有罪" : "無罪"} ${h.severity}/10`, h.verdictText || "", conds, h.reason]);
@@ -479,7 +854,9 @@ function exportAuditCSV() {
     }
     [st.slot1, st.slot2, st.slot3, st.slot4].forEach((p, idx) => {
       if (!p) return;
+      if (auditRoleFilter !== "all" && !slotMatchesRole(p, auditRoleFilter)) return;
       p.history.forEach((h) => {
+        if (auditRoleFilter !== "all" && h.roleId !== auditRoleFilter) return;
         rows.push([st.classCode, st.seat, st.name, st.studentId, `Threads第${idx + 1}角色`, `v${h.version}`, h.isOriginal ? "是(未修改原稿)" : "否(修改版)", h.time, roleLabel(h.roleId), "", "", h.text]);
       });
     });
@@ -488,23 +865,28 @@ function exportAuditCSV() {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
+  const roleSuffix = auditRoleFilter !== "all" ? `_${roleLabel(auditRoleFilter)}` : "";
   a.href = url;
-  a.download = `教師稽核總表_${auditClassCode}班_案${auditCaseId}.csv`;
+  a.download = `教師稽核總表_${auditClassCode}班_案${auditCaseId}${roleSuffix}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast("已匯出 CSV（含未修改原稿、裁定主文、附帶條件與最多4角色歷程）！");
+  showToast("已匯出 CSV（含篩選條件、未修改原稿與完整歷程）！");
 }
 
 function exportAuditDoc() {
-  const data = latestAuditData;
-  if (!data || !data.students.length) { showToast("目前無資料可匯出！"); return; }
+  const list = getFilteredStudents();
+  if (!list.length) { showToast("目前篩選結果無資料可匯出！"); return; }
   const classLabel = getActiveClassLabel(auditClassCode);
   const topicObj = AUDIT_TOPICS.find((t) => t.id === auditCaseId) || AUDIT_TOPICS[0];
-  const fmtSlot = (p) => p
-    ? p.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>")
-    : "未發言";
+  const overview = classOverviewCache[auditClassCode];
+  const discussed = overview && Array.isArray(overview.discussed) ? overview.discussed : [];
+  const fmtSlot = (p) => {
+    if (!p) return "未發言";
+    if (auditRoleFilter !== "all" && !slotMatchesRole(p, auditRoleFilter)) return "—";
+    return p.history.map((h) => `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.time}] (${escapeHtml(roleLabel(h.roleId))}) ${escapeHtml(h.text)}`).join("<br/>");
+  };
   const fmtVote = (v) => v
     ? v.history.map((h) => {
         const vt = h.verdictText ? `｜主文：${escapeHtml(h.verdictText)}` : "";
@@ -512,16 +894,24 @@ function exportAuditDoc() {
         return `[${h.isOriginal ? "未修改原稿" : "修改v" + h.version} ${h.timeStr}] ${h.guilty ? "有罪" : "無罪"}(${h.severity}/10)${vt}${cd}：${escapeHtml(h.reason)}`;
       }).join("<br/>")
     : "未投票";
+  const overviewHtml = discussed.length ? `
+    <h3>本班已討論過的案件清單（共 ${discussed.length} 案）</h3>
+    <table style="margin-bottom:14px;">
+      <tr><th>案件</th><th>討論時間</th><th>參與人數</th></tr>
+      ${discussed.map((d) => `<tr><td>${escapeHtml(d.label)}</td><td>${escapeHtml(d.timeRangeStr)}</td><td>${d.studentCount} 人（Threads ${d.postStudentCount}人/${d.postCount}則、白板 ${d.voteStudentCount}人）</td></tr>`).join("")}
+    </table>
+  ` : "";
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
     <head><meta charset="utf-8" /><title>教師稽核總表_${auditClassCode}</title>
     <style>body{font-family:"Microsoft JhengHei",sans-serif;line-height:1.5;}table{width:100%;border-collapse:collapse;font-size:9.5pt;}th,td{border:1px solid #999;padding:5px;vertical-align:top;}th{background:#f3efe6;}</style>
     </head><body>
       <h2>教師稽核總表（含未修改原稿）｜${escapeHtml(classLabel)}</h2>
-      <p><strong>案件：</strong>${escapeHtml(topicObj.label)}｜<strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</p>
+      <p><strong>案件：</strong>${escapeHtml(topicObj.label)}｜<strong>角色篩選：</strong>${auditRoleFilter === "all" ? "全部角色" : escapeHtml(roleLabel(auditRoleFilter))}｜<strong>匯出時間：</strong>${new Date().toLocaleString("zh-TW")}</p>
+      ${overviewHtml}
       <table>
         <tr><th>座號姓名</th><th>白板投票與合議庭裁定（含原稿）</th><th>角色 1</th><th>角色 2</th><th>角色 3</th><th>角色 4</th></tr>
-        ${data.students.map((st) => `
+        ${list.map((st) => `
           <tr>
             <td><strong>${escapeHtml(st.seat)}號 ${escapeHtml(st.name)}</strong><br/><small>${escapeHtml(st.studentId)}</small></td>
             <td>${fmtVote(st.vote)}</td>
@@ -536,8 +926,9 @@ function exportAuditDoc() {
   const blob = new Blob(["\ufeff", html], { type: "application/msword;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
+  const roleSuffix = auditRoleFilter !== "all" ? `_${roleLabel(auditRoleFilter)}` : "";
   a.href = url;
-  a.download = `教師稽核總表_${auditClassCode}班_案${auditCaseId}.doc`;
+  a.download = `教師稽核總表_${auditClassCode}班_案${auditCaseId}${roleSuffix}.doc`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -566,12 +957,12 @@ function toggleFontSize() {
   else { document.documentElement.setAttribute("data-font", "large"); localStorage.setItem("youth_court_font", "large"); document.getElementById("fontToggleBtn").textContent = "A-"; }
 }
 
-function onStudentAuthChanged() { loadAuditAndRender(); }
-function onTeacherClassChanged(code) { auditClassCode = code; loadAuditAndRender(); }
+function onStudentAuthChanged() { loadAuditAndRender(false); }
+function onTeacherClassChanged(code) { changeAuditClass(code); }
 
 initPreferences();
 renderStudentPill();
-loadAuditAndRender();
+loadAuditAndRender(false);
 </script>
 <script src="https://lohastaiwan.github.io/hub-return.js" defer></script>
 </body>
